@@ -31,7 +31,7 @@ export default function EinstellungenPage() {
     <div className="grid gap-4">
       <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold"><Settings className="size-6 shrink-0" aria-hidden />Einstellungen</h1>
       <Tabs defaultValue="personal">
-        <TabsList className="max-w-full justify-start overflow-x-auto [&>*]:flex-none [&>*]:px-4">
+        <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&>*]:flex-none [&>*]:px-4">
           <TabsTrigger value="personal">Persönliches</TabsTrigger>
           <TabsTrigger value="bank">Bank</TabsTrigger>
           <TabsTrigger value="start">Startorte</TabsTrigger>

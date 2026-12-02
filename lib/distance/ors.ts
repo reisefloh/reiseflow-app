@@ -54,11 +54,18 @@ export async function geocode(q: string, size = 5): Promise<GeoResult[]> {
 }
 
 export async function drivingKm(from: { lat: number; lon: number }, to: { lat: number; lon: number }): Promise<number> {
-  const j = await call(`${BASE}/openrouteservice/v2/directions/driving-car`, {
+  return (await driving(from, to, false)).km;
+}
+
+/** Distance plus the road geometry as [lat, lon] points. */
+export async function driving(from: { lat: number; lon: number }, to: { lat: number; lon: number }, geometry = true): Promise<{ km: number; line?: [number, number][] }> {
+  const j = await call(`${BASE}/openrouteservice/v2/directions/driving-car${geometry ? "/geojson" : ""}`, {
     method: "POST",
     body: JSON.stringify({ coordinates: [[from.lon, from.lat], [to.lon, to.lat]] }),
   });
-  const m = j.routes?.[0]?.summary?.distance;
+  const m = geometry ? j.features?.[0]?.properties?.summary?.distance : j.routes?.[0]?.summary?.distance;
   if (typeof m !== "number") throw new OrsError(422, "Keine Route gefunden");
-  return m / 1000;
+  const coords: [number, number][] | undefined = geometry ? j.features?.[0]?.geometry?.coordinates : undefined;
+  const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
+  return { km: m / 1000, line: coords?.map(([lon, lat]) => [r5(lat), r5(lon)]) };
 }

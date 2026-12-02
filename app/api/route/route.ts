@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { drivingKm, geocode, OrsError } from "@/lib/distance/ors";
+import { driving, drivingKm, geocode, OrsError } from "@/lib/distance/ors";
 
 interface Point {
   lat?: number;
@@ -26,6 +26,10 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => null);
     if (!body?.from || !body?.to) throw new OrsError(400, "Ungültige Anfrage");
     const [from, to] = await Promise.all([toCoords(body.from), toCoords(body.to)]);
+    if (body.geometry) {
+      const r = await driving(from, to);
+      return NextResponse.json({ oneWayKm: r.km, line: r.line ?? [] });
+    }
     return NextResponse.json({ oneWayKm: await drivingKm(from, to) });
   } catch (e) {
     console.error("[api/route]", e instanceof Error ? e.message : e);

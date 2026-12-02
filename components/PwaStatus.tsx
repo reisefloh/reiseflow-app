@@ -2,12 +2,12 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { Download, WifiOff, X } from "lucide-react";
+import { Download, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-const DISMISS_KEY = "rka-install-dismissed";
+const DISMISS_KEY = "rka-install-toast-closed";
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -26,16 +26,28 @@ const subscribe = (cb: () => void) => {
 export function PwaStatus() {
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
   const [install, setInstall] = useState<InstallEvent | null>(null);
-  const [dismissed, setDismissed] = useState(false);
   const inSettings = usePathname() === "/einstellungen";
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault();
-      setDismissed(!!localStorage.getItem(DISMISS_KEY));
-      setInstall(e as InstallEvent);
+      const ev = e as InstallEvent;
+      setInstall(ev);
+      // a toast that stays until it is closed by hand; the offer always remains on the settings page
+      if (localStorage.getItem(DISMISS_KEY)) return;
+      toast("Als App installieren", {
+        id: "install",
+        description: "Eigenes Symbol, funktioniert auch ohne Internet. Später finden Sie das unter Einstellungen.",
+        duration: Infinity,
+        closeButton: true,
+        action: { label: "Installieren", onClick: () => ev.prompt() },
+        onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
+      });
     };
-    const onInstalled = () => setInstall(null);
+    const onInstalled = () => {
+      setInstall(null);
+      toast.dismiss("install");
+    };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -71,7 +83,7 @@ export function PwaStatus() {
   }, []);
 
   // once closed, the offer only stays on the settings page
-  const offer = install && (!dismissed || inSettings);
+  const offer = install && inSettings;
   if (online && !offer) return null;
   if (online && install) {
     return (
@@ -79,11 +91,6 @@ export function PwaStatus() {
         <Download className="size-4" aria-hidden />
         Als App installieren: funktioniert auch ohne Internet.
         <Button size="sm" variant="outline" onClick={() => install.prompt()}>Installieren</Button>
-        {!dismissed && (
-          <Button size="icon-sm" variant="ghost" aria-label="Hinweis schließen" title="Schließen. Sie finden die Installation später unter Einstellungen." onClick={() => { localStorage.setItem(DISMISS_KEY, "1"); setDismissed(true); }}>
-            <X aria-hidden />
-          </Button>
-        )}
       </div>
     );
   }
