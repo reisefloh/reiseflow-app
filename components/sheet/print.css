@@ -1,0 +1,28 @@
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .sheet-fit {
+    zoom: 1 !important;
+  }
+  .sheet-page {
+    margin: 0;
+    border: none;
+    break-after: page;
+    page-break-after: always;
+  }
+  .sheet-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

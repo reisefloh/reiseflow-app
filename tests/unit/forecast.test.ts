@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { estimateVisitCost, forecast } from "@/lib/calc/forecast";
+import type { Student, Visit } from "@/lib/db/types";
+
+const students = [
+  { id: "a", name: "Anna", schoolId: "s1" },
+  { id: "b", name: "Ben", schoolId: "s2" },
+] as Student[];
+const v = (id: string, studentId: string | undefined, km: number) =>
+  ({ id, studentId, vehicle: "car", distanceKm: km, passengers: 0, startTime: "08:00", endTime: "09:00" }) as Visit;
+
+describe("estimateVisitCost", () => {
+  it("round-trip km by car plus the allowance of the default duration", () => {
+    expect(estimateVisitCost(100, 180)).toBeCloseTo(35);
+    expect(estimateVisitCost(100, 9 * 60)).toBeCloseTo(41);
+  });
+});
+
+describe("forecast", () => {
+  const visits = [v("1", "a", 100), v("2", "a", 50), v("3", undefined, 20)];
+
+  it("sums per student, counts remaining visits against the target, prices them", () => {
+    const f = forecast(visits, students, 5, { a: 35, b: 20 });
+    expect(f.perStudent.get("a")).toMatchObject({ visits: 2, km: 150, remaining: 3, remainingPayout: 105 });
+    expect(f.perStudent.get("b")).toMatchObject({ visits: 0, remaining: 5, remainingPayout: 100 });
+    expect(f.total).toMatchObject({ visits: 3, km: 170 });
+    expect(f.total.payout).toBeCloseTo(170 * 0.35);
+    expect(f.plannedVisits).toBe(10);
+    expect(f.doneVisits).toBe(2);
+    expect(f.remainingVisits).toBe(8);
+    expect(f.remainingPayout).toBe(205);
+  });
+  it("leaves students without a known route out and reports them", () => {
+    const f = forecast(visits, students, 5, { a: 35, b: null });
+    expect(f.perStudent.get("b")!.remainingPayout).toBeNull();
+    expect(f.remainingPayout).toBe(105);
+    expect(f.unestimated).toBe(1);
+  });
+  it("ignores planned visits: not done, not in totals, still remaining", () => {
+    const f = forecast([...visits, { ...v("4", "b", 80), planned: true }], students, 5, { a: 35, b: 20 });
+    expect(f.perStudent.get("b")).toMatchObject({ visits: 0, km: 0, remaining: 5 });
+    expect(f.total.visits).toBe(3);
+    expect(f.doneVisits).toBe(2);
+  });
+  it("never goes negative when a student has more visits than planned", () => {
+    const f = forecast(visits, students, 1, { a: 35, b: 20 });
+    expect(f.perStudent.get("a")).toMatchObject({ remaining: 0, remainingPayout: 0 });
+  });
+});

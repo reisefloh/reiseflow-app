@@ -1,0 +1,74 @@
+"use client";
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { addDays, format, parseISO } from "date-fns";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { CalendarRange, List, Map as MapIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CycleDashboard } from "@/components/cycle/CycleDashboard";
+import { PlannedReview } from "@/components/cycle/PlannedReview";
+import { NewCycleButton } from "@/components/cycle/NewCycleButton";
+import { PlanWizard } from "@/components/plan/PlanWizard";
+import { Coach } from "@/components/Coach";
+import { StudentList } from "@/components/cycle/StudentList";
+import { db } from "@/lib/db/db";
+import { setHintsOn } from "@/lib/hints";
+
+const VisitMap = dynamic(() => import("@/components/cycle/VisitMap"), { ssr: false, loading: () => <p>Lädt …</p> });
+
+const fmt = (d: string) => format(parseISO(d), "dd.MM.yyyy");
+
+export default function ZyklusPage() {
+  const cycle = useLiveQuery(async () => (await db.cycles.filter((c) => c.active).first()) ?? null, []);
+  const studentCount = useLiveQuery(async () => (cycle ? db.students.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
+  const visitCount = useLiveQuery(async () => (cycle ? db.visits.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
+  const [map, setMap] = useState(false);
+  // no cycle yet: the first-run guide starts over, even if it was switched off before
+  useEffect(() => {
+    if (cycle === null) setHintsOn(true);
+  }, [cycle]);
+  if (cycle === undefined) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-label="Lädt" />;
+  if (cycle === null)
+    return (
+      <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
+        <CalendarRange className="size-8 text-muted-foreground" aria-hidden />
+        <h1 className="text-lg font-medium">Noch kein Kurszyklus</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">Ein Zyklus bündelt Ihre Lehramtsanwärter(innen) und Besuche. Danach können Sie Besuche planen und die Abrechnung erstellen.</p>
+        <Coach show step={1} title="Zyklus anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
+          <NewCycleButton label="Zyklus anlegen" primary />
+        </Coach>
+      </div>
+    );
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold"><CalendarRange className="size-6" aria-hidden />{cycle ? cycle.name : "Kurszyklus"}{cycle && <NewCycleButton cycle={cycle} />}{cycle && <NewCycleButton icon />}</h1>
+          {cycle && <p className="text-sm text-muted-foreground">{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>}
+        </div>
+        <div className="flex items-center gap-2">
+          {(!cycle || new Date() >= addDays(parseISO(cycle.endDate), -30)) && (
+            <NewCycleButton label={cycle ? "Neuer Zyklus" : "Zyklus anlegen"} ghost={!!cycle} />
+          )}
+          {cycle && !!studentCount && (
+            <div className="relative animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
+              <PlanWizard cycle={cycle} primary={visitCount === 0} />
+            </div>
+          )}
+        </div>
+      </div>
+      {cycle && <PlannedReview cycleId={cycle.id} />}
+      {cycle && <CycleDashboard cycle={cycle} />}
+      {cycle && (
+        <section className="grid gap-4 border-t pt-6">
+          <div className="inline-flex w-fit gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Ansicht">
+            <Button variant={map ? "ghost" : "outline"} size="sm" aria-pressed={!map} onClick={() => setMap(false)}><List className="size-4" aria-hidden />Liste</Button>
+            <Button variant={map ? "outline" : "ghost"} size="sm" aria-pressed={map} onClick={() => setMap(true)}><MapIcon className="size-4" aria-hidden />Karte</Button>
+          </div>
+          {map ? <VisitMap cycle={cycle} /> : <StudentList cycle={cycle} />}
+        </section>
+      )}
+    </div>
+  );
+}

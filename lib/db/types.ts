@@ -1,0 +1,103 @@
+export type Id = string;
+
+export const PURPOSES = [
+  "Unterrichtsbesuch",
+  "Seminarveranstaltung",
+  "sonstiges Dienstgeschäft",
+] as const;
+export type Purpose = (typeof PURPOSES)[number];
+
+export type Vehicle = "car" | "two-wheeler";
+
+export interface Address {
+  label?: string;
+  street: string;
+  postcode: string;
+  city: string;
+  lat?: number;
+  lon?: number;
+}
+
+export interface TimeRange {
+  startTime: string; // HH:mm
+  endTime: string;
+}
+
+export interface TeacherProfile {
+  id: "profile";
+  fullName: string;
+  homeAddress: Address;
+  dienststelleAddress?: Address;
+  stillTeachingAtSchool: boolean;
+  bankName: string;
+  iban: string;
+  bic: string;
+  accountKnown: boolean;
+  defaultStartLocationId?: Id;
+  /** Minutes per purpose; pre-fills the end time once the start is set. */
+  defaultDurations?: Partial<Record<Purpose, number>>;
+  /** Legacy (before defaultDurations); only read to derive a duration. */
+  defaultTimes?: Partial<Record<Purpose, TimeRange>>;
+  setupComplete: boolean;
+}
+
+export type StartKind = "home" | "zfsl" | "own-school" | "custom";
+
+export interface StartLocation {
+  id: Id;
+  name: string;
+  kind: StartKind;
+  address: Address;
+}
+
+export interface CourseCycle {
+  id: Id;
+  name: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string;
+  active: boolean;
+  /** Planned visits per student in this cycle; DEFAULT_VISITS_PER_STUDENT when unset. */
+  visitsPerStudent?: number;
+}
+
+export interface School {
+  id: Id;
+  cycleId: Id;
+  name: string;
+  address: Address;
+}
+
+export interface Student {
+  id: Id;
+  cycleId: Id;
+  name: string;
+  schoolId: Id;
+}
+
+export interface Visit {
+  id: Id;
+  cycleId: Id;
+  studentId?: Id;
+  date: string; // YYYY-MM-DD
+  purpose: Purpose;
+  departure: Address;
+  departureStartLocationId?: Id;
+  destination: Address;
+  startTime: string;
+  endTime: string;
+  vehicle: Vehicle;
+  distanceKm?: number; // round trip
+  distanceSource: "computed" | "manual";
+  passengers: number;
+  passengerKm?: number;
+  publicTransportCost?: number;
+  otherCost?: number;
+  /** Future plan, not yet carried out: excluded from the sheet, Excel and claimed totals. */
+  planned?: boolean;
+}
+
+export interface RouteCacheEntry {
+  key: string; // `${fromKey}|${toKey}`
+  oneWayKm: number;
+  fetchedAt: string;
+}

@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { FileSpreadsheet, Receipt } from "lucide-react";
+import { toast } from "sonner";
+import { exportXlsx } from "@/lib/export/fillTemplate";
+import { useLiveQuery } from "dexie-react-hooks";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet } from "@/components/sheet/Sheet";
+import { PlannedReview } from "@/components/cycle/PlannedReview";
+import { paginate } from "@/lib/calc/paginate";
+import { isClaimed } from "@/lib/calc/calc";
+import { db } from "@/lib/db/db";
+import { getProfile } from "@/lib/db/profile";
+import { dateDE, money } from "@/lib/format";
+
+// 277 mm sheet plus a few px for table borders
+const SHEET_PX = (277 * 96) / 25.4 + 12;
+
+/** Shrinks the fixed-width sheet (277 mm) to the available width on screen; print keeps the real size. */
+function FitSheet({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setZoom(Math.min(1, e.contentRect.width / SHEET_PX)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref}>
+      <div className="sheet-fit" style={{ zoom }}>{children}</div>
+    </div>
+  );
+}
+
+export default function AbrechnungPage() {
+  const data = useLiveQuery(async () => {
+    const cycles = (await db.cycles.toArray()).sort((a, b) => b.startDate.localeCompare(a.startDate));
+    return { cycles, profile: await getProfile(), visits: await db.visits.toArray() };
+  }, []);
+  const [picked, setPicked] = useState<string>();
+
+  const cycle = data?.cycles.find((c) => c.id === picked) ?? data?.cycles.find((c) => c.active) ?? data?.cycles[0];
+  const selected = useMemo(() => (data?.visits ?? []).filter((v) => v.cycleId === cycle?.id && isClaimed(v)), [data, cycle]);
+  const pages = useMemo(() => paginate(selected), [selected]);
+  const missing = selected.filter((v) => !v.distanceKm);
+  const sum = pages.reduce((a, p) => a + p.totals.payout, 0);
+  const km = pages.reduce((a, p) => a + p.totals.carKm + p.totals.twoWheelerKm, 0);
+
+  if (data === undefined) return <div className="h-24 animate-pulse rounded-lg bg-muted" aria-label="Lädt" />;
+  if (!data.profile) {
+    return (
+      <p>
+        Noch keine Daten. <Link className="underline" href="/einrichtung">Einrichtung starten</Link>
+      </p>
+    );
+  }
+  if (!cycle)
+    return (
+      <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
+        <Receipt className="size-8 text-muted-foreground" aria-hidden />
+        <h1 className="text-lg font-medium">Noch nichts abzurechnen</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">Legen Sie zuerst einen Kurszyklus an und tragen Sie Besuche ein. Hier erscheint dann Ihre fertige Abrechnung.</p>
+        <Button nativeButton={false} render={<Link href="/zyklus" />}>Zum Zyklus</Button>
+      </div>
+    );
+
+  const dates = selected.map((v) => v.date).sort();
+  const period = dates.length ? { from: dates[0], to: dates[dates.length - 1] } : undefined;
+
+  async function downloadXlsx() {
+    try {
+      const base = `Reisekosten_${cycle!.name}`.replace(/[^\p{L}\p{N}_-]+/gu, "_");
+      const { name, blob } = await exportXlsx(data!.profile!, pages, base);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Excel-Export fehlgeschlagen");
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <div className="print:hidden grid gap-4">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold"><Receipt className="size-6" aria-hidden />Abrechnung</h1>
+        <PlannedReview cycleId={cycle.id} />
+        {selected.length === 0 ? (
+          <div className="grid justify-items-start gap-2 rounded-lg border border-dashed p-6 text-sm">
+            <p className="font-medium">Noch keine durchgeführten Besuche in „{cycle.name}“.</p>
+            <p className="text-muted-foreground">Geplante Besuche zählen erst, wenn Sie sie als „Durchgeführt“ markieren.</p>
+            <Button size="sm" nativeButton={false} render={<Link href="/zyklus" />}>Besuche eintragen</Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="grid gap-1">
+                <Label htmlFor="zyklus">Zyklus</Label>
+                <Select items={data.cycles.map((c) => ({ value: c.id, label: c.name }))} value={cycle.id} onValueChange={(v) => setPicked(v as string)}>
+                  <SelectTrigger id="zyklus" className="w-64">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {data.cycles.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button disabled={missing.length > 0} onClick={() => window.print()}>
+                Drucken
+              </Button>
+              <Button variant="outline" disabled={missing.length > 0} onClick={downloadXlsx}>
+                <FileSpreadsheet className="size-4" aria-hidden />Excel
+              </Button>
+            </div>
+            <p>
+              {selected.length} {selected.length === 1 ? "Besuch" : "Besuche"} · {km} km · Auszahlungsbetrag <strong>{money(sum)} €</strong>
+              {period && ` · ${dateDE(period.from)} – ${dateDE(period.to)}`}
+            </p>
+          </>
+        )}
+        {missing.length > 0 && (
+          <Alert variant="destructive">
+            <AlertTitle>Angaben fehlen</AlertTitle>
+            <AlertDescription>
+              {missing.length} Besuch(e) ohne Kilometer.{" "}
+              {missing.map((v) => (
+                <Link key={v.id} className="mr-2 underline" href={`/besuche/${v.id}`}>{dateDE(v.date)}</Link>
+              ))}
+            </AlertDescription>
+          </Alert>
+        )}
+        <Alert>
+          <AlertTitle>Hinweise</AlertTitle>
+          <AlertDescription>
+            Für Coaching-, Ausbildungs- und Praxissemester-Veranstaltungen sind separate Abrechnungen einzureichen.
+            Dienstreisegenehmigungen sind beizufügen. Bitte ausdrucken und eigenhändig unterschreiben.
+          </AlertDescription>
+        </Alert>
+      </div>
+      {selected.length > 0 && (
+        <FitSheet>
+          <Sheet profile={data.profile} pages={pages} printDate={new Date().toISOString().slice(0, 10)} period={period} />
+        </FitSheet>
+      )}
+    </div>
+  );
+}
