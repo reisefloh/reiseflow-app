@@ -1,5 +1,5 @@
 ---
-name: Reisekosten Sheet Filler
+name: Reisefloh
 description: Calm, plain office tool for filling the official NRW Reisekosten sheet.
 colors:
   background: "oklch(1 0 0)"
@@ -44,7 +44,7 @@ components:
     rounded: "{rounded.lg}"
 ---
 
-# Design System: Reisekosten Sheet Filler
+# Design System: Reisefloh
 
 ## Overview
 
@@ -124,7 +124,8 @@ Rounded corners from 6px to 14px, base 10px. Rows and tiles are bordered rounded
 - **Folded extras:** secondary inputs sit in a "Mehr Angaben" `<details>`.
 
 ### Navigation
-- Centered glass pill (blurred translucent background, hairline border, soft shadow): sticky at the top on desktop, fixed at the bottom on phones. Icon plus label; active item has a tinted fill and `aria-current="page"`; min height 44px. The nav is the one floating surface.
+- Desktop: a sticky header row with a hairline below. Brand left (hop-trace mark in Office Blue plus "Reisefloh"), menu right. Phones: the brand sits at the top of the page, the menu is a floating glass pill fixed at the bottom. Icon plus label; active item has a tinted fill and `aria-current="page"`; min height 44px.
+- A one-line footer states where the data is stored.
 
 ### Visit row
 Date, time, km, purpose badge, "überfällig" badge when due, a "Durchgeführt" switch, then icon actions.

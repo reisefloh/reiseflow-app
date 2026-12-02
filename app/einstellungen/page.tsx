@@ -29,9 +29,9 @@ export default function EinstellungenPage() {
 
   return (
     <div className="grid gap-4">
-      <h1 className="flex items-center gap-2 text-2xl font-semibold"><Settings className="size-6" aria-hidden />Einstellungen</h1>
+      <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold"><Settings className="size-6 shrink-0" aria-hidden />Einstellungen</h1>
       <Tabs defaultValue="personal">
-        <TabsList>
+        <TabsList className="max-w-full justify-start overflow-x-auto [&>*]:flex-none [&>*]:px-4">
           <TabsTrigger value="personal">Persönliches</TabsTrigger>
           <TabsTrigger value="bank">Bank</TabsTrigger>
           <TabsTrigger value="start">Startorte</TabsTrigger>

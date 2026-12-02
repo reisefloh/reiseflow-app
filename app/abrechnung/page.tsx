@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FileSpreadsheet, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { exportXlsx } from "@/lib/export/fillTemplate";
@@ -45,6 +46,7 @@ export default function AbrechnungPage() {
     return { cycles, profile: await getProfile(), visits: await db.visits.toArray() };
   }, []);
   const [picked, setPicked] = useState<string>();
+  const router = useRouter();
 
   const cycle = data?.cycles.find((c) => c.id === picked) ?? data?.cycles.find((c) => c.active) ?? data?.cycles[0];
   const selected = useMemo(() => (data?.visits ?? []).filter((v) => v.cycleId === cycle?.id && isClaimed(v)), [data, cycle]);
@@ -150,7 +152,13 @@ export default function AbrechnungPage() {
       </div>
       {selected.length > 0 && (
         <FitSheet>
-          <Sheet profile={data.profile} pages={pages} printDate={new Date().toISOString().slice(0, 10)} period={period} />
+          <Sheet
+            profile={data.profile}
+            pages={pages}
+            printDate={new Date().toISOString().slice(0, 10)}
+            period={period}
+            onRowClick={cycle.active ? (id) => router.push(`/zyklus?besuch=${id}`) : undefined}
+          />
         </FitSheet>
       )}
     </div>

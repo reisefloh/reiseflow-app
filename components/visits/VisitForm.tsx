@@ -299,13 +299,13 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
         />
       </div>
       <details open={moreOpen || undefined} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
-        <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
+        <summary className="cursor-pointer py-2 max-md:py-3 text-sm font-medium text-muted-foreground hover:text-foreground">
           Mehr Angaben <span className="font-normal">(Fahrzeug, Mitfahrende, Kosten)</span>
         </summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
       <div className="grid content-start gap-2">
         <Label>Fahrzeug</Label>
-        <RadioGroup value={vehicle} onValueChange={(v) => setVehicle(v as Vehicle)} className="flex h-8 items-center gap-6">
+        <RadioGroup value={vehicle} onValueChange={(v) => setVehicle(v as Vehicle)} className="flex min-h-8 max-md:min-h-12 items-center gap-6 max-md:gap-8">
           <Label className="flex items-center gap-2"><RadioGroupItem value="car" /> Auto</Label>
           <Label className="flex items-center gap-2"><RadioGroupItem value="two-wheeler" /> Zweirad</Label>
         </RadioGroup>

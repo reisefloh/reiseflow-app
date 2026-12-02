@@ -9,8 +9,9 @@ import { Toaster } from "@/components/ui/sonner";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Reisekosten – Sheet Filler",
+  title: "Reisefloh",
   description: "Reisekostenabrechnung für Fachleiter einfach ausfüllen und drucken.",
+  applicationName: "Reisefloh",
 };
 
 export default function RootLayout({ children }: {
@@ -30,8 +31,13 @@ export default function RootLayout({ children }: {
           <Nav />
         </Suspense>
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 md:p-6 md:pb-6 print:p-0">
-          <PwaStatus />
+          <Suspense fallback={null}>
+            <PwaStatus />
+          </Suspense>
           {children}
+          <footer className="mt-10 border-t pt-4 text-xs text-muted-foreground print:hidden">
+            Ihre Daten werden nur auf diesem Gerät gespeichert. Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet.
+          </footer>
         </main>
         <Toaster />
       </body>

@@ -12,6 +12,7 @@ import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
 import { StudentList } from "@/components/cycle/StudentList";
+import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 import { db } from "@/lib/db/db";
 import { setHintsOn } from "@/lib/hints";
 
@@ -44,16 +45,19 @@ export default function ZyklusPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold"><CalendarRange className="size-6" aria-hidden />{cycle ? cycle.name : "Kurszyklus"}{cycle && <NewCycleButton cycle={cycle} />}{cycle && <NewCycleButton icon />}</h1>
+          <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold"><CalendarRange className="size-6 shrink-0" aria-hidden /><span className="min-w-0 break-words">{cycle ? cycle.name : "Kurszyklus"}</span>{cycle && <NewCycleButton cycle={cycle} />}{cycle && <NewCycleButton icon />}</h1>
           {cycle && <p className="text-sm text-muted-foreground">{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {(!cycle || new Date() >= addDays(parseISO(cycle.endDate), -30)) && (
             <NewCycleButton label={cycle ? "Neuer Zyklus" : "Zyklus anlegen"} ghost={!!cycle} />
           )}
           {cycle && !!studentCount && (
-            <div className="relative animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
-              <PlanWizard cycle={cycle} primary={visitCount === 0} />
+            <div className="flex flex-wrap items-center gap-2">
+              <CalendarImportDialog cycle={cycle} />
+              <div className="relative animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
+                <PlanWizard cycle={cycle} primary={visitCount === 0} />
+              </div>
             </div>
           )}
         </div>

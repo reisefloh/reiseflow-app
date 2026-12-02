@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
@@ -28,20 +28,20 @@ import { useCycleForecast } from "./useCycleForecast";
 
 const OTHER = "__other__";
 
-function StudentVisits({ title, visits, onEdit, onDelete }: { title: string; visits: Visit[]; onEdit: (v: Visit) => void; onDelete: (v: Visit) => void }) {
+function StudentVisits({ title, visits, focusId, onEdit, onDelete }: { title: string; visits: Visit[]; focusId?: string; onEdit: (v: Visit) => void; onDelete: (v: Visit) => void }) {
   return (
     <div className="grid gap-2 pb-2 pl-5">
       <h3 className="text-sm font-medium">{title} ({visits.length})</h3>
-      {visits.length === 0 ? <p className="text-sm text-muted-foreground">Noch nichts eingetragen.</p> : <VisitRows visits={visits} onEdit={onEdit} onDelete={onDelete} />}
+      {visits.length === 0 ? <p className="text-sm text-muted-foreground">Noch nichts eingetragen.</p> : <VisitRows visits={visits} focusId={focusId} onEdit={onEdit} onDelete={onDelete} />}
     </div>
   );
 }
 
-function VisitRows({ visits, onEdit, onDelete }: { visits: Visit[]; onEdit: (v: Visit) => void; onDelete: (v: Visit) => void }) {
+function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; focusId?: string; onEdit: (v: Visit) => void; onDelete: (v: Visit) => void }) {
   return (
     <ul className="grid gap-2">
       {visits.map((v) => (
-        <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2">
+        <li key={v.id} data-visit={v.id} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2", v.id === focusId && "border-primary ring-2 ring-primary/30")}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="flex items-center gap-1.5 font-medium">
               <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
@@ -88,11 +88,23 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const [quick, setQuick] = useState<Student | null>(null);
   const [toDelete, setToDelete] = useState<{ s: Student; n: number } | null>(null);
   const [progress, setProgress] = useState<string>("");
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [visitDlg, setVisitDlg] = useState<{ visit?: Visit; studentId?: string } | null>(null);
   const [delVisit, setDelVisit] = useState<Visit | null>(null);
+  // /zyklus?besuch=<id> (from a row of the Abrechnung): that person's visits start open and the visit is marked
+  const [focus] = useState(() => (typeof window === "undefined" ? undefined : (new URLSearchParams(window.location.search).get("besuch") ?? undefined)));
+  const focusRow = visits?.find((v) => v.id === focus);
+  const focusKey = focusRow ? (focusRow.studentId ?? OTHER) : undefined;
+  const open = new Set(toggled);
+  if (focusKey && !open.delete(focusKey)) open.add(focusKey);
+  useEffect(() => {
+    if (!focusKey) return;
+    // list and card layout both render the visit; scroll to the visible one
+    const t = setTimeout(() => [...document.querySelectorAll<HTMLElement>(`[data-visit="${focus}"]`)].find((el) => el.offsetParent)?.scrollIntoView({ block: "center" }), 100);
+    return () => clearTimeout(t);
+  }, [focusKey, focus]);
   const toggle = (id: string) =>
-    setOpen((o) => {
+    setToggled((o) => {
       const n = new Set(o);
       if (!n.delete(id)) n.add(id);
       return n;
@@ -120,17 +132,19 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-medium"><Users className="size-5" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
-        <Coach
-          show={students.length === 0}
-          step={2}
-          side="left"
-          title="Lehramtsanwärter(in) hinzufügen"
-                    text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."
-        >
-          <Button variant={students.length ? "outline" : "default"} onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button>
-        </Coach>
+        <div className="flex w-full flex-wrap gap-2 md:w-auto">
+          <Coach
+            show={students.length === 0}
+            step={2}
+            side="left"
+            title="Lehramtsanwärter(in) hinzufügen"
+            text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."
+          >
+            <Button variant={students.length ? "outline" : "default"} onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button>
+          </Coach>
+        </div>
       </div>
       {progress && <p className="text-sm text-muted-foreground" aria-live="polite">{progress}</p>}
       {students.length === 0 && (
@@ -143,6 +157,44 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           </ol>
         </div>
       )}
+      <div className="grid gap-3 md:hidden">
+        {students.map((s) => {
+          const school = schoolOf(s.schoolId);
+          return (
+            <div key={s.id} className="grid gap-3 rounded-xl border p-3">
+              <button type="button" className="flex min-h-11 w-full items-start gap-2 text-left" aria-expanded={open.has(s.id)} onClick={() => toggle(s.id)}>
+                {open.has(s.id) ? <ChevronDown className="mt-0.5 size-5 shrink-0" aria-hidden /> : <ChevronRight className="mt-0.5 size-5 shrink-0" aria-hidden />}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{s.name}</span>
+                  <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground"><School className="mt-0.5 size-4 shrink-0" aria-hidden />{schoolName(s.schoolId)}</span>
+                  {school && <span className="ml-5 block text-xs text-muted-foreground">{school.address.street}, {school.address.postcode} {school.address.city}</span>}
+                </span>
+                <span className="shrink-0 text-sm tabular-nums">{countOf(s.id)}{fc && ` / ${fc.target}`}</span>
+              </button>
+              <div className="flex gap-2">
+                <Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button>
+                <Button size="icon" variant="outline" aria-label={`${s.name} bearbeiten`} onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
+                <Button size="icon" variant="outline" aria-label={`${s.name} entfernen`} onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
+              </div>
+              {open.has(s.id) && <StudentVisits focusId={focus} title={`Besuche bei ${s.name}`} visits={sortVisits((visits ?? []).filter((v) => v.studentId === s.id))} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />}
+            </div>
+          );
+        })}
+        <div className="grid gap-3 rounded-xl border p-3">
+          <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left" aria-expanded={open.has(OTHER)} onClick={() => toggle(OTHER)}>
+            {open.has(OTHER) ? <ChevronDown className="size-5 shrink-0" aria-hidden /> : <ChevronRight className="size-5 shrink-0" aria-hidden />}
+            <Briefcase className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Sonstige Dienstgeschäfte</span>
+              <span className="block text-sm text-muted-foreground">Besuche ohne Lehramtsanwärter(in)</span>
+            </span>
+            <span className="shrink-0 text-sm tabular-nums">{others.length}</span>
+          </button>
+          <Button variant="outline" onClick={() => setVisitDlg({})}><Plus className="size-4" aria-hidden />Eintrag</Button>
+          {open.has(OTHER) && <StudentVisits focusId={focus} title="Sonstige Dienstgeschäfte" visits={others} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />}
+        </div>
+      </div>
+      <div className="max-md:hidden">
       <Table>
           <TableHeader>
             <TableRow>
@@ -186,7 +238,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                 {open.has(s.id) && (
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableCell colSpan={4} className="whitespace-normal">
-                      <StudentVisits title={`Besuche bei ${s.name}`} visits={sortVisits((visits ?? []).filter((v) => v.studentId === s.id))} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />
+                      <StudentVisits focusId={focus} title={`Besuche bei ${s.name}`} visits={sortVisits((visits ?? []).filter((v) => v.studentId === s.id))} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />
                     </TableCell>
                   </TableRow>
                 )}
@@ -214,12 +266,13 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
             {open.has(OTHER) && (
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableCell colSpan={4} className="whitespace-normal">
-                  <StudentVisits title="Sonstige Dienstgeschäfte" visits={others} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />
+                  <StudentVisits focusId={focus} title="Sonstige Dienstgeschäfte" visits={others} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
+      </div>
 
       <VisitDialog target={visitDlg} onClose={() => setVisitDlg(null)} />
       <Dialog open={!!delVisit} onOpenChange={(o) => !o && setDelVisit(null)}>

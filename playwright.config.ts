@@ -6,6 +6,7 @@ export default defineConfig({
   webServer: {
     command: "npm run dev",
     url: "http://localhost:3000",
-    reuseExistingServer: true,
+    reuseExistingServer: false,
+    env: { NEXT_PUBLIC_GOOGLE_CLIENT_ID: "calendar-e2e-client" },
   },
 });

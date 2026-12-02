@@ -57,6 +57,8 @@ The research agent did not run fixture tests. Verify the library behavior in the
 
 - MDN CORS guide: https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
 
+**Initial host allowlist**: `calendar.google.com`, `outlook.office365.com`, and `outlook.live.com`. Browser CORS policy can still block a specific feed; the app then offers local `.ics` import and never sends the URL through its server.
+
 ## Decision: Provide optional Google Calendar access with read-only authorization
 
 **Rationale**: A provider API is more reliable than Google’s private iCalendar feed URL when browser CORS blocks direct feed access. Google's browser token model obtains an access token after a user gesture, supports direct REST calls with CORS, and does not require storing refresh tokens on an app server. Keep file import available as a no-account fallback.

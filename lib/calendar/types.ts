@@ -1,0 +1,46 @@
+import type { Visit } from "@/lib/db/types";
+
+export type CalendarSource = "file" | "feed-url" | "google";
+export type TimeZoneStatus = "resolved" | "floating-local" | "unresolved";
+export type MatchStatus = "matched" | "unmatched" | "ambiguous";
+export type CalendarProposalStatus = "suggested" | "unmatched" | "ambiguous" | "conflict" | "duplicate" | "outside-cycle" | "discarded";
+
+export interface CalendarEvent {
+  source: CalendarSource;
+  sourceCalendarId?: string;
+  sourceEventId: string;
+  sourceEventKey: string;
+  title: string;
+  description?: string;
+  location?: string;
+  date: string;
+  startTime?: string;
+  endTime?: string;
+  timeZoneStatus: TimeZoneStatus;
+  recurring: boolean;
+}
+
+export interface CalendarParseResult {
+  events: CalendarEvent[];
+  issues: string[];
+  skippedRecurring: number;
+}
+
+export interface StudentMatch {
+  status: MatchStatus;
+  studentId?: string;
+  candidates: string[];
+  evidence?: string;
+  reason: string;
+}
+
+export interface CalendarImportProposal {
+  id: string;
+  event: CalendarEvent;
+  visit: Visit;
+  match: StudentMatch;
+  selected: boolean;
+  status: CalendarProposalStatus;
+  conflictVisitId?: string;
+  conflictConfirmed: boolean;
+}

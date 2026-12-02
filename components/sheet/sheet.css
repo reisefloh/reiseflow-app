@@ -61,3 +61,15 @@
 .sheet-table td.nb { border: none; }
 .sheet-foot { display: flex; justify-content: space-between; margin-top: 2mm; font-size: 7pt; }
 .sheet-foot span { display: inline-block; }
+
+/* clickable rows (screen only): a row is two <tr>, so both halves light up together */
+@media screen {
+  .sheet-table tr.sheet-link { cursor: pointer; }
+  .sheet-table tr.r1.sheet-link:hover > td,
+  .sheet-table tr.r1.sheet-link:hover + tr > td,
+  .sheet-table tr.r1.sheet-link:has(+ tr:hover) > td,
+  .sheet-table tr.r2.sheet-link:hover > td,
+  .sheet-table tr.r1.sheet-link:focus-visible > td,
+  .sheet-table tr.r1.sheet-link:focus-visible + tr > td { background: #e8eefb; }
+  .sheet-table tr.sheet-link:focus-visible { outline: none; }
+}

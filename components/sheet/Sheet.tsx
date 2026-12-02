@@ -20,9 +20,11 @@ interface Props {
   pages: SheetPage[];
   printDate: string; // ISO
   period?: { from: string; to: string };
+  /** makes filled rows clickable on screen */
+  onRowClick?: (visitId: string) => void;
 }
 
-export function Sheet({ profile, pages, printDate, period }: Props) {
+export function Sheet({ profile, pages, printDate, period, onRowClick }: Props) {
   return (
     <div className="sheet-root">
       {pages.map((page, i) => (
@@ -105,8 +107,16 @@ export function Sheet({ profile, pages, printDate, period }: Props) {
               {Array.from({ length: RATES.rowsPerPage }, (_, r) => {
                 const v = page.visits[r];
                 const c = page.rows[r];
+                const go = v && onRowClick ? () => onRowClick(v.id) : undefined;
                 return [
-                  <tr className="r1" key={`${r}a`}>
+                  <tr
+                    className={go ? "r1 sheet-link" : "r1"}
+                    key={`${r}a`}
+                    onClick={go}
+                    tabIndex={go ? 0 : undefined}
+                    aria-label={go ? `Besuch vom ${dateDE(v!.date)} im Zyklus öffnen` : undefined}
+                    onKeyDown={go ? (e) => e.key === "Enter" && go() : undefined}
+                  >
                     <td className="ctr" rowSpan={2}>{v ? dateDE(v.date) : ""}</td>
                     <td rowSpan={2}>{v?.purpose}</td>
                     <td>{v?.departure.street}</td>
@@ -123,7 +133,7 @@ export function Sheet({ profile, pages, printDate, period }: Props) {
                     <td className="num" rowSpan={2}>{c ? euro(c.allowance) : ""}</td>
                     <td className="num" rowSpan={2}>{c ? euro(c.other) : ""}</td>
                   </tr>,
-                  <tr className="r2" key={`${r}b`}>
+                  <tr className={go ? "r2 sheet-link" : "r2"} key={`${r}b`} onClick={go}>
                     <td>{v && cityLine(v.departure)}</td>
                     <td>{v && cityLine(v.destination)}</td>
                   </tr>,

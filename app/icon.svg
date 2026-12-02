@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#101a3a"/>
+  <!-- the trace of three hops, the flea is the dot at the end -->
+  <path d="M66 404 Q 128 110 190 404 Q 240 200 290 404 Q 328 280 366 404" fill="none" stroke="#f4b740" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="#f4b740" stroke-width="11" stroke-linecap="round">
+    <path d="M436 322 Q 446 290 472 284"/>
+    <path d="M410 320 Q 406 286 426 266"/>
+  </g>
+  <circle cx="420" cy="364" r="44" fill="#f4b740"/>
+  <circle cx="434" cy="356" r="9" fill="#101a3a"/>
+</svg>

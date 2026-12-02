@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Reisekosten – Sheet Filler",
-    short_name: "Reisekosten",
+    name: "Reisefloh",
+    short_name: "Reisefloh",
     description: "Reisekostenabrechnung für Fachleiter einfach ausfüllen und drucken.",
     lang: "de",
     start_url: "/zyklus",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#1e40af",
+    theme_color: "#224fa7",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

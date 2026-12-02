@@ -4,8 +4,10 @@
 
 - Node.js 20 LTS
 - Existing app setup; local file import requires no calendar account
-- Google OAuth client configuration for the authorized-access scenario
+- Google OAuth client configuration for the authorized-access scenario. Configure the consent screen, set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `.env.local`, and add the app origin to authorized JavaScript origins. Google may require app verification before public release.
 - A synthetic `.ics` fixture with named students, school-name matches, unmatched events, missing times, and duplicate events
+
+The parser dependency is `ical.js` 2.2.1 (MPL-2.0). Its license metadata is recorded in `package-lock.json`; the package ships its license in `node_modules/ical.js/LICENSE`.
 
 ## Run
 
@@ -13,7 +15,7 @@
 npm test
 npm run lint
 npm run build
-npm run test:e2e -- calendar-import
+npm run test:e2e -- calendar-
 ```
 
 ## Validation scenarios
