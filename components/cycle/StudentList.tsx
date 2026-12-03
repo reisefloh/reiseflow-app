@@ -96,8 +96,13 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const focus = useSearchParams().get("besuch") ?? undefined;
   const focusRow = visits?.find((v) => v.id === focus);
   const focusKey = focusRow ? (focusRow.studentId ?? OTHER) : undefined;
-  const open = new Set(toggled);
-  if (focusKey && !open.delete(focusKey)) open.add(focusKey);
+  const open = toggled;
+  // a newly focused visit always unfolds its person, even if that person was opened by hand before
+  const [seenFocus, setSeenFocus] = useState<string | undefined>();
+  if (focusKey && focus !== seenFocus) {
+    setSeenFocus(focus);
+    if (!toggled.has(focusKey)) setToggled(new Set(toggled).add(focusKey));
+  }
   useEffect(() => {
     if (!focusKey) return;
     // list and card layout both render the visit; scroll to the visible one
