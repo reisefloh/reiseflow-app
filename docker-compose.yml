@@ -1,0 +1,16 @@
+services:
+  app:
+    image: ${APP_IMAGE:?APP_IMAGE is set by the deploy workflow}
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2025.11.1}
+    restart: unless-stopped
+    logging: *logging
+    command: tunnel --no-autoupdate --protocol http2 run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in host-local .env}
+    depends_on: [app]
