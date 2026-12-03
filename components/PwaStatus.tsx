@@ -48,6 +48,18 @@ export function PwaStatus() {
       setInstall(null);
       toast.dismiss("install");
     };
+    // iOS has no install event; show a manual hint instead
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (ios && !standalone && !localStorage.getItem(DISMISS_KEY)) {
+      toast("Als App installieren", {
+        id: "install",
+        description: "Tippen Sie auf Teilen und dann auf „Zum Home-Bildschirm“.",
+        duration: Infinity,
+        closeButton: true,
+        onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
+      });
+    }
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
