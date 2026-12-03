@@ -61,7 +61,7 @@ export function WizardShell() {
           <div className="grid gap-4">
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Die Reisekostenabrechnung für Fachleiter</h1>
             <p className="mx-auto max-w-md text-lg text-balance text-muted-foreground">
-              Besuche eintragen, Kilometer berechnen lassen, fertige Abrechnung drucken. Alles bleibt auf Ihrem Gerät.
+              Ohne Formularfrust: Besuche eintragen, Kilometer berechnen lassen, fertige Abrechnung drucken. Alles bleibt auf Ihrem Gerät.
             </p>
           </div>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
