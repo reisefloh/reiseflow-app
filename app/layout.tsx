@@ -30,7 +30,7 @@ export default function RootLayout({ children }: {
         <Suspense fallback={null}>
           <Nav />
         </Suspense>
-        <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 md:p-6 md:pb-6 print:p-0">
+        <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 md:p-6 md:pb-6 print:p-0 [&:has([data-welcome])_footer]:hidden">
           <Suspense fallback={null}>
             <PwaStatus />
           </Suspense>

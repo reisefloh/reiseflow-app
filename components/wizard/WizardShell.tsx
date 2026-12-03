@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Lock } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getProfile, saveProfile } from "@/lib/db/profile";
 import { requestPersistentStorage } from "@/lib/db/persist";
@@ -29,6 +31,7 @@ export function WizardShell() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [started, setStarted] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export function WizardShell() {
         </div>
       )}
       {!started ? (
-        <div className="grid justify-items-center gap-8 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-10 text-center sm:py-14">
+        <div data-welcome className="grid justify-items-center gap-8 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-10 text-center sm:py-14">
           <Logo plain className="h-16 w-auto text-primary" />
           <div className="grid gap-4">
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Besuche eintragen. Abrechnung fertig.</h1>
@@ -65,15 +68,24 @@ export function WizardShell() {
             </p>
           </div>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
-          <details className="text-left text-sm text-muted-foreground">
-            <summary className="w-fit cursor-pointer py-1 hover:text-foreground">Mehr zum Datenschutz</summary>
-            <ul className="mt-2 list-disc pl-6">
-              <li>Kein Konto, keine Anmeldung, keine Speicherung auf einem Server.</li>
-              <li>Name, Bankverbindung, Lehramtsanwärter(innen) und Besuche liegen nur in diesem Browser.</li>
-              <li>Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet, keine Namen.</li>
-              <li>Unter Einstellungen → Daten können Sie jederzeit eine Sicherung herunterladen oder alles löschen.</li>
-            </ul>
-          </details>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Lock className="size-4" aria-hidden />
+            Ihre Daten bleiben auf Ihrem Gerät.
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setPrivacyOpen(true)}>Mehr erfahren</button>
+          </p>
+          <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Datenschutz</DialogTitle>
+              </DialogHeader>
+              <ul className="list-disc space-y-2 pl-6 text-sm text-muted-foreground">
+                <li>Kein Konto, keine Anmeldung, keine Speicherung auf einem Server.</li>
+                <li>Name, Bankverbindung, Lehramtsanwärter(innen) und Besuche liegen nur in diesem Browser.</li>
+                <li>Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet, keine Namen.</li>
+                <li>Unter Einstellungen → Daten können Sie jederzeit eine Sicherung herunterladen oder alles löschen.</li>
+              </ul>
+            </DialogContent>
+          </Dialog>
         </div>
       ) : (
     <Card>
