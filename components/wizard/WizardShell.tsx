@@ -70,7 +70,7 @@ export function WizardShell() {
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Lock className="size-4" aria-hidden />
-            Ihre Daten bleiben auf Ihrem Gerät.
+            Ihre Daten bleiben nur auf Ihrem Gerät.
             <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setPrivacyOpen(true)}>Mehr erfahren</button>
           </p>
           <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
