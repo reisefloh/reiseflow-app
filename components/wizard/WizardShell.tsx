@@ -9,6 +9,7 @@ import { Lock } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getProfile, saveProfile } from "@/lib/db/profile";
 import { requestPersistentStorage } from "@/lib/db/persist";
+import { createDefaultCycle } from "@/lib/db/cycle";
 import type { TeacherProfile } from "@/lib/db/types";
 import { StepPersonal } from "./StepPersonal";
 import { StepBank } from "./StepBank";
@@ -45,6 +46,7 @@ export function WizardShell() {
     setProfile(p);
     if (step === STEPS.length - 1) {
       await saveProfile({ setupComplete: true });
+      await createDefaultCycle();
       requestPersistentStorage();
       router.replace("/zyklus");
     } else setStep(step + 1);

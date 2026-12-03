@@ -11,7 +11,7 @@ export function StepStartLocations({ onDone, onBack }: StepProps) {
       <StartLocationsEditor />
       <div className="flex gap-2">
         <Button type="button" variant="outline" onClick={onBack}>Zurück</Button>
-        <Button type="button" onClick={async () => onDone(await getProfile())}>Fertig</Button>
+        <Button type="button" onClick={async () => onDone(await getProfile())}>Zyklus anlegen und loslegen</Button>
       </div>
     </div>
   );

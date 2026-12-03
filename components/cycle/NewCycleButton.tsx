@@ -11,14 +11,13 @@ import { Field } from "@/components/Field";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { db } from "@/lib/db/db";
-import { createCycle, currentIntake, deleteCycle, intakeEnd, intakeOptions, updateCycle } from "@/lib/db/cycle";
+import { createCycle, autoName, currentIntake, deleteCycle, intakeEnd, intakeOptions, updateCycle } from "@/lib/db/cycle";
 import { DEFAULT_VISITS_PER_STUDENT } from "@/lib/calc/forecast";
 import type { CourseCycle } from "@/lib/db/types";
 import { cycleSchema } from "@/lib/validation/schemas";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/errors";
 
 const CUSTOM = "custom";
-const autoName = (start: string) => `Kurszyklus ${format(parseISO(start), "MM/yyyy")}`;
 
 /** Creates a new cycle, or edits `cycle` when given (pencil trigger). New cycles start at the current NRW intake (1 May / 1 Nov) and run 18 months. */
 export function NewCycleButton({ label = "Neuer Zyklus", cycle, ghost, primary, icon }: { label?: string; cycle?: CourseCycle; ghost?: boolean; primary?: boolean; icon?: boolean }) {

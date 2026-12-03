@@ -1,9 +1,19 @@
 import { addDays, addMonths, format, parseISO } from "date-fns";
 import { db } from "./db";
+import { DEFAULT_VISITS_PER_STUDENT } from "@/lib/calc/forecast";
 import { newId } from "./repositories";
 import type { Address, CourseCycle, School, Student } from "./types";
 
 export const getActiveCycle = () => db.cycles.filter((c) => c.active).first();
+
+export const autoName = (start: string) => `Kurszyklus ${format(parseISO(start), "MM/yyyy")}`;
+
+/** First-run default: the current intake with the usual length, unless a cycle already exists. */
+export async function createDefaultCycle() {
+  if ((await db.cycles.count()) > 0) return;
+  const startDate = currentIntake();
+  await createCycle({ name: autoName(startDate), startDate, endDate: intakeEnd(startDate), visitsPerStudent: DEFAULT_VISITS_PER_STUDENT });
+}
 
 /** Archives any active cycle and starts a new empty one. */
 export async function createCycle(input: Pick<CourseCycle, "name" | "startDate" | "endDate" | "visitsPerStudent">) {
