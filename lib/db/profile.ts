@@ -13,7 +13,7 @@ export const emptyProfile = (): TeacherProfile => ({
   id: "profile",
   fullName: "",
   homeAddress: { street: "", postcode: "", city: "" },
-  stillTeachingAtSchool: false,
+  stillTeachingAtSchool: true,
   bankName: "",
   iban: "",
   bic: "",
