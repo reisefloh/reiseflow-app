@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, Pencil, Plus, Route, School, Trash2, UserPlus, Users } from "lucide-react";
@@ -92,7 +93,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const [visitDlg, setVisitDlg] = useState<{ visit?: Visit; studentId?: string } | null>(null);
   const [delVisit, setDelVisit] = useState<Visit | null>(null);
   // /zyklus?besuch=<id> (from a row of the Abrechnung): that person's visits start open and the visit is marked
-  const [focus] = useState(() => (typeof window === "undefined" ? undefined : (new URLSearchParams(window.location.search).get("besuch") ?? undefined)));
+  const focus = useSearchParams().get("besuch") ?? undefined;
   const focusRow = visits?.find((v) => v.id === focus);
   const focusKey = focusRow ? (focusRow.studentId ?? OTHER) : undefined;
   const open = new Set(toggled);
