@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calculator, Printer, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { getProfile, saveProfile } from "@/lib/db/profile";
@@ -24,12 +23,6 @@ const STEPS = [
   { title: "Persönliche Daten", Component: StepPersonal },
   { title: "Bankverbindung", Component: StepBank },
   { title: "Startorte", Component: StepStartLocations },
-];
-
-const BENEFITS = [
-  { icon: Calculator, title: "Entfernungen automatisch", text: "Kilometer pro Besuch werden berechnet." },
-  { icon: Printer, title: "Druckfertiges Formular", text: "Abrechnung als Ausdruck oder Excel." },
-  { icon: ShieldCheck, title: "Daten bleiben bei Ihnen", text: "Alles nur auf diesem Gerät gespeichert." },
 ];
 
 export function WizardShell() {
@@ -65,23 +58,12 @@ export function WizardShell() {
       {!started ? (
         <div className="grid justify-items-center gap-8 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-10 text-center sm:py-14">
           <Logo plain className="h-16 w-auto text-primary" />
-          <div className="grid gap-3">
-            <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Reisekosten in Minuten statt Stunden</h1>
-            <p className="mx-auto max-w-md text-balance text-muted-foreground">
-              Tragen Sie Ihre Besuche ein. Reisefloh füllt die Reisekostenabrechnung für Fachleiter für Sie aus.
+          <div className="grid gap-4">
+            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Ihre Reisekosten. In Minuten erledigt.</h1>
+            <p className="mx-auto max-w-md text-lg text-balance text-muted-foreground">
+              Besuche eintragen, Kilometer berechnen lassen, fertige Abrechnung drucken. Alles bleibt auf Ihrem Gerät.
             </p>
           </div>
-          <ul className="grid w-full gap-3 sm:grid-cols-3">
-            {BENEFITS.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="grid justify-items-center gap-2 rounded-xl border bg-card p-4 shadow-sm">
-                <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <span className="text-sm font-semibold">{title}</span>
-                <span className="text-xs text-muted-foreground">{text}</span>
-              </li>
-            ))}
-          </ul>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
           <details className="text-left text-sm text-muted-foreground">
             <summary className="w-fit cursor-pointer py-1 hover:text-foreground">Mehr zum Datenschutz</summary>
