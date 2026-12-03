@@ -19,7 +19,7 @@
     margin: 0 auto;
     border: none;
     /* the sheet must fit one A4 landscape page (198 mm usable height) */
-    zoom: 0.95;
+    zoom: 0.88;
     break-inside: avoid;
     break-after: page;
     page-break-after: always;
