@@ -12,7 +12,7 @@ Ingress: Cloudflare Tunnel only (`cloudflared` container → `http://app:3000`).
    echo 'CLOUDFLARE_TUNNEL_TOKEN=<token>' > /opt/reisefloh/.env && chmod 600 /opt/reisefloh/.env
    ```
 2. **Cloudflare Zero Trust → Networks → Tunnels**: new tunnel (Docker), copy token.
-   Public hostname `reisefloh.nrw` → type HTTP, URL `http://app:3000`. Remove old A/AAAA record for the hostname.
+   Public hostname `reisefloh.maydoz.com` (temporary; later `reisefloh.nrw` once its zone is active in Cloudflare) → URL `http://app:3000`. Remove any old A/AAAA/CNAME record for the hostname first.
 3. **GitHub → Settings → Environments**: create `production`. **Secrets**:
    - `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_SSH_KEY`
    - `HETZNER_APP_ENV` = runtime app `.env` (`ORS_API_KEY`), **without** the tunnel token.
@@ -26,7 +26,7 @@ cd /opt/reisefloh
 docker compose ps            # no 0.0.0.0: bindings
 docker compose logs cloudflared --tail 50
 docker compose logs app --tail 100
-curl -fsS https://reisefloh.nrw/
+curl -fsS https://reisefloh.maydoz.com/
 ```
 
 ## Rollback
