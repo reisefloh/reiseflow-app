@@ -61,7 +61,7 @@ export function WizardShell() {
           <div className="grid gap-4">
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Besuche eintragen. Abrechnung fertig.</h1>
             <p className="mx-auto max-w-md text-lg text-balance text-muted-foreground">
-              Für Fachleiter. Ihre Daten bleiben auf Ihrem Gerät.
+              Für Fachleiter. Kilometer und Formular erledigt Reisefloh für Sie.
             </p>
           </div>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
