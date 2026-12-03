@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ShieldCheck } from "lucide-react";
+import { AboutApp } from "@/components/AboutApp";
+import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
 import { getProfile, saveProfile } from "@/lib/db/profile";
 import { requestPersistentStorage } from "@/lib/db/persist";
@@ -29,6 +30,7 @@ const STEPS = [
 export function WizardShell() {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const [started, setStarted] = useState(false);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
 
   useEffect(() => {
@@ -53,20 +55,21 @@ export function WizardShell() {
         <Logo plain className="h-6 w-auto text-primary" />
         <span className="text-lg font-semibold tracking-tight">Reisefloh</span>
       </div>
-      {step === 0 && (
-        <Alert>
-          <ShieldCheck aria-hidden />
-          <AlertTitle>Ihre Daten bleiben auf diesem Gerät</AlertTitle>
-          <AlertDescription>
-            <ul className="list-disc pl-4">
+      {!started ? (
+        <div className="grid gap-4">
+          <AboutApp title="So funktioniert Reisefloh" />
+          <details className="text-sm text-muted-foreground">
+            <summary className="flex w-fit cursor-pointer items-center gap-2 py-1 hover:text-foreground"><ShieldCheck className="size-4" aria-hidden />Mehr zum Datenschutz</summary>
+            <ul className="mt-2 list-disc pl-6">
               <li>Kein Konto, keine Anmeldung, keine Speicherung auf einem Server.</li>
               <li>Name, Bankverbindung, Lehramtsanwärter(innen) und Besuche liegen nur in diesem Browser.</li>
               <li>Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet, keine Namen.</li>
               <li>Unter Einstellungen → Daten können Sie jederzeit eine Sicherung herunterladen oder alles löschen.</li>
             </ul>
-          </AlertDescription>
-        </Alert>
-      )}
+          </details>
+          <Button className="w-fit" onClick={() => setStarted(true)}>Los geht’s</Button>
+        </div>
+      ) : (
     <Card>
       <CardHeader>
         <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -81,6 +84,7 @@ export function WizardShell() {
         <Component key={step} profile={profile} onDone={done} onBack={() => setStep(Math.max(0, step - 1))} />
       </CardContent>
     </Card>
+      )}
     </div>
   );
 }
