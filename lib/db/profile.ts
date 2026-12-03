@@ -17,7 +17,7 @@ export const emptyProfile = (): TeacherProfile => ({
   bankName: "",
   iban: "",
   bic: "",
-  accountKnown: false,
+  accountKnown: true,
   setupComplete: false,
 });
 
