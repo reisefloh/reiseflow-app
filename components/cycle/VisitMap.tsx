@@ -3,8 +3,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer } from "react-leaflet";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import "leaflet/dist/leaflet.css";
 import { db } from "@/lib/db/db";
 import type { Address, CourseCycle } from "@/lib/db/types";
@@ -20,7 +18,7 @@ interface Spot {
 const START = "#15803d";
 const ZFSL = "#7c3aed";
 
-export default function VisitMap({ cycle }: { cycle: CourseCycle }) {
+export default function VisitMap({ cycle, showRoutes }: { cycle: CourseCycle; showRoutes: boolean }) {
   const visits = useLiveQuery(() => db.visits.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const schools = useLiveQuery(() => db.schools.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const starts = useLiveQuery(() => db.startLocations.toArray(), []);
@@ -34,7 +32,6 @@ export default function VisitMap({ cycle }: { cycle: CourseCycle }) {
       basesUnlocated: shown.length - located.length,
     };
   }, [visits, starts]);
-  const [showRoutes, setShowRoutes] = useState(false);
   // one line per departure/destination pair; dashed while all its visits are only planned
   const routes = useMemo(() => {
     const m = new Map<string, { a: Address; b: Address; from: [number, number]; to: [number, number]; n: number; planned: boolean }>();
@@ -99,12 +96,6 @@ export default function VisitMap({ cycle }: { cycle: CourseCycle }) {
   const bounds = [...spots, ...open, ...bases].map((s) => [s.lat, s.lon] as [number, number]);
   return (
     <div className="grid gap-2">
-      {routes.length > 0 && (
-        <Label className="w-fit gap-2 font-normal">
-          <Switch checked={showRoutes} onCheckedChange={setShowRoutes} />
-          Fahrtwege anzeigen
-        </Label>
-      )}
       <MapContainer bounds={bounds} boundsOptions={{ padding: [40, 40], maxZoom: 14 }} className="h-[28rem] w-full rounded-md border">
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"

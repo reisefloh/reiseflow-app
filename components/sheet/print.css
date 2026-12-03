@@ -1,6 +1,6 @@
 @page {
   size: A4 landscape;
-  margin: 10mm;
+  margin: 6mm;
 }
 
 @media print {
@@ -16,8 +16,11 @@
     zoom: 1 !important;
   }
   .sheet-page {
-    margin: 0;
+    margin: 0 auto;
     border: none;
+    /* the sheet must fit one A4 landscape page (198 mm usable height) */
+    zoom: 0.95;
+    break-inside: avoid;
     break-after: page;
     page-break-after: always;
   }

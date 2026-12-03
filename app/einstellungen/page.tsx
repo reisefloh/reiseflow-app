@@ -7,6 +7,7 @@ import { DefaultDurationsEditor } from "@/components/DefaultDurationsEditor";
 import { DataPanel } from "@/components/DataPanel";
 import { ThemePicker } from "@/components/ThemePicker";
 import { HintsToggle } from "@/components/HintsToggle";
+import { AboutApp } from "@/components/AboutApp";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StepBank } from "@/components/wizard/StepBank";
 import { StepPersonal } from "@/components/wizard/StepPersonal";
@@ -38,6 +39,7 @@ export default function EinstellungenPage() {
           <TabsTrigger value="times">Standarddauer</TabsTrigger>
           <TabsTrigger value="look">Darstellung</TabsTrigger>
           <TabsTrigger value="data">Daten</TabsTrigger>
+          <TabsTrigger value="about">Über</TabsTrigger>
         </TabsList>
         <TabsContent value="personal" className="pt-4 max-w-xl">
           <StepPersonal profile={profile} onDone={saved} submitLabel="Speichern" />
@@ -57,6 +59,9 @@ export default function EinstellungenPage() {
         </TabsContent>
         <TabsContent value="data" className="pt-4 max-w-xl">
           <DataPanel />
+        </TabsContent>
+        <TabsContent value="about" className="pt-4 max-w-2xl">
+          <AboutApp />
         </TabsContent>
       </Tabs>
     </div>

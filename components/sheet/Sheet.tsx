@@ -5,7 +5,7 @@ import type { SheetPage } from "@/lib/calc/paginate";
 import { dateDE, duration, money } from "@/lib/format";
 import type { Address, TeacherProfile } from "@/lib/db/types";
 
-// column widths in mm (sum = 277, A4 landscape with 10 mm margins)
+// column widths in mm (sum = 277, A4 landscape)
 const COLS = [17, 26, 32, 32, 12, 15, 20, 17, 17, 15, 13, 13, 13, 18, 17];
 
 const DECLARATION =
