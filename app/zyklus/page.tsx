@@ -11,7 +11,6 @@ import { PlannedReview } from "@/components/cycle/PlannedReview";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
-import { AboutApp } from "@/components/AboutApp";
 import { StudentList } from "@/components/cycle/StudentList";
 import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 import { db } from "@/lib/db/db";
@@ -35,7 +34,6 @@ export default function ZyklusPage() {
   if (cycle === null)
     return (
       <div className="grid justify-items-center gap-4">
-        <AboutApp />
         <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
           <CalendarRange className="size-8 text-muted-foreground" aria-hidden />
           <h1 className="text-lg font-medium">Noch kein Kurszyklus</h1>
