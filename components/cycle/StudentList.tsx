@@ -12,12 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Coach } from "@/components/Coach";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/lib/db/db";
 import { countVisitsOfStudent, deleteStudent } from "@/lib/db/cycle";
-import { deleteVisit, setPlanned, sortVisits, todayISO } from "@/lib/db/visits";
+import { deleteVisit, sortVisits } from "@/lib/db/visits";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import type { CourseCycle, Student, Visit } from "@/lib/db/types";
 import { MultiDateDialog } from "@/components/visits/MultiDateDialog";
@@ -62,16 +60,12 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
               )}
             </span>
             <Badge variant="secondary">{v.purpose}</Badge>
-            {v.planned && v.date < todayISO() && <Badge variant="destructive">überfällig</Badge>}
-            {v.planned && v.date >= todayISO() && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
+            {v.planned && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
+            {v.autoConfirmed && <Badge variant="outline">automatisch übernommen</Badge>}
           </div>
           <div className="flex items-center gap-1">
-            <Label className="mr-2 gap-2 font-normal">
-              <Switch className="data-checked:bg-success" checked={!v.planned} onCheckedChange={(c) => setPlanned(v.id, !c)} aria-label="Durchgeführt" />
-              Durchgeführt
-            </Label>
             <Button size="icon-sm" variant="ghost" aria-label="Besuch bearbeiten" title="Bearbeiten" onClick={() => onEdit(v)}><Pencil className="size-4" aria-hidden /></Button>
-            <Button size="icon-sm" variant="ghost" aria-label="Besuch löschen" title="Löschen" onClick={() => onDelete(v)}><Trash2 className="size-4" aria-hidden /></Button>
+            <Button size="icon-sm" variant="ghost" aria-label="Besuch löschen" title="Löschen (Besuch ist ausgefallen)" onClick={() => onDelete(v)}><Trash2 className="size-4" aria-hidden /></Button>
           </div>
         </li>
       ))}

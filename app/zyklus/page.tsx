@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { CalendarRange, Car, List, Map as MapIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
-import { PlannedReview } from "@/components/cycle/PlannedReview";
+import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
@@ -65,7 +65,7 @@ export default function ZyklusPage() {
           )}
         </div>
       </div>
-      {cycle && <PlannedReview cycleId={cycle.id} />}
+      {cycle && <AutoConfirm cycleId={cycle.id} />}
       {cycle && <CycleDashboard cycle={cycle} />}
       {cycle && (
         <section className="grid gap-4 border-t pt-6">

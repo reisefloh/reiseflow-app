@@ -121,18 +121,23 @@ export async function findPlannedMatch(studentId: string | undefined, date: stri
   return (await db.visits.where("studentId").equals(studentId).toArray()).find((v) => v.planned && v.date === date && v.id !== excludeId);
 }
 
-/** Confirms planned visits as carried out; they now count for the sheet. */
-/** Toggles one visit between planned and confirmed; confirming ahead of the date moves it to today. */
-export const setPlanned = (id: string, planned: boolean) =>
-  db.visits.where("id").equals(id).modify((v) => {
-    v.planned = planned;
-    if (!planned && v.date > todayISO()) v.date = todayISO();
-  });
+/** A planned visit counts as done once its date has passed; the user only removes or moves the ones that did not happen. */
+export const autoConfirmPast = (cycleId: string) =>
+  db.visits
+    .where("cycleId")
+    .equals(cycleId)
+    .filter((v) => !!v.planned && v.date < todayISO())
+    .modify((v) => {
+      v.planned = undefined;
+      v.autoConfirmed = true;
+    });
 
-/** Confirms planned visits (bulk). */
-export const confirmPlanned = (ids: string[]) =>
-  db.visits.where("id").anyOf(ids).modify((v) => {
-    v.planned = false;
-    const today = todayISO();
-    if (v.date > today) v.date = today;
-  });
+/** The user has reviewed the automatically confirmed visits of the cycle. */
+export const acknowledgeAutoConfirmed = (cycleId: string) =>
+  db.visits
+    .where("cycleId")
+    .equals(cycleId)
+    .filter((v) => !!v.autoConfirmed)
+    .modify((v) => {
+      v.autoConfirmed = undefined;
+    });

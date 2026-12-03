@@ -148,7 +148,7 @@ export function PlanWizard({ cycle, primary = true }: { cycle: CourseCycle; prim
           <DialogHeader>
             <DialogTitle>Besuche planen</DialogTitle>
             <DialogDescription>
-              Geplante Besuche zählen erst zur Abrechnung, wenn Sie sie als durchgeführt markieren.
+              Geplante Besuche zählen zur Abrechnung, sobald ihr Termin vorbei ist.
             </DialogDescription>
           </DialogHeader>
 

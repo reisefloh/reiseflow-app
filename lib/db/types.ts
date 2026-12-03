@@ -94,6 +94,8 @@ export interface Visit {
   otherCost?: number;
   /** Future plan, not yet carried out: excluded from the sheet, Excel and claimed totals. */
   planned?: boolean;
+  /** Planned visit whose date passed and that was counted as done without the user confirming it. */
+  autoConfirmed?: boolean;
   /** Source-scoped event identity used to prevent importing the same calendar event twice. */
   calendarSourceEventKey?: string;
 }

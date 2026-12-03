@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet } from "@/components/sheet/Sheet";
-import { PlannedReview } from "@/components/cycle/PlannedReview";
+import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { paginate } from "@/lib/calc/paginate";
 import { isClaimed } from "@/lib/calc/calc";
 import { db } from "@/lib/db/db";
@@ -95,11 +95,11 @@ export default function AbrechnungPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="print:hidden grid gap-4">
         <h1 className="flex items-center gap-2 text-2xl font-semibold"><Receipt className="size-6" aria-hidden />Abrechnung</h1>
-        <PlannedReview cycleId={cycle.id} />
+        <AutoConfirm cycleId={cycle.id} notice />
         {selected.length === 0 ? (
           <div className="grid justify-items-start gap-2 rounded-lg border border-dashed p-6 text-sm">
             <p className="font-medium">Noch keine durchgeführten Besuche in „{cycle.name}“.</p>
-            <p className="text-muted-foreground">Geplante Besuche zählen erst, wenn Sie sie als „Durchgeführt“ markieren.</p>
+            <p className="text-muted-foreground">Geplante Besuche zählen, sobald ihr Termin vorbei ist.</p>
             <Button size="sm" nativeButton={false} render={<Link href="/zyklus" />}>Besuche eintragen</Button>
           </div>
         ) : (
