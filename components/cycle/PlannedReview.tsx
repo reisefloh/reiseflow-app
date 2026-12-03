@@ -31,13 +31,22 @@ export function PlannedReview({ cycleId }: { cycleId: string }) {
     setOpen(false);
   }
 
+  async function applyAll() {
+    const all = overdue!.map((o) => o.v.id);
+    await confirmPlanned(all);
+    toast.success(`${all.length} Besuche übernommen.`, {
+      action: { label: "Rückgängig", onClick: () => db.visits.where("id").anyOf(all).modify({ planned: true }) },
+    });
+  }
+
   return (
     <>
       <Alert className="border-warning/40 bg-warning/10">
         <AlertTitle>{overdue.length} geplante Besuche liegen in der Vergangenheit</AlertTitle>
         <AlertDescription className="flex flex-wrap items-center gap-2">
           Sie zählen erst in der Abrechnung, wenn Sie sie als durchgeführt übernehmen.
-          <Button size="sm" onClick={() => { setUnticked([]); setOpen(true); }}>Prüfen und übernehmen</Button>
+          <Button size="sm" onClick={applyAll}>Alle übernehmen</Button>
+          <Button size="sm" variant="outline" onClick={() => { setUnticked([]); setOpen(true); }}>Prüfen und übernehmen</Button>
         </AlertDescription>
       </Alert>
       <Dialog open={open} onOpenChange={setOpen}>
