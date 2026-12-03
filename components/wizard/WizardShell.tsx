@@ -59,10 +59,9 @@ export function WizardShell() {
         <div className="grid justify-items-center gap-8 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-10 text-center sm:py-14">
           <Logo plain className="h-16 w-auto text-primary" />
           <div className="grid gap-4">
-            <p className="text-sm font-medium uppercase tracking-wide text-primary">Die Reisekostenabrechnung für Fachleiter</p>
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Besuche eintragen. Abrechnung fertig.</h1>
             <p className="mx-auto max-w-md text-lg text-balance text-muted-foreground">
-              Ohne Formularfrust: Reisefloh berechnet die Kilometer und füllt das Formular aus. Alles bleibt auf Ihrem Gerät.
+              Für Fachleiter. Ihre Daten bleiben auf Ihrem Gerät.
             </p>
           </div>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
