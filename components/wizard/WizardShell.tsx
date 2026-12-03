@@ -59,7 +59,7 @@ export function WizardShell() {
         <div className="grid justify-items-center gap-8 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-10 text-center sm:py-14">
           <Logo plain className="h-16 w-auto text-primary" />
           <div className="grid gap-4">
-            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Ihre Reisekosten. In Minuten erledigt.</h1>
+            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Die Reisekostenabrechnung für Fachleiter</h1>
             <p className="mx-auto max-w-md text-lg text-balance text-muted-foreground">
               Besuche eintragen, Kilometer berechnen lassen, fertige Abrechnung drucken. Alles bleibt auf Ihrem Gerät.
             </p>
