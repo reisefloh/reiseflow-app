@@ -18,7 +18,7 @@ import { db } from "@/lib/db/db";
 import { newId } from "@/lib/db/repositories";
 import { deleteVisit, findPlannedMatch, plannedFlag, sameDayPrevious, saveVisit, sortVisits } from "@/lib/db/visits";
 import { DEFAULT_START, DURATION_CHOICES, FALLBACK_DURATION, START_CHOICES, defaultDuration, endForNewStart, isClaimed } from "@/lib/calc/calc";
-import { PURPOSES, type Purpose, type School, type StartLocation, type Student, type TeacherProfile, type Vehicle, type Visit } from "@/lib/db/types";
+import { PURPOSES, type Address, type Purpose, type School, type StartLocation, type Student, type TeacherProfile, type Vehicle, type Visit } from "@/lib/db/types";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/errors";
 import { addressSchema, visitSchema } from "@/lib/validation/schemas";
 import { visitWarnings } from "@/lib/validation/warnings";
@@ -100,8 +100,13 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
   );
   const student = students.find((s) => s.id === sid);
   const schoolOf = schools.find((s) => s.id === student?.schoolId);
-  const [ownDestination, setOwnDestination] = useState(base && !base.studentId ? base.destination : emptyAddress());
-  const destination = sid && schoolOf ? schoolOf.address : ownDestination;
+  const sameAddress = (a: Address, b: Address) => a.street === b.street && a.postcode === b.postcode && a.city === b.city;
+  const [customDestination, setCustomDestination] = useState(() => {
+    const s = schools.find((x) => x.id === students.find((st) => st.id === base?.studentId)?.schoolId);
+    return !!base?.studentId && !!s && !sameAddress(base.destination, s.address);
+  });
+  const [ownDestination, setOwnDestination] = useState(base && (!base.studentId || customDestination) ? base.destination : emptyAddress());
+  const destination = sid && schoolOf && !customDestination ? schoolOf.address : ownDestination;
   const [vehicle, setVehicle] = useState<Vehicle>(base?.vehicle ?? "car");
   const [km, setKm] = useState(base?.distanceKm ? String(base.distanceKm) : "");
   const [kmSource, setKmSource] = useState<"computed" | "manual">(base?.distanceSource ?? "computed");
@@ -229,12 +234,18 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
         </Select>
       </Field>
       </div>
-      {sid && schoolOf ? (
-        <p className="-mt-3 text-sm text-muted-foreground">
-          Ziel: {schoolOf.name}, {schoolOf.address.street}, {schoolOf.address.postcode} {schoolOf.address.city}
+      {sid && schoolOf && !customDestination ? (
+        <p className="-mt-3 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+          <span>Ziel: {schoolOf.name}, {schoolOf.address.street}, {schoolOf.address.postcode} {schoolOf.address.city}</span>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setCustomDestination(true)}>Anderer Ort für diesen Besuch</Button>
         </p>
       ) : (
-        <AddressField legend="Zieladresse" value={ownDestination} onChange={setOwnDestination} errors={errors} errorPrefix="destination" />
+        <div className="grid gap-2">
+          <AddressField legend="Zieladresse" value={ownDestination} onChange={setOwnDestination} errors={errors} errorPrefix="destination" />
+          {sid && schoolOf && (
+            <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setCustomDestination(false)}>Zurück zur Schule ({schoolOf.name})</Button>
+          )}
+        </div>
       )}
       <Field id="v-date" label="Datum" error={errors.date}>
         <div className="flex flex-wrap items-center gap-2">
