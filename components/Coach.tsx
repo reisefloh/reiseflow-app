@@ -6,7 +6,6 @@ import { setHintsOn, useHintsOn } from "@/lib/hints";
 
 interface Props {
   show: boolean;
-  step: 1 | 2;
   title: string;
   text: string;
   /** Moves the guide on to the next bubble. */
@@ -16,7 +15,7 @@ interface Props {
 }
 
 /** First-run bubble anchored to `children`; it never takes focus or blocks the page. */
-export function Coach({ show, step, title, text, next, children, side = "bottom" }: Props) {
+export function Coach({ show, title, text, next, children, side = "bottom" }: Props) {
   const on = useHintsOn();
   return (
     <span className="relative inline-flex">
@@ -25,7 +24,6 @@ export function Coach({ show, step, title, text, next, children, side = "bottom"
         <PopoverTrigger render={<span aria-hidden className="pointer-events-none absolute inset-0" />} nativeButton={false} />
         <PopoverContent side={side} sideOffset={12} initialFocus={false} className="coach-bob w-72 ring-1 ring-primary/30 data-open:zoom-in-90">
           <PopoverArrow className="border-primary/30" />
-          <p className="text-xs font-medium text-muted-foreground">Schritt {step} von 2</p>
           <div className="grid gap-1">
             <p className="font-medium">{title}</p>
             <p className="text-muted-foreground">{text}</p>

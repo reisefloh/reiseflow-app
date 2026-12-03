@@ -143,7 +143,6 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         <div className="flex w-full flex-wrap gap-2 md:w-auto">
           <Coach
             show={students.length === 0}
-            step={2}
             side="left"
             title="Lehramtsanwärter(in) hinzufügen"
             text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."

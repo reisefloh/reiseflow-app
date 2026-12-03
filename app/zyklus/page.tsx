@@ -38,7 +38,7 @@ export default function ZyklusPage() {
           <CalendarRange className="size-8 text-muted-foreground" aria-hidden />
           <h1 className="text-lg font-medium">Noch kein Kurszyklus</h1>
           <p className="max-w-sm text-sm text-muted-foreground">Ein Zyklus bündelt Ihre Lehramtsanwärter(innen) und Besuche. Danach können Sie Besuche planen und die Abrechnung erstellen.</p>
-          <Coach show step={1} title="Zyklus anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
+          <Coach show title="Zyklus anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
             <NewCycleButton label="Zyklus anlegen" primary />
           </Coach>
         </div>
