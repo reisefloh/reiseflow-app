@@ -31,14 +31,13 @@ export default function RootLayout({ children }: {
         <Suspense fallback={null}>
           <Nav />
         </Suspense>
-        <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 md:p-6 md:pb-6 print:p-0 [&:has([data-welcome])_footer]:hidden">
+        <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-24 md:p-6 md:pb-6         print:p-0 [&:has([data-welcome])_[data-note]]:hidden">
           <Suspense fallback={null}>
             <PwaStatus />
           </Suspense>
           {children}
           <footer className="mt-10 border-t pt-4 text-xs text-muted-foreground print:hidden">
-            Ihre Daten werden nur auf diesem Gerät gespeichert. Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet.
-            {" "}<Link className="underline" href="/impressum">Impressum</Link> · <Link className="underline" href="/datenschutz">Datenschutz</Link>
+                    <span data-note>Ihre Daten werden nur auf diesem Gerät gespeichert. Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet.</span>{" "}<Link className="underline" href="/impressum">Impressum</Link> · <Link className="underline" href="/datenschutz">Datenschutz</Link>
           </footer>
         </main>
         <Toaster />
