@@ -75,7 +75,6 @@ export const personalSchema = z.object({
 
 export const bankSchema = z.object({
   bankName: z.string().trim().min(1, "Bitte Bank eingeben."),
-  accountHolder: z.string().trim().optional(),
   iban: ibanSchema,
   bic: bicSchema,
   accountKnown: z.boolean(),

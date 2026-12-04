@@ -1,6 +1,5 @@
 import JSZip from "jszip";
 import type { SheetPage } from "@/lib/calc/paginate";
-import { bankLine } from "@/lib/banks";
 import type { Address, TeacherProfile } from "@/lib/db/types";
 
 const FIRST_ROW = 16;
@@ -47,7 +46,7 @@ function fillHeader(xml: string, p: TeacherProfile): string {
     ["A7", p.homeAddress.postcode],
     ["B7", p.homeAddress.city],
     ["B8", d ? `${d.street}, \n${cityLine(d)}` : null],
-    ["F6", bankLine(p)],
+    ["F6", p.bankName],
     ["F7", p.iban.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim()],
     ["F8", p.bic],
     ["E5", p.accountKnown ? "x" : null],

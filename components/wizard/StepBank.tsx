@@ -17,8 +17,6 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter" }: St
   // null = not edited by the user, so the value follows the IBAN
   const [bankName, setBankName] = useState<string | null>(profile.bankName || null);
   const [iban, setIban] = useState(profile.iban);
-  // null = follows the name from step 1
-  const [holder, setHolder] = useState<string | null>(profile.accountHolder || null);
   const [bic, setBic] = useState<string | null>(profile.bic || null);
   const [known, setKnown] = useState(profile.accountKnown);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -31,27 +29,18 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter" }: St
   const derived = index && bankOfIban(index, iban);
   const nameShown = bankName ?? derived?.name ?? "";
   const bicShown = bic ?? derived?.bic ?? "";
-  const holderShown = holder ?? profile.fullName;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const r = bankSchema.safeParse({ bankName: nameShown, iban, bic: bicShown, accountKnown: known });
     if (!r.success) return setErrors(fieldErrors(r.error));
     setErrors({});
-    onDone(await saveProfile({
-      bankName: nameShown.trim(),
-      accountHolder: holderShown.trim() && holderShown.trim() !== profile.fullName.trim() ? holderShown.trim() : undefined,
-      iban: iban.replace(/\s+/g, "").toUpperCase(),
-      bic: bicShown.trim().toUpperCase(),
-      accountKnown: known,
-    }));
+    onDone(await saveProfile({ bankName: nameShown.trim(), iban: iban.replace(/\s+/g, "").toUpperCase(), bic: bicShown.trim().toUpperCase(), accountKnown: known }));
   }
 
   return (
     <form onSubmit={submit} className="grid gap-5" noValidate>
-      <Field id="holder" label="Kontoinhaber" hint="Standardmäßig Ihr Name. Ändern, wenn das Konto auf eine andere Person läuft.">
-        <Input id="holder" value={holderShown} autoComplete="off" onChange={(e) => setHolder(e.target.value)} />
-      </Field>      <Field id="iban" label="IBAN" error={errors.iban} hint={derived ? `Erkannt: ${derived.name}, ${derived.city}` : "Bei deutschen IBAN ergänzen wir Bank und BIC automatisch."}>
+      <Field id="iban" label="IBAN" error={errors.iban} hint={derived ? `Erkannt: ${derived.name}, ${derived.city}` : "Bei deutschen IBAN ergänzen wir Bank und BIC automatisch."}>
         <Input id="iban" value={iban} autoComplete="off" onChange={(e) => setIban(e.target.value)} />
       </Field>
       <Field id="bank" label="Name der Bank" error={errors.bankName} hint="Tippen Sie den Namen oder Ort, dann schlagen wir Banken vor und ergänzen die BIC.">
