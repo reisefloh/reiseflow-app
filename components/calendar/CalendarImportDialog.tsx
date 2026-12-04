@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarCheck, CalendarDays, CheckCircle2, Info, ListFilter, Sparkles, Users } from "lucide-react";
+import { CalendarDays, CheckCircle2, Info, ListFilter, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -9,14 +9,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { CalendarSourcePicker } from "@/components/calendar/CalendarSourcePicker";
 import { CandidatePeopleList } from "@/components/calendar/CandidatePeopleList";
-import { invalidClass, Required } from "@/components/calendar/Required";
 import { UnmatchedEventsList } from "@/components/calendar/UnmatchedEventsList";
 import {
-  assignEvents, createCalendarProposals, confirmCalendarProposals, fillMissingDistances, missingFields, newDraft, proposalCanBeConfirmed, withDrafts,
+  assignEvents, createCalendarProposals, confirmCalendarProposals, fillMissingDistances, newDraft, proposalCanBeConfirmed, withDrafts,
   type DraftPerson, type ProposalContext,
 } from "@/lib/calendar/import";
 import { reconcileEvents, type PersonGroup } from "@/lib/calendar/reconcile";
@@ -32,7 +29,7 @@ const todayISO = () => new Date().toLocaleDateString("sv-SE");
 /** Only Google events carry a calendar id; file and feed events always stay. */
 const visibleEvents = (list: CalendarEvent[], active: ReadonlySet<string>, filtered: boolean) =>
   filtered ? list.filter((event) => !event.sourceCalendarId || active.has(event.sourceCalendarId)) : list;
-const SIGNALS_KEY = "calendar-import-signals-v2";
+const SIGNALS_KEY = "calendar-import-signals-v3";
 const PATTERN_KEY = "calendar-import-pattern";
 
 function loadPattern(): string {
@@ -78,9 +75,8 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
   }, [cycle.id]);
 
   const ctx = useMemo(() => (context ? withDrafts(context, Object.values(drafts)) : undefined), [context, drafts]);
-  const eventsByKey = useMemo(() => new Map(events.map((event) => [event.sourceEventKey, event] as const)), [events]);
+  const proposalsByKey = useMemo(() => new Map(proposals.map((proposal) => [proposal.event.sourceEventKey, proposal] as const)), [proposals]);
 
-  const likely = useMemo(() => proposals.filter((proposal) => proposal.match.status === "matched" && proposal.status !== "discarded" && proposal.likelihood !== "unlikely"), [proposals]);
   const other = useMemo(() => {
     const rank = (proposal: CalendarImportProposal) => (proposal.likelihood === "likely" ? 0 : proposal.likelihood === "unlikely" ? 2 : 1);
     // events with a detected person are handled in "Personen"; only unlikely ones and those without a person are listed singly
@@ -131,7 +127,8 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     setHasLoaded(true);
     setEvents(result.events);
     const found = result.calendars ?? [];
-    const all = new Set(found.map((calendar) => calendar.id));
+    // with several calendars the user first says which one holds the LAA dates
+    const all = new Set(found.length > 1 ? [] : found.map((calendar) => calendar.id));
     setCalendars(found);
     setActiveCalendars(all);
     await build(visibleEvents(result.events, all, found.length > 0), signals);
@@ -229,6 +226,20 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     };
   }
 
+  function editField(proposal: CalendarImportProposal, field: "date" | "startTime" | "endTime", value: string) {
+    update(proposal.id, (current) => field === "date"
+      ? editDate(current, value)
+      : { ...current, event: { ...current.event, timeZoneStatus: "resolved" as const }, visit: { ...current.visit, [field]: value } });
+  }
+
+  /** Moves a loose event to a person and selects it; it leaves any other person it was grouped under. */
+  function addEvent(group: PersonGroup, eventKey: string) {
+    const target = group.resolution.kind === "existing" ? group.resolution.studentId : drafts[group.key]?.studentId;
+    if (!target || !ctx) return;
+    setProposals((current) => assignEvents(current, [eventKey], target, ctx).map((proposal) => proposal.event.sourceEventKey === eventKey && proposal.status !== "duplicate" && proposal.status !== "outside-cycle" ? { ...proposal, selected: true } : proposal));
+    setGroups((current) => current.map((item) => item.key === group.key ? { ...item, eventKeys: [...item.eventKeys, eventKey] } : { ...item, eventKeys: item.eventKeys.filter((key) => key !== eventKey) }));
+  }
+
   async function confirm() {
     setBusy(true);
     try {
@@ -270,7 +281,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                 </div>
                 {calendars.length > 1 && (
                   <fieldset className="grid gap-2">
-                    <legend className="mb-1 font-medium">Kalender</legend>
+                    <legend className="mb-1 font-medium">In welchem Kalender stehen Ihre LAA-Termine?</legend>
                     {calendars.map((calendar) => (
                       <div key={calendar.id} className="flex items-center gap-2">
                         <Checkbox id={`calendar-source-${calendar.id}`} checked={activeCalendars.has(calendar.id)} onCheckedChange={(checked) => toggleCalendar(calendar.id, checked === true)} />
@@ -324,123 +335,44 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
 
             {proposals.length > 0 && (
               <>
-                <section className="grid gap-3">
-                  <h3 className="flex items-center gap-2 font-medium"><CalendarCheck className="size-4 text-primary" aria-hidden />Wahrscheinliche Unterrichtsbesuche ({likely.length})</h3>
-                  {likely.length === 0 ? <p className="text-sm text-muted-foreground">Keine eindeutigen Zuordnungen gefunden.</p> : (
-                    <ul className="grid gap-3">
-                      {likely.map((proposal) => {
-                        const missing = proposal.selected ? missingFields(proposal) : [];
-                        return (
-                        <li key={proposal.id} className="grid gap-3 rounded-lg border p-3">
-                          <div className="flex items-start gap-3">
-                            <Checkbox
-                              id={`calendar-select-${proposal.id}`}
-                              checked={proposal.selected}
-                              disabled={proposal.status === "duplicate" || proposal.status === "outside-cycle" || proposal.status === "discarded"}
-                              onCheckedChange={(checked) => update(proposal.id, (current) => ({ ...current, selected: checked === true }))}
-                            />
-                            <div className="grid flex-1 gap-1">
-                              <Label htmlFor={`calendar-select-${proposal.id}`} className="font-medium">{proposal.event.title}</Label>
-                              <p className="text-sm text-muted-foreground">{proposal.match.reason}{proposal.match.evidence ? ` Text: „${proposal.match.evidence}“` : ""}</p>
-                              {proposal.reasons && proposal.reasons.length > 0 && <p className="text-sm text-muted-foreground">Signale: {proposal.reasons.join(", ")}</p>}
-                              {proposal.status === "outside-cycle" && <p className="text-sm text-destructive">Termin liegt außerhalb dieses Kurszyklus.</p>}
-                              {proposal.status === "duplicate" && <p className="text-sm text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
-                              {proposal.conflictVisitId && (
-                                <Alert variant="destructive">
-                                  <AlertTitle>Besuch am selben Tag vorhanden</AlertTitle>
-                                  <AlertDescription className="flex items-center gap-2">
-                                    <Checkbox
-                                      id={`calendar-conflict-${proposal.id}`}
-                                      checked={proposal.conflictConfirmed}
-                                      onCheckedChange={(checked) => update(proposal.id, (current) => ({ ...current, conflictConfirmed: checked === true }))}
-                                    />
-                                    <Label htmlFor={`calendar-conflict-${proposal.id}`} className="font-normal">Konflikt geprüft; trotzdem übernehmen</Label>
-                                  </AlertDescription>
-                                </Alert>
-                              )}
-                            </div>
-                          </div>
-                          <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="grid gap-1 sm:col-span-3">
-                              <Label htmlFor={`calendar-student-${proposal.id}`}>Lehramtsanwärter(in)<Required missing={missing.includes("student")} /></Label>
-                              <Select
-                                items={[{ value: "__unassigned__", label: "Nicht zugeordnet" }, ...(ctx?.students ?? []).map((student) => ({ value: student.id, label: student.name }))]}
-                                value={proposal.visit.studentId ?? "__unassigned__"}
-                                onValueChange={(value) => assign(proposal, value === "__unassigned__" ? undefined : value as string)}
-                              >
-                                <SelectTrigger id={`calendar-student-${proposal.id}`} aria-invalid={missing.includes("student")} className={`w-full ${invalidClass(missing.includes("student"))}`}>
-                                  <SelectValue placeholder="Person zuordnen" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="__unassigned__">Nicht zugeordnet</SelectItem>
-                                  {ctx?.students.map((student) => <SelectItem key={student.id} value={student.id}>{student.name}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="grid gap-1">
-                              <Label htmlFor={`calendar-date-${proposal.id}`}>Datum<Required missing={missing.includes("date")} /></Label>
-                              <Input id={`calendar-date-${proposal.id}`} type="date" aria-invalid={missing.includes("date")} className={invalidClass(missing.includes("date"))} value={proposal.visit.date} onChange={(event) => update(proposal.id, (current) => editDate(current, event.currentTarget.value))} />
-                            </div>
-                            <div className="grid gap-1">
-                              <Label htmlFor={`calendar-start-${proposal.id}`}>Beginn<Required missing={missing.includes("startTime")} /></Label>
-                              <Input id={`calendar-start-${proposal.id}`} type="time" aria-invalid={missing.includes("startTime")} className={invalidClass(missing.includes("startTime"))} value={proposal.visit.startTime} onChange={(event) => update(proposal.id, (current) => ({
-                                ...current,
-                                event: { ...current.event, timeZoneStatus: "resolved" as const },
-                                visit: { ...current.visit, startTime: event.currentTarget.value },
-                              }))} />
-                            </div>
-                            <div className="grid gap-1">
-                              <Label htmlFor={`calendar-end-${proposal.id}`}>Ende<Required missing={missing.includes("endTime")} /></Label>
-                              <Input id={`calendar-end-${proposal.id}`} type="time" aria-invalid={missing.includes("endTime")} className={invalidClass(missing.includes("endTime"))} value={proposal.visit.endTime} onChange={(event) => update(proposal.id, (current) => ({
-                                ...current,
-                                event: { ...current.event, timeZoneStatus: "resolved" as const },
-                                visit: { ...current.visit, endTime: event.currentTarget.value },
-                              }))} />
-                            </div>
-                          </div>
-                          {proposal.event.description && <Textarea aria-label="Terminbeschreibung" readOnly value={proposal.event.description} rows={2} />}
-                          {proposal.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-sm text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
-                          {(missing.includes("departure") || missing.includes("destination")) && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: {[missing.includes("departure") && "Startort (im Profil)", missing.includes("destination") && "Schuladresse (bei der Person bzw. Schule)"].filter(Boolean).join(" und ")}.</p>}
-                          {!proposal.visit.distanceKm && <p className="text-sm text-muted-foreground">Entfernung wird nach dem Übernehmen berechnet.</p>}
-                        </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </section>
-
-                {groups.length > 0 && ctx && (
+                {groups.some((group) => group.key) && ctx && (
                   <section className="grid gap-3">
-                    <h3 className="flex items-center gap-2 font-medium"><Users className="size-4 text-primary" aria-hidden />Personen ({groups.length})</h3>
-                    <CandidatePeopleList groups={groups} students={context?.students ?? []} drafts={drafts} events={eventsByKey} onResolve={resolveGroup} onDraft={editDraft} />
+                    <h3 className="flex items-center gap-2 font-medium"><Users className="size-4 text-primary" aria-hidden />Gefundene LAAs</h3>
+                    <p className="text-sm text-muted-foreground">Schalter an: Person samt Terminen übernehmen. Einzelne Termine lassen sich abwählen.</p>
+                    <CandidatePeopleList
+                      groups={groups}
+                      students={context?.students ?? []}
+                      drafts={drafts}
+                      proposals={proposalsByKey}
+                      addable={other}
+                      onResolve={resolveGroup}
+                      onDraft={editDraft}
+                      onToggle={(proposal, selected) => update(proposal.id, (current) => ({ ...current, selected }))}
+                      onEdit={editField}
+                      onAdd={addEvent}
+                    />
                   </section>
                 )}
 
                 <section className="grid gap-3">
-                  <h3 className="flex items-center gap-2 font-medium"><ListFilter className="size-4 text-primary" aria-hidden />Weitere Termine ({other.length})</h3>
-                  <p className="text-sm text-muted-foreground">Unwahrscheinliche Einträge und Termine ohne erkannte Person, sortiert nach Relevanz. Nur bei Bedarf einzeln zuordnen.</p>
+                  <h3 className="flex items-center gap-2 font-medium"><ListFilter className="size-4 text-primary" aria-hidden />Unsichere Termine ({other.length})</h3>
+                  <p className="text-sm text-muted-foreground">Unwahrscheinliche Einträge und Termine ohne erkannte Person. Zuordnen oder ignorieren; Termine einer Person lassen sich auch dort hinzufügen.</p>
                   <Button type="button" variant="outline" aria-expanded={unmatchedOpen} onClick={() => setUnmatchedOpen((value) => !value)}>
-                    {unmatchedOpen ? "Weitere Termine ausblenden" : "Weitere Termine prüfen"}
+                    {unmatchedOpen ? "Unsichere Termine ausblenden" : "Unsichere Termine prüfen"}
                   </Button>
                   {unmatchedOpen && ctx && (
                     <UnmatchedEventsList
                       proposals={other}
                       students={ctx.students}
                       onAssign={assign}
-                      onEdit={(proposal, field, value) => update(proposal.id, (current) => field === "date"
-                        ? editDate(current, value)
-                        : {
-                            ...current,
-                            event: { ...current.event, timeZoneStatus: "resolved" as const },
-                            visit: { ...current.visit, [field]: value },
-                          })}
+                      onEdit={editField}
                       onDiscard={(proposal) => update(proposal.id, (current) => ({ ...current, selected: false, status: "discarded" }))}
                     />
                   )}
                 </section>
               </>
             )}
-            {proposals.length === 0 && hasLoaded && <p className="text-sm text-muted-foreground">Keine datierten Kalendertermine für diesen Import gefunden.</p>}
+            {proposals.length === 0 && hasLoaded && <p className="text-sm text-muted-foreground">{calendars.length > 1 && activeCalendars.size === 0 ? "Wählen Sie links den Kalender, in dem Ihre LAA-Termine stehen." : "Keine datierten Kalendertermine für diesen Import gefunden."}</p>}
             {proposals.length === 0 && !hasLoaded && issues.length === 0 && skippedRecurring === 0 && <p className="text-sm text-muted-foreground">Wählen Sie eine Quelle und laden Sie Termine für {cycle.startDate} bis {cycle.endDate}.</p>}
                        </div>
           </div>

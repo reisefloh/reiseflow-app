@@ -48,8 +48,14 @@ describe("reconcileEvents", () => {
   });
 
   it("reads a surname after Fr./Hr. and skips abbreviations and Einstieg", () => {
-    const groups = reconcileEvents([event("Fr. Kourtidou 4. UB"), event("PSS Schlösser Einstieg")], [], new Map());
+    const groups = reconcileEvents([event("Fr. Kourtidou 1. UB", "a"), event("Fr. Kourtidou 2. UB", "b"), event("Fr. Kourtidou 3. UB", "c"), event("PSS Schlösser Einstieg", "d")], [], new Map());
     expect(groups.map((group) => group.displayName).sort()).toEqual(["Kourtidou", "Ohne erkannte Person"]);
+    expect(groups.find((group) => group.key)?.eventKeys).toHaveLength(3);
+  });
+
+  it("leaves unknown people with fewer than three dates to manual entry", () => {
+    const [group] = reconcileEvents([event("Fr. Kourtidou 1. UB", "a"), event("Fr. Kourtidou 2. UB", "b")], [], new Map());
+    expect(group.key).toBe("");
   });
 
   it("keeps unknown people unresolved", () => {

@@ -6,6 +6,7 @@ import { roundTripKm } from "@/lib/distance/distance";
 import type { Address, CalendarAlias, CourseCycle, School, StartLocation, Student, TeacherProfile, Visit } from "@/lib/db/types";
 import { matchCalendarEvent } from "./match";
 import { extractFacts } from "./extract";
+import { personKey } from "./normalize";
 import { classifyEvent, type SignalId } from "./signals";
 import type { CalendarEvent, CalendarImportProposal, StudentMatch } from "./types";
 
@@ -96,10 +97,15 @@ export async function createCalendarProposals(
   pattern = "",
 ): Promise<CalendarImportProposal[]> {
   const importedKeys = new Set(context.visits.map((visit) => visit.calendarSourceEventKey).filter((key): key is string => !!key));
+  const repeats = new Map<string, number>();
+  for (const event of events) {
+    const name = extractFacts(event).personName;
+    if (name) repeats.set(personKey(name), (repeats.get(personKey(name)) ?? 0) + 1);
+  }
   const proposals = await Promise.all(events.map(async (event) => {
     const match = matchCalendarEvent(event, context.students, context.schools);
     const facts = extractFacts(event);
-    const classification = classifyEvent(event, signals, match.status === "matched" || (!!facts.personName && facts.confidence === "high"), pattern);
+    const classification = classifyEvent(event, signals, match.status === "matched" || (!!facts.personName && facts.confidence === "high"), pattern, facts.personName ? repeats.get(personKey(facts.personName)) : 0);
     const student = match.studentId ? context.students.find((item) => item.id === match.studentId) : undefined;
     const school = student ? context.schools.find((item) => item.id === student.schoolId) : undefined;
     const visit = defaultVisit(event, student, school, context);

@@ -1,12 +1,13 @@
 import type { CalendarEvent } from "./types";
 
-export type SignalId = "keywords" | "person" | "school" | "timing" | "exclude" | "custom";
+export type SignalId = "keywords" | "person" | "school" | "timing" | "exclude" | "custom" | "repeat";
 export type Likelihood = "likely" | "possible" | "unlikely";
 
 export const SIGNALS: { id: SignalId; label: string; hint: string }[] = [
   { id: "custom", label: "Eigener Filter", hint: "Titel, Ort oder Beschreibung enthalten den Text. * steht für beliebige Zeichen." },
   { id: "keywords", label: "Stichwörter", hint: "Unterrichtsbesuch, UB, Hospitation, Lehrprobe, Beratung …" },
   { id: "person", label: "Person erkannt", hint: "Name einer bekannten oder erkennbaren Person im Titel" },
+  { id: "repeat", label: "Wiederholung", hint: "Derselbe Name kommt 3- bis 5-mal vor (typisch für mehrere Besuche bei einer Person). Ein oder zwei Termine legen Sie besser von Hand an." },
   { id: "school", label: "Schule im Ort", hint: "Adresse oder Schulname im Ort des Termins" },
   { id: "timing", label: "Dauer und Wochentag", hint: "30–180 Minuten, mit Uhrzeit, Montag–Freitag" },
   { id: "exclude", label: "Ausschluss-Stichwörter", hint: "Konferenz, Seminar, Urlaub, Ferien, Fortbildung …" },
@@ -35,7 +36,7 @@ export function matchesPattern(pattern: string, text: string): boolean {
 }
 
 /** Scores an event with the signals the user switched on; without any signal there is no classification. */
-export function classifyEvent(event: CalendarEvent, enabled: ReadonlySet<SignalId>, personKnown: boolean, pattern = ""): Classification | undefined {
+export function classifyEvent(event: CalendarEvent, enabled: ReadonlySet<SignalId>, personKnown: boolean, pattern = "", repeats = 0): Classification | undefined {
   if (!enabled.size) return undefined;
   const text = `${event.title} ${event.description ?? ""}`;
   let score = 0;
@@ -43,6 +44,7 @@ export function classifyEvent(event: CalendarEvent, enabled: ReadonlySet<SignalI
   if (enabled.has("custom") && matchesPattern(pattern, `${text} ${event.location ?? ""}`)) { score += 4; reasons.push(`Filter ${pattern.trim()}`); }
   if (enabled.has("keywords") && KEYWORDS.test(text)) { score += 2; reasons.push("Stichwort"); }
   if (enabled.has("person") && personKnown) { score += 2; reasons.push("Person erkannt"); }
+  if (enabled.has("repeat") && repeats >= 3 && repeats <= 5) { score += 2; reasons.push(`${repeats}× wiederholt`); }
   if (enabled.has("school") && event.location?.trim()) { score += 1; reasons.push("Ort angegeben"); }
   if (enabled.has("timing")) {
     const day = new Date(`${event.date}T12:00:00`).getDay();

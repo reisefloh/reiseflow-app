@@ -42,12 +42,18 @@ function findStudent(key: string, pool: Student[], aliases: AliasMap): Pick<Pers
 /** Groups events per person and resolves each group against the known students; only exact and alias matches resolve on their own. */
 export function reconcileEvents(events: CalendarEvent[], pool: Student[], aliases: AliasMap): PersonGroup[] {
   const groups = new Map<string, PersonGroup>();
+  const counts = new Map<string, number>();
+  for (const event of events) {
+    const name = extractFacts(event).personName;
+    if (name) counts.set(personKey(name), (counts.get(personKey(name)) ?? 0) + 1);
+  }
   for (const event of events) {
     const facts = extractFacts(event);
     let key = facts.personName ? personKey(facts.personName) : "";
+    const repeated = (counts.get(key) ?? 0) >= 3;
     let found = key ? findStudent(key, pool, aliases) : undefined;
-    // a lone capitalized word counts only when it points at a known person
-    if (facts.confidence === "low" && found?.resolution.kind !== "existing" && !found?.suggestion) {
+    // unknown people need 3+ dates to be worth a card; one or two dates are quicker to add by hand
+    if (!repeated && found?.resolution.kind !== "existing" && !found?.suggestion) {
       key = "";
       found = undefined;
     }
@@ -60,7 +66,7 @@ export function reconcileEvents(events: CalendarEvent[], pool: Student[], aliase
       suggestion: found?.suggestion,
       schoolName: facts.schoolName,
       address: facts.address,
-      canCreate: !!key && facts.confidence === "high",
+      canCreate: !!key,
     };
     group.eventKeys.push(event.sourceEventKey);
     group.schoolName ??= facts.schoolName;

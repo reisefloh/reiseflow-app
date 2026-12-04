@@ -3,104 +3,99 @@
 import { useState } from "react";
 import { AddressField } from "@/components/AddressField";
 import { invalidClass, Required } from "@/components/calendar/Required";
-import { CalendarDays, Lightbulb, UserCheck, UserPlus, UserRoundSearch, UserX } from "lucide-react";
+import { Lightbulb, UserCheck, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { SchoolSearch } from "@/components/cycle/SchoolSearch";
-import type { DraftPerson } from "@/lib/calendar/import";
+import { missingFields, type DraftPerson } from "@/lib/calendar/import";
 import type { PersonGroup } from "@/lib/calendar/reconcile";
-import type { CalendarEvent } from "@/lib/calendar/types";
+import type { CalendarImportProposal } from "@/lib/calendar/types";
 import type { Student } from "@/lib/db/types";
 
 const LIMIT = 5;
-const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+const ADD_NONE = "__add__";
 
-function StatusIcon({ group }: { group: PersonGroup }) {
-  const common = "size-4 shrink-0";
-  switch (group.resolution.kind) {
-    case "existing": return <UserCheck className={`${common} text-primary`} aria-label="Zugeordnet" />;
-    case "new": return <UserPlus className={`${common} text-primary`} aria-label="Wird neu angelegt" />;
-    case "ignore": return <UserX className={`${common} text-muted-foreground`} aria-label="Ignoriert" />;
-    default: return <UserRoundSearch className={`${common} text-amber-600`} aria-label="Nicht zugeordnet" />;
-  }
-}
+export type EventField = "date" | "startTime" | "endTime";
 
 interface Props {
   groups: PersonGroup[];
   students: Student[];
   drafts: Record<string, DraftPerson>;
-  events: ReadonlyMap<string, CalendarEvent>;
+  proposals: ReadonlyMap<string, CalendarImportProposal>;
+  /** Events outside any person that can be added to a person by hand. */
+  addable: CalendarImportProposal[];
   onResolve: (group: PersonGroup, value: string) => void;
   onDraft: (group: PersonGroup, patch: Partial<DraftPerson>) => void;
+  onToggle: (proposal: CalendarImportProposal, selected: boolean) => void;
+  onEdit: (proposal: CalendarImportProposal, field: EventField, value: string) => void;
+  onAdd: (group: PersonGroup, eventKey: string) => void;
 }
 
 export const valueOf = (group: PersonGroup) => (group.resolution.kind === "existing" ? `existing:${group.resolution.studentId}` : group.resolution.kind);
 
-/** One row per detected person: map to a known student, create a new one, or ignore all of its dates. */
-export function CandidatePeopleList({ groups, students, drafts, events, onResolve, onDraft }: Props) {
+const label = (proposal: CalendarImportProposal) => `${proposal.event.date} ${proposal.event.startTime ?? ""} ${proposal.event.title}`.replace(/\s+/g, " ").trim();
+
+/** One card per detected person, like the LAA list of the cycle: switch to adopt, then the dates to keep. */
+export function CandidatePeopleList({ groups, students, drafts, proposals, addable, onResolve, onDraft, onToggle, onEdit, onAdd }: Props) {
   const [showAll, setShowAll] = useState(false);
-  const rank = (group: PersonGroup) => (group.key === "" ? 4 : group.resolution.kind === "existing" ? 0 : group.resolution.kind === "new" ? 1 : group.suggestion ? 2 : 3);
-  const sorted = [...groups].sort((a, b) => rank(a) - rank(b));
+  const rank = (group: PersonGroup) => (group.resolution.kind === "existing" ? 0 : group.resolution.kind === "new" ? 1 : group.suggestion ? 2 : 3);
+  const sorted = groups.filter((group) => group.key).sort((a, b) => rank(a) - rank(b));
   const visible = showAll ? sorted : sorted.slice(0, LIMIT);
   return (
     <>
     <ul className="grid gap-3">
       {visible.map((group) => {
         const draft = drafts[group.key];
+        const resolved = group.resolution.kind === "existing" || group.resolution.kind === "new";
         const items = [
           ...students.map((student) => ({ value: `existing:${student.id}`, label: `Bestehend: ${student.name}` })),
           ...(group.canCreate ? [{ value: "new", label: "Neu anlegen" }] : []),
-          { value: "none", label: "Nicht zugeordnet" },
-          { value: "ignore", label: "Ignorieren" },
+          { value: "none", label: "Nicht übernehmen" },
         ];
         const suggested = students.find((student) => student.id === group.suggestion);
+        const rows = group.eventKeys.map((key) => proposals.get(key)).filter((p): p is CalendarImportProposal => !!p && p.status !== "discarded")
+          .sort((a, b) => a.event.date.localeCompare(b.event.date) || a.visit.startTime.localeCompare(b.visit.startTime));
+        const chosen = rows.filter((row) => row.selected);
+        const missing = new Set(chosen.flatMap(missingFields));
+        const existing = group.resolution.kind === "existing" ? students.find((student) => student.id === (group.resolution.kind === "existing" ? group.resolution.studentId : "")) : undefined;
         return (
-          <li key={group.key || "none"} className="grid gap-3 rounded-lg border p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="flex min-w-40 flex-1 items-center gap-2 font-medium">
-                <StatusIcon group={group} />
-                <span>{group.displayName} <span className="text-sm font-normal text-muted-foreground">· {group.eventKeys.length} Termin{group.eventKeys.length === 1 ? "" : "e"}{group.basis !== "none" ? " · erkannt" : ""}</span></span>
+          <li key={group.key} className={`grid gap-3 rounded-lg border p-3 ${resolved ? "border-primary/40 bg-primary/5" : ""}`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Switch
+                aria-label={`${group.displayName} übernehmen`}
+                checked={resolved}
+                disabled={!resolved && !group.canCreate && !suggested}
+                onCheckedChange={(on) => onResolve(group, on ? (suggested ? `existing:${suggested.id}` : "new") : "none")}
+              />
+              <p className="min-w-40 flex-1 font-medium">
+                {group.displayName}
+                <span className="text-sm font-normal text-muted-foreground"> · {rows.length} Termin{rows.length === 1 ? "" : "e"}</span>
               </p>
               <Select items={items} value={valueOf(group)} onValueChange={(value) => onResolve(group, value as string)}>
-                <SelectTrigger aria-label={`Zuordnung für ${group.displayName}`} className="min-w-56 flex-1">
-                  <SelectValue placeholder="Person zuordnen" />
+                <SelectTrigger aria-label={`Zuordnung für ${group.displayName}`} className="min-w-52 flex-1">
+                  <SelectValue placeholder="Zuordnen" />
                 </SelectTrigger>
                 <SelectContent>
                   {items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
-            {group.resolution.kind === "existing" && (
+            {existing && (
               <p className="flex items-center gap-1.5 text-sm text-primary">
-                <UserCheck className="size-4" aria-hidden />
-                Bestehende(r) LAA im Zyklus: {students.find((student) => student.id === (group.resolution.kind === "existing" ? group.resolution.studentId : ""))?.name}. {group.eventKeys.length} Termin{group.eventKeys.length === 1 ? " wird" : "e werden"} ergänzt.
+                <UserCheck className="size-4" aria-hidden />Bestehende(r) LAA im Zyklus. {chosen.length} Termin{chosen.length === 1 ? " wird" : "e werden"} ergänzt.
               </p>
             )}
-            <details className="text-sm">
-              <summary className="flex cursor-pointer items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-4" aria-hidden />Termine anzeigen</summary>
-              <ul className="mt-2 grid gap-1">
-                {group.eventKeys.map((key) => events.get(key)).filter((event): event is CalendarEvent => !!event).sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "")).map((event) => (
-                  <li key={event.sourceEventKey} className="flex flex-wrap gap-x-2">
-                    <span className="font-medium">{formatDate(event.date)}{event.startTime ? `, ${event.startTime}${event.endTime ? `–${event.endTime}` : ""}` : ""}</span>
-                    <span className="text-muted-foreground">{event.title}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            {group.resolution.kind === "new" && (
+              <p className="flex items-center gap-1.5 text-sm text-primary"><UserPlus className="size-4" aria-hidden />Wird neu angelegt.</p>
+            )}
             {suggested && group.resolution.kind === "none" && (
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <Lightbulb className="size-4 text-amber-600" aria-hidden />
-                Ähnlich: {suggested.name}{" "}
-                <Button type="button" size="xs" variant="outline" onClick={() => onResolve(group, `existing:${suggested.id}`)}>Übernehmen</Button>
-              </p>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground"><Lightbulb className="size-4 text-amber-600" aria-hidden />Ähnlich wie bestehende(r) LAA: {suggested.name}</p>
             )}
-            {!suggested && group.resolution.kind === "none" && group.canCreate && (
-              <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => onResolve(group, "new")}>
-                <UserPlus className="size-4" aria-hidden />Alle {group.eventKeys.length} Termin{group.eventKeys.length === 1 ? "" : "e"} übernehmen
-              </Button>
-            )}
+
             {group.resolution.kind === "new" && draft && (
               <div className="grid gap-3">
                 <div className="grid gap-1">
@@ -117,13 +112,65 @@ export function CandidatePeopleList({ groups, students, drafts, events, onResolv
                 )}
               </div>
             )}
+            {resolved && existing && missing.has("destination") && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Schuladresse (bei der Person bzw. Schule).</p>}
+            {resolved && missing.has("departure") && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Startort (im Profil).</p>}
+
+            <ul className="grid gap-2">
+              {rows.map((row) => {
+                const locked = row.status === "duplicate" || row.status === "outside-cycle";
+                const bad = row.selected ? missingFields(row) : [];
+                return (
+                  <li key={row.id} className={`grid gap-2 rounded-md border p-2 text-sm ${resolved ? "" : "opacity-70"}`}>
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id={`event-${row.id}`}
+                        checked={row.selected}
+                        disabled={!resolved || locked}
+                        onCheckedChange={(checked) => onToggle(row, checked === true)}
+                      />
+                      <Label htmlFor={`event-${row.id}`} className="grid flex-1 gap-0.5 font-normal">
+                        <span className="font-medium">{row.event.title}</span>
+                        {row.reasons && row.reasons.length > 0 && <span className="text-muted-foreground">Signale: {row.reasons.join(", ")}</span>}
+                      </Label>
+                    </div>
+                    {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Kurszyklus.</p>}
+                    {row.status === "duplicate" && <p className="text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
+                    {row.conflictVisitId && row.selected && <p className="text-destructive">Am selben Tag existiert schon ein Besuch dieser Person.</p>}
+                    {resolved && !locked && (
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <Input aria-label={`Datum ${row.event.title}`} type="date" aria-invalid={bad.includes("date")} className={invalidClass(bad.includes("date"))} value={row.visit.date} onChange={(event) => onEdit(row, "date", event.currentTarget.value)} />
+                        <Input aria-label={`Beginn ${row.event.title}`} type="time" aria-invalid={bad.includes("startTime")} className={invalidClass(bad.includes("startTime"))} value={row.visit.startTime} onChange={(event) => onEdit(row, "startTime", event.currentTarget.value)} />
+                        <Input aria-label={`Ende ${row.event.title}`} type="time" aria-invalid={bad.includes("endTime")} className={invalidClass(bad.includes("endTime"))} value={row.visit.endTime} onChange={(event) => onEdit(row, "endTime", event.currentTarget.value)} />
+                      </div>
+                    )}
+                    {!resolved && <p className="text-muted-foreground">{row.event.date}{row.event.startTime ? `, ${row.event.startTime}–${row.event.endTime ?? ""}` : ""}</p>}
+                    {row.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
+                  </li>
+                );
+              })}
+            </ul>
+            {resolved && addable.length > 0 && (
+              <Select
+                items={[{ value: ADD_NONE, label: "Weiteren Termin hinzufügen …" }, ...addable.map((proposal) => ({ value: proposal.event.sourceEventKey, label: label(proposal) }))]}
+                value={ADD_NONE}
+                onValueChange={(value) => { if (value !== ADD_NONE) onAdd(group, value as string); }}
+              >
+                <SelectTrigger aria-label={`Termin zu ${group.displayName} hinzufügen`} className="w-full sm:w-fit sm:min-w-64">
+                  <SelectValue placeholder="Weiteren Termin hinzufügen …" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ADD_NONE}>Weiteren Termin hinzufügen …</SelectItem>
+                  {addable.map((proposal) => <SelectItem key={proposal.id} value={proposal.event.sourceEventKey}>{label(proposal)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </li>
         );
       })}
     </ul>
-    {groups.length > LIMIT && (
+    {sorted.length > LIMIT && (
       <Button type="button" variant="ghost" onClick={() => setShowAll((value) => !value)}>
-        {showAll ? "Weniger anzeigen" : `Alle ${groups.length} Personen anzeigen`}
+        {showAll ? "Weniger anzeigen" : `Alle ${sorted.length} Personen anzeigen`}
       </Button>
     )}
     </>
