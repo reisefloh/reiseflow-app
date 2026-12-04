@@ -26,7 +26,7 @@ export interface PersonGroup {
 
 export type AliasMap = ReadonlyMap<string, string>;
 
-const EXPLICIT_VISIT = /\bUB\b|unterrichtsbesuch/i;
+const EXPLICIT_VISIT = /\bUB\b|\bUPP\b|unterrichtsbesuch|unterrichtspraktische/i;
 
 function findStudent(key: string, pool: Student[], aliases: AliasMap): Pick<PersonGroup, "resolution" | "basis" | "suggestion"> {
   const aliased = aliases.get(key);
@@ -46,13 +46,17 @@ function findStudent(key: string, pool: Student[], aliases: AliasMap): Pick<Pers
 export function reconcileEvents(events: CalendarEvent[], pool: Student[], aliases: AliasMap): PersonGroup[] {
   const groups = new Map<string, PersonGroup>();
   const clusters = clusterEvents(events);
+  const explicit = new Set(events.flatMap((event) => {
+    const name = clusters.get(event.sourceEventKey)?.name;
+    return name && EXPLICIT_VISIT.test(event.title) ? [personKey(name)] : [];
+  }));
   for (const event of events) {
     const facts = extractFacts(event);
     const cluster = clusters.get(event.sourceEventKey);
     const name = cluster?.name;
     let key = name ? personKey(name) : "";
     // "5. UB" style titles are explicit visits, so even a single date gets a card
-    const repeated = (cluster?.repeats ?? 0) >= 3 || (!!name && EXPLICIT_VISIT.test(event.title));
+    const repeated = (cluster?.repeats ?? 0) >= 3 || explicit.has(key);
     let found = key ? findStudent(key, pool, aliases) : undefined;
     // unknown people need 3+ dates to be worth a card; one or two dates are quicker to add by hand
     if (!repeated && found?.resolution.kind !== "existing" && !found?.suggestion) {

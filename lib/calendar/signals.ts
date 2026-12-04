@@ -13,7 +13,7 @@ export const SIGNALS: { id: SignalId; label: string; hint: string }[] = [
   { id: "exclude", label: "Ausschluss-Stichwörter", hint: "Konferenz, Seminar, Urlaub, Ferien, Fortbildung …" },
 ];
 
-const KEYWORDS = /\b(unterrichtsbesuch\w*|ub|hospitation\w*|lehrprobe\w*|besuch|beratung|nachbesprechung)\b/i;
+const KEYWORDS = /\b(unterrichtsbesuch\w*|ub|upp|hospitation\w*|lehrprobe\w*|besuch|beratung|nachbesprechung)\b/i;
 const EXCLUDE = /\b(konferenz\w*|seminar\w*|zfsl|urlaub|ferien|feiertag|geburtstag|dienstbesprechung\w*|fortbildung\w*|klausur\w*|elternabend|elternsprechtag|pruefung\w*|prüfung\w*)\b/i;
 /** Holidays and calendar-day entries; never a person and never a visit. */
 export const HOLIDAY = /(advent|sommerzeit|winterzeit|weihnacht\w*|ostern|osterm\w*|karfreitag|pfingst\w*|neujahr\w*|silvester|himmelfahrt|fronleichnam|reformationstag|allerheiligen|volkstrauertag|totensonntag|buß- und bettag|tag der |frauentag|muttertag|vatertag|valentinstag|halloween|nikolaus|rosenmontag|fasching|karneval|erntedank|martinstag|heilige drei)/i;

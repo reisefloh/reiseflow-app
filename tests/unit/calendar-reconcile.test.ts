@@ -55,6 +55,14 @@ describe("reconcileEvents", () => {
   });
 
   it("gives a single explicit UB date its own card", () => {
+    const groups = reconcileEvents([event("Hr.Baskurt 4.UB", "a"), event("Hr. Çakanoglu (5.UB)", "b"), event("Fr. Iranpour-Candan 3.UB", "c"), event("Frau Iranpour-Candan Telefon", "d")], [], new Map());
+    expect(groups.filter((group) => group.key).map((group) => group.displayName).sort()).toEqual(["Baskurt", "Iranpour-Candan", "Çakanoglu"]);
+    expect(groups.find((group) => group.displayName === "Iranpour-Candan")?.eventKeys).toHaveLength(2);
+    const upp = reconcileEvents([event("Dias-Sousa upp", "e"), event("Arik Upp", "f"), event("Letzter Tag PSS", "g")], [], new Map());
+    expect(upp.filter((group) => group.key).map((group) => group.displayName).sort()).toEqual(["Arik", "Dias-Sousa"]);
+  });
+
+  it("gives a single explicit UB date its own card (basic)", () => {
     const groups = reconcileEvents([event("Hr. Külpmann 5. UB PSG", "a"), event("Fr. Goschütz (5.UB)", "b"), event("Beratung Müller", "c")], [], new Map());
     expect(groups.filter((group) => group.key).map((group) => group.displayName).sort()).toEqual(["Goschütz", "Külpmann"]);
   });
