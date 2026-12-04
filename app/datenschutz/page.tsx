@@ -41,9 +41,29 @@ export default function DatenschutzPage() {
         <p>Für die Berechnung der Strecken werden Start- und Zieladressen über den Server an den Routendienst OpenRouteService (HeiGIT, Heidelberg) übermittelt. Es werden nur die Adressen und keine Namen übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b bzw. f DSGVO, die Berechnung erfolgt auf Ihre Anforderung.</p>
       </section>
 
-      <section className="grid gap-1">
+      <section className="grid gap-2">
         <h2 className="font-medium">Google Kalender (optional)</h2>
-        <p>Nur wenn Sie „Google Kalender“ verwenden, wird das Anmeldeskript von Google (accounts.google.com) geladen und Ihre IP-Adresse an Google übertragen. Nach Ihrer Einwilligung liest Reisefloh Ihre Kalendertermine mit reinen Leserechten direkt aus Ihrem Browser. Das Zugriffstoken bleibt im Arbeitsspeicher, die Termine werden nicht an unseren Server gesendet. Sie können den Zugriff jederzeit in Ihrem Google-Konto widerrufen. Der Import von .ics-Dateien funktioniert ohne Google.</p>
+        <p>Die Verbindung zu Google Kalender ist freiwillig. Der Import von .ics-Dateien funktioniert ohne Google. Wenn Sie „Google Kalender“ verwenden, wird das Anmeldeskript von Google (accounts.google.com) geladen und Ihre IP-Adresse an Google übertragen.</p>
+        <p className="font-medium">Welche Google-Daten wir abrufen</p>
+        <ul className="list-disc pl-5">
+          <li>Liste Ihrer Kalender (Name und Kennung), Berechtigung <code>calendar.calendarlist.readonly</code>.</li>
+          <li>Termine Ihrer Kalender im gewählten Abrechnungszeitraum (Titel, Beschreibung, Ort, Datum und Uhrzeit), Berechtigung <code>calendar.events.readonly</code>.</li>
+          <li>Es gibt ausschließlich Leserechte. Reisefloh kann keine Kalendereinträge anlegen, ändern oder löschen.</li>
+        </ul>
+        <p className="font-medium">Wofür wir die Daten verwenden</p>
+        <p>Nur dafür, Ihnen Unterrichtsbesuche vorzuschlagen, die Sie anschließend für Ihre Reisekostenabrechnung übernehmen können. Die Auswertung geschieht im Browser auf Ihrem Gerät.</p>
+        <p className="font-medium">Speicherung, Weitergabe und Löschung</p>
+        <ul className="list-disc pl-5">
+          <li>Die Kalenderdaten werden direkt von Google in Ihren Browser geladen. Sie werden <strong>nicht an unseren Server gesendet</strong> und dort nicht gespeichert.</li>
+          <li>Das Zugriffstoken liegt nur im Arbeitsspeicher und verfällt beim Schließen oder Neuladen der Seite.</li>
+          <li>Nur die Termine, die Sie ausdrücklich als Besuche übernehmen, werden lokal in Ihrem Browser gespeichert. Sie können sie jederzeit in den Einstellungen löschen („Auf Werkszustand zurücksetzen“).</li>
+          <li>Wir geben Google-Nutzerdaten nicht an Dritte weiter, verkaufen sie nicht und nutzen sie nicht für Werbung. Menschen lesen diese Daten nicht, und wir verwenden sie nicht zum Training von KI- oder Machine-Learning-Modellen.</li>
+        </ul>
+        <p className="font-medium">Einhaltung der Google-Richtlinien</p>
+        <p>Die Nutzung und Weitergabe von Informationen, die wir von Google-APIs erhalten, entspricht der{" "}
+          <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).</p>
+        <p>Sie können den Zugriff jederzeit unter{" "}
+          <a className="underline" href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a> widerrufen.</p>
       </section>
 
       <section className="grid gap-1">
