@@ -47,6 +47,13 @@ describe("reconcileEvents", () => {
     expect(groups.every((group) => group.key === "")).toBe(true);
   });
 
+  it("joins nameless events to the person who shares their location", () => {
+    const place = { location: "Hauptstraße 5, 45127 Essen" };
+    const groups = reconcileEvents([event("Baskurt UB", "a", place), event("Baskurt Nachbesprechung", "b", place), event("Baskurt Einstieg", "c", place), event("UB", "d", place)], [], new Map());
+    expect(groups.filter((group) => group.key)).toHaveLength(1);
+    expect(groups.find((group) => group.key)?.eventKeys).toContain("d");
+  });
+
   it("reads a surname after Fr./Hr. and skips abbreviations and Einstieg", () => {
     const groups = reconcileEvents([event("Fr. Kourtidou 1. UB", "a"), event("Fr. Kourtidou 2. UB", "b"), event("Fr. Kourtidou 3. UB", "c"), event("PSS Schlösser Einstieg", "d")], [], new Map());
     expect(groups.map((group) => group.displayName).sort()).toEqual(["Kourtidou", "Ohne erkannte Person"]);

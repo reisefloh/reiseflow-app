@@ -29,15 +29,16 @@ const todayISO = () => new Date().toLocaleDateString("sv-SE");
 /** Only Google events carry a calendar id; file and feed events always stay. */
 const visibleEvents = (list: CalendarEvent[], active: ReadonlySet<string>, filtered: boolean) =>
   filtered ? list.filter((event) => !event.sourceCalendarId || active.has(event.sourceCalendarId)) : list;
-const SIGNALS_KEY = "calendar-import-signals-v3";
-const PATTERN_KEY = "calendar-import-pattern";
+const SIGNALS_KEY = "calendar-import-signals-v4";
+const PATTERN_KEY = "calendar-import-pattern-v2";
+const DEFAULT_SIGNALS = SIGNALS.map((signal) => signal.id).filter((id) => id !== "custom");
 
 function loadPattern(): string {
-  return typeof window === "undefined" ? DEFAULT_CUSTOM_PATTERN : localStorage.getItem(PATTERN_KEY) ?? DEFAULT_CUSTOM_PATTERN;
+  return typeof window === "undefined" ? "" : localStorage.getItem(PATTERN_KEY) ?? "";
 }
 
 function loadSignals(): SignalId[] {
-  const all = SIGNALS.map((signal) => signal.id);
+  const all = DEFAULT_SIGNALS;
   try {
     const stored = JSON.parse(localStorage.getItem(SIGNALS_KEY) ?? "null");
     return Array.isArray(stored) ? all.filter((id) => stored.includes(id)) : all;
@@ -55,7 +56,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
   const [busy, setBusy] = useState(false);
   const [pickerKey, setPickerKey] = useState(0);
   const [hasLoaded, setHasLoaded] = useState(false);
-  const [signals, setSignals] = useState<Set<SignalId>>(() => new Set(typeof window === "undefined" ? SIGNALS.map((signal) => signal.id) : loadSignals()));
+  const [signals, setSignals] = useState<Set<SignalId>>(() => new Set(typeof window === "undefined" ? DEFAULT_SIGNALS : loadSignals()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [pattern, setPattern] = useState(loadPattern);
   const [patternDraft, setPatternDraft] = useState(pattern);

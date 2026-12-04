@@ -44,7 +44,7 @@ export function classifyEvent(event: CalendarEvent, enabled: ReadonlySet<SignalI
   if (enabled.has("custom") && matchesPattern(pattern, `${text} ${event.location ?? ""}`)) { score += 4; reasons.push(`Filter ${pattern.trim()}`); }
   if (enabled.has("keywords") && KEYWORDS.test(text)) { score += 2; reasons.push("Stichwort"); }
   if (enabled.has("person") && personKnown) { score += 2; reasons.push("Person erkannt"); }
-  if (enabled.has("repeat") && repeats >= 3 && repeats <= 5) { score += 2; reasons.push(`${repeats}× wiederholt`); }
+  if (enabled.has("repeat") && repeats >= 3 && repeats <= 5) { score += 4; reasons.push(`${repeats}× wiederholt`); }
   if (enabled.has("school") && event.location?.trim()) { score += 1; reasons.push("Ort angegeben"); }
   if (enabled.has("timing")) {
     const day = new Date(`${event.date}T12:00:00`).getDay();
