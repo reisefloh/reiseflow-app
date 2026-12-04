@@ -3,6 +3,7 @@ import "./print.css";
 import { RATES } from "@/lib/calc/rates";
 import type { SheetPage } from "@/lib/calc/paginate";
 import { dateDE, duration, money } from "@/lib/format";
+import { bankLine } from "@/lib/banks";
 import type { Address, TeacherProfile } from "@/lib/db/types";
 
 // column widths in mm (sum = 277, A4 landscape)
@@ -59,7 +60,7 @@ export function Sheet({ profile, pages, printDate, period, onRowClick }: Props) 
                 <Mark on={profile.accountKnown} /> bekanntes Konto <Mark on={!profile.accountKnown} /> neues Konto
               </div>
               <div className="line"><span className="lbl">Abrechnungszeitraum: </span>{period ? `${dateDE(period.from)} – ${dateDE(period.to)}` : ""}</div>
-              <div className="line"><span className="lbl">Bank: </span>{profile.bankName}</div>
+              <div className="line"><span className="lbl">Bank: </span>{bankLine(profile)}</div>
               <div className="line"><span className="lbl">IBAN: </span>{profile.iban.replace(/(.{4})/g, "$1 ").trim()}</div>
               <div className="line"><span className="lbl">BIC: </span>{profile.bic}</div>
             </div>

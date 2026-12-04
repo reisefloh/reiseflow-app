@@ -31,6 +31,8 @@ export interface TeacherProfile {
   stillTeachingAtSchool: boolean;
   bankName: string;
   iban: string;
+  /** Only set when it differs from fullName. */
+  accountHolder?: string;
   bic: string;
   accountKnown: boolean;
   defaultStartLocationId?: Id;

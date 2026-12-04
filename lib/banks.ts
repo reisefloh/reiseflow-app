@@ -1,5 +1,11 @@
 export type Bank = { blz: string; name: string; city: string; bic: string };
 
+/** The bank line for the form: the holder is appended only when it differs from the teacher. */
+export function bankLine(p: { bankName: string; fullName: string; accountHolder?: string }): string {
+  const h = p.accountHolder?.trim();
+  return h && h !== p.fullName.trim() ? `${p.bankName} (Kontoinhaber: ${h})` : p.bankName;
+}
+
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 let cache: Promise<{ bank: Bank; hay: string }[]> | undefined;

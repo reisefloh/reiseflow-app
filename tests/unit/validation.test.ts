@@ -74,3 +74,13 @@ describe("other validation", () => {
     ).toBe(false);
   });
 });
+
+import { bankLine } from "@/lib/banks";
+describe("bankLine", () => {
+  const p = { bankName: "Sparkasse", fullName: "Anna Test" };
+  it("appends a differing holder only", () => {
+    expect(bankLine(p)).toBe("Sparkasse");
+    expect(bankLine({ ...p, accountHolder: "Anna Test" })).toBe("Sparkasse");
+    expect(bankLine({ ...p, accountHolder: "Max Test" })).toBe("Sparkasse (Kontoinhaber: Max Test)");
+  });
+});
