@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { deleteAll, exportAll, importAll } from "@/lib/backup/backup";
+import { exportAll, importAll, resetToVanilla } from "@/lib/backup/backup";
+import { applyTheme } from "@/components/ThemePicker";
 
 export function DataPanel() {
   const router = useRouter();
@@ -44,25 +45,26 @@ export function DataPanel() {
         <Button onClick={doExport}>Sicherung speichern</Button>
         <Button variant="outline" onClick={() => file.current?.click()}>Sicherung laden</Button>
         <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
-        <Button variant="destructive" onClick={() => setConfirm(true)}>Alle Daten löschen</Button>
+        <Button variant="destructive" onClick={() => setConfirm(true)}>Auf Werkszustand zurücksetzen</Button>
       </div>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Wirklich alles löschen?</DialogTitle>
-            <DialogDescription>Alle Daten werden unwiderruflich von diesem Gerät entfernt.</DialogDescription>
+            <DialogTitle>Wirklich alles zurücksetzen?</DialogTitle>
+            <DialogDescription>Alle Daten und Einstellungen (Darstellung, Hinweise, Erkennungssignale) werden unwiderruflich von diesem Gerät entfernt. Die App startet danach wie neu.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(false)}>Abbrechen</Button>
             <Button
               variant="destructive"
               onClick={async () => {
-                await deleteAll();
+                await resetToVanilla();
+                applyTheme("light");
                 setConfirm(false);
                 router.replace("/einrichtung");
               }}
             >
-              Ja, alles löschen
+              Ja, alles zurücksetzen
             </Button>
           </DialogFooter>
         </DialogContent>

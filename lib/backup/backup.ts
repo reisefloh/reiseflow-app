@@ -45,3 +45,11 @@ export async function deleteAll(): Promise<void> {
     for (const t of TABLES) await db[t].clear();
   });
 }
+
+/** Back to a fresh install: all data plus the locally stored preferences. */
+export async function resetToVanilla(): Promise<void> {
+  await deleteAll();
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("rka-") || key.startsWith("calendar-import-")) localStorage.removeItem(key);
+  }
+}
