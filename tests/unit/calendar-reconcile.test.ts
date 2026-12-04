@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { classifyEvent, SIGNALS, type SignalId } from "@/lib/calendar/signals";
+import { editDistance, personKey } from "@/lib/calendar/normalize";
+import { reconcileEvents } from "@/lib/calendar/reconcile";
+import type { CalendarEvent } from "@/lib/calendar/types";
+import type { Student } from "@/lib/db/types";
+
+function event(title: string, key = title, extra: Partial<CalendarEvent> = {}): CalendarEvent {
+  return { source: "file", sourceEventId: key, sourceEventKey: key, title, date: "2026-03-10", startTime: "10:00", endTime: "11:00", timeZoneStatus: "resolved", recurring: false, ...extra };
+}
+
+const anna: Student = { id: "s1", cycleId: "c1", name: "Anna Müller", schoolId: "x" };
+
+describe("normalize", () => {
+  it("collapses name variants", () => {
+    expect(personKey("Müller, Anna")).toBe(personKey("anna  müller"));
+    expect(personKey("Dr. Anna Müller")).toBe(personKey("Anna Müller"));
+  });
+
+  it("measures edit distance", () => {
+    expect(editDistance("anna", "ana")).toBe(1);
+  });
+});
+
+describe("reconcileEvents", () => {
+  it("groups events per person and resolves exact matches", () => {
+    const groups = reconcileEvents([event("UB Anna Müller", "a"), event("Unterrichtsbesuch Anna Müller", "b")], [anna], new Map());
+    expect(groups).toHaveLength(1);
+    expect(groups[0].eventKeys).toEqual(["a", "b"]);
+    expect(groups[0].resolution).toEqual({ kind: "existing", studentId: "s1" });
+  });
+
+  it("prefers a saved alias", () => {
+    const key = personKey("Annie Mueller");
+    const groups = reconcileEvents([event("UB Annie Mueller")], [anna], new Map([[key, "s1"]]));
+    expect(groups.find((group) => group.key === key)?.resolution).toEqual({ kind: "existing", studentId: "s1" });
+  });
+
+  it("only suggests a surname match", () => {
+    const [group] = reconcileEvents([event("UB Müller")], [anna], new Map());
+    expect(group.resolution.kind).toBe("none");
+    expect(group.suggestion).toBe("s1");
+  });
+
+  it("never reads holidays or all-day entries as people", () => {
+    const groups = reconcileEvents([event("Dritter Advent"), event("Beginn Sommerzeit"), event("Sven Albrecht", "d", { startTime: undefined, endTime: undefined })], [], new Map());
+    expect(groups.every((group) => group.key === "")).toBe(true);
+  });
+
+  it("keeps unknown people unresolved", () => {
+    const [group] = reconcileEvents([event("UB Peter Schmidt")], [anna], new Map());
+    expect(group.resolution.kind).toBe("none");
+    expect(group.suggestion).toBeUndefined();
+  });
+});
+
+describe("classifyEvent", () => {
+  const all = new Set<SignalId>(SIGNALS.map((signal) => signal.id));
+
+  it("returns nothing without enabled signals", () => {
+    expect(classifyEvent(event("UB Anna Müller"), new Set(), true)).toBeUndefined();
+  });
+
+  it("rates a visit keyword plus known person as likely", () => {
+    expect(classifyEvent(event("Unterrichtsbesuch Anna Müller"), all, true)?.likelihood).toBe("likely");
+  });
+
+  it("rates unrelated entries as unlikely", () => {
+    expect(classifyEvent(event("Dritter Advent"), all, true)?.likelihood).toBe("unlikely");
+  });
+});

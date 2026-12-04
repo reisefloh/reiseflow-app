@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db/db";
 
-const TABLES = ["profile", "startLocations", "cycles", "schools", "students", "visits", "routeCache"] as const;
+const TABLES = ["profile", "startLocations", "cycles", "schools", "students", "visits", "routeCache", "calendarAliases"] as const;
 const rec = z.object({}).passthrough();
 
 const backupSchema = z.object({
@@ -14,6 +14,7 @@ const backupSchema = z.object({
   students: z.array(rec.extend({ id: z.string() })),
   visits: z.array(rec.extend({ id: z.string() })),
   routeCache: z.array(rec.extend({ key: z.string() })),
+  calendarAliases: z.array(rec.extend({ key: z.string() })).default([]),
 });
 
 export async function exportAll(): Promise<string> {

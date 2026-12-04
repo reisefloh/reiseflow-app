@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CalendarDays, CloudDownload, FileUp, Link2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fetchCalendarFeed } from "@/lib/calendar/feed";
-import { authorizeGoogleCalendar, fetchGoogleCalendarEvents, listGoogleCalendars, prepareGoogleCalendar, type GoogleCalendar } from "@/lib/calendar/google";
+import { authorizeGoogleCalendar, fetchGoogleCalendarEvents, listGoogleCalendars, prepareGoogleCalendar } from "@/lib/calendar/google";
 import { parseCalendarFile } from "@/lib/calendar/parse";
 import type { CourseCycle } from "@/lib/db/types";
 import type { CalendarEvent, CalendarParseResult, CalendarSource } from "@/lib/calendar/types";
@@ -19,11 +19,8 @@ interface Props {
 const emptyResult = (events: CalendarEvent[]): CalendarParseResult => ({ events, issues: [], skippedRecurring: 0 });
 
 export function CalendarSourcePicker({ cycle, onEvents }: Props) {
-  const [source, setSource] = useState<CalendarSource>("file");
+  const [source, setSource] = useState<CalendarSource>(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "google" : "file");
   const [feedUrl, setFeedUrl] = useState("");
-  const [token, setToken] = useState<string>();
-  const [calendars, setCalendars] = useState<GoogleCalendar[]>([]);
-  const [calendarId, setCalendarId] = useState<string>();
   const [googleReady, setGoogleReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,10 +57,12 @@ export function CalendarSourcePicker({ cycle, onEvents }: Props) {
     try {
       const accessToken = await authorizeGoogleCalendar();
       const available = await listGoogleCalendars(accessToken);
-      setToken(accessToken);
-      setCalendars(available);
-      setCalendarId(available.find((calendar) => calendar.primary)?.id ?? available[0]?.id);
-      if (!available.length) setError("Für dieses Google-Konto sind keine Kalender verfügbar.");
+      if (!available.length) {
+        setError("Für dieses Google-Konto sind keine Kalender verfügbar.");
+        return;
+      }
+      const events = (await Promise.all(available.map((calendar) => fetchGoogleCalendarEvents(accessToken, calendar.id, cycle)))).flat();
+      onEvents({ ...emptyResult(events), calendars: available.map((calendar) => ({ id: calendar.id, summary: calendar.summary })) });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Google Kalender konnte nicht verbunden werden.");
     } finally {
@@ -71,10 +70,10 @@ export function CalendarSourcePicker({ cycle, onEvents }: Props) {
     }
   }
 
-  const modes: Array<{ value: CalendarSource; label: string }> = [
-    { value: "file", label: ".ics-Datei" },
-    { value: "feed-url", label: "Kalender-URL" },
-    { value: "google", label: "Google Kalender" },
+  const modes: Array<{ value: CalendarSource; label: string; icon: LucideIcon }> = [
+    { value: "google", label: "Google Kalender", icon: CalendarDays },
+    { value: "file", label: ".ics-Datei", icon: FileUp },
+    { value: "feed-url", label: "Kalender-URL", icon: Link2 },
   ];
 
   return (
@@ -82,7 +81,7 @@ export function CalendarSourcePicker({ cycle, onEvents }: Props) {
       <div className="flex flex-wrap gap-2" role="group" aria-label="Kalenderquelle">
         {modes.map((item) => (
           <Button key={item.value} type="button" variant={source === item.value ? "default" : "outline"} onClick={() => { setSource(item.value); setError(""); }}>
-            {item.label}
+            <item.icon className="size-4" aria-hidden />{item.label}
           </Button>
         ))}
       </div>
@@ -111,7 +110,7 @@ export function CalendarSourcePicker({ cycle, onEvents }: Props) {
           <Input id="calendar-feed-url" type="url" autoComplete="off" value={feedUrl} onChange={(event) => setFeedUrl(event.currentTarget.value)} placeholder="https://…" />
           <p className="text-sm text-muted-foreground">URL bleibt nur bis zum Schließen dieses Dialogs im Arbeitsspeicher. Bei Browser- oder CORS-Block laden Sie eine .ics-Datei.</p>
           <Button type="button" disabled={busy || !feedUrl.trim()} onClick={() => void load(() => fetchCalendarFeed(feedUrl))}>
-            {busy ? "Kalender wird geladen …" : "Kalender laden"}
+            <CloudDownload className="size-4" aria-hidden />{busy ? "Kalender wird geladen …" : "Kalender laden"}
           </Button>
         </div>
       )}
@@ -121,29 +120,10 @@ export function CalendarSourcePicker({ cycle, onEvents }: Props) {
           {!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
             <p className="text-sm text-muted-foreground">Google-Zugriff erfordert eine OAuth-Client-ID. Der .ics-Import bleibt verfügbar.</p>
           )}
-          {!token ? (
-            <Button type="button" disabled={busy || !googleReady || !process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID} onClick={() => void connectGoogle()}>
-              {busy ? "Google wird verbunden …" : "Google Kalender verbinden"}
-            </Button>
-          ) : (
-            <>
-              <Label htmlFor="google-calendar-select">Kalender auswählen</Label>
-              <Select value={calendarId ?? null} onValueChange={(value) => setCalendarId(value as string)}>
-                <SelectTrigger id="google-calendar-select" className="w-full"><SelectValue placeholder="Kalender wählen" /></SelectTrigger>
-                <SelectContent>
-                  {calendars.map((calendar) => <SelectItem key={calendar.id} value={calendar.id}>{calendar.summary}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                disabled={busy || !calendarId}
-                onClick={() => void load(async () => emptyResult(await fetchGoogleCalendarEvents(token, calendarId!, cycle)))}
-              >
-                {busy ? "Termine werden geladen …" : "Termine laden"}
-              </Button>
-              <p className="text-sm text-muted-foreground">Nur Leserechte. Zugriffstoken bleibt bis zum Schließen im Arbeitsspeicher.</p>
-            </>
-          )}
+          <Button type="button" disabled={busy || !googleReady || !process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID} onClick={() => void connectGoogle()}>
+            <CalendarDays className="size-4" aria-hidden />{busy ? "Google wird verbunden …" : "Verbinden und Termine laden"}
+          </Button>
+          <p className="text-sm text-muted-foreground">Alle Kalender, nur Leserechte. Das Zugriffstoken bleibt bis zum Schließen im Arbeitsspeicher.</p>
         </div>
       )}
 

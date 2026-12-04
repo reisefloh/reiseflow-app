@@ -74,6 +74,12 @@ export interface Student {
   schoolId: Id;
 }
 
+/** Remembered calendar name (normalized) that belongs to a student. */
+export interface CalendarAlias {
+  key: string;
+  studentId: Id;
+}
+
 export interface Visit {
   id: Id;
   cycleId: Id;

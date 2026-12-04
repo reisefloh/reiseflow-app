@@ -24,6 +24,8 @@ export interface CalendarParseResult {
   events: CalendarEvent[];
   issues: string[];
   skippedRecurring: number;
+  /** Source calendars the events came from; lets the user switch single calendars off. */
+  calendars?: { id: string; summary: string }[];
 }
 
 export interface StudentMatch {
@@ -41,6 +43,9 @@ export interface CalendarImportProposal {
   match: StudentMatch;
   selected: boolean;
   status: CalendarProposalStatus;
+  /** Set only while visit signals are switched on. */
+  likelihood?: "likely" | "possible" | "unlikely";
+  reasons?: string[];
   conflictVisitId?: string;
   conflictConfirmed: boolean;
 }

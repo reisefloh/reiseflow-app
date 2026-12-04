@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
+  CalendarAlias,
   CourseCycle,
   RouteCacheEntry,
   School,
@@ -17,6 +18,7 @@ export class SheetDB extends Dexie {
   students!: EntityTable<Student, "id">;
   visits!: EntityTable<Visit, "id">;
   routeCache!: EntityTable<RouteCacheEntry, "key">;
+  calendarAliases!: EntityTable<CalendarAlias, "key">;
 
   constructor(name = "sheet-filler") {
     super(name);
@@ -29,6 +31,7 @@ export class SheetDB extends Dexie {
       visits: "id, cycleId, studentId, date",
       routeCache: "key",
     });
+    this.version(2).stores({ calendarAliases: "key, studentId" });
   }
 }
 

@@ -1,10 +1,12 @@
 import { addDays, format } from "date-fns";
 import { db } from "@/lib/db/db";
 import { newId } from "@/lib/db/repositories";
-import { getCachedOneWay } from "@/lib/distance/cache";
+import { getCachedOneWay, resolveRoundTrip } from "@/lib/distance/cache";
 import { roundTripKm } from "@/lib/distance/distance";
-import type { Address, CourseCycle, School, StartLocation, Student, TeacherProfile, Visit } from "@/lib/db/types";
+import type { Address, CalendarAlias, CourseCycle, School, StartLocation, Student, TeacherProfile, Visit } from "@/lib/db/types";
 import { matchCalendarEvent } from "./match";
+import { extractFacts } from "./extract";
+import { classifyEvent, type SignalId } from "./signals";
 import type { CalendarEvent, CalendarImportProposal, StudentMatch } from "./types";
 
 const emptyAddress: Address = { street: "", postcode: "", city: "" };
@@ -16,6 +18,43 @@ export interface ProposalContext {
   visits: Visit[];
   profile?: TeacherProfile;
   startLocations: StartLocation[];
+}
+
+/** A person (and school) proposed by the import that is saved only when the import is confirmed. */
+export interface DraftPerson {
+  studentId: string;
+  schoolId: string;
+  name: string;
+  schoolName: string;
+  address: Address;
+}
+
+export const newDraft = (name: string, schoolName?: string, address?: Partial<Address>): DraftPerson => ({
+  studentId: newId(),
+  schoolId: newId(),
+  name,
+  schoolName: schoolName ?? "",
+  address: { ...emptyAddress, ...address },
+});
+
+/** Context in which drafts already count as students and schools, so proposals can refer to them. */
+export function withDrafts(context: ProposalContext, drafts: DraftPerson[]): ProposalContext {
+  return {
+    ...context,
+    students: [...context.students, ...drafts.map((d): Student => ({ id: d.studentId, cycleId: context.cycle.id, name: d.name, schoolId: d.schoolId }))],
+    schools: [...context.schools, ...drafts.map((d): School => ({ id: d.schoolId, cycleId: context.cycle.id, name: d.schoolName, address: d.address }))],
+  };
+}
+
+/** Applies one person decision to all given events; ignoring discards them. */
+export function assignEvents(proposals: CalendarImportProposal[], eventKeys: string[], studentId: string | "ignore" | undefined, context: ProposalContext) {
+  const keys = new Set(eventKeys);
+  return proposals.map((proposal) => {
+    if (!keys.has(proposal.event.sourceEventKey)) return proposal;
+    if (studentId === "ignore") return { ...proposal, selected: false, status: "discarded" as const };
+    const next = updateProposalStudent(proposal.status === "discarded" ? { ...proposal, status: "unmatched" } : proposal, studentId, context);
+    return proposal.likelihood === "unlikely" ? { ...next, selected: false } : next;
+  });
 }
 
 const inCycle = (date: string, cycle: CourseCycle) => date >= cycle.startDate && date <= cycle.endDate;
@@ -50,10 +89,16 @@ function proposalStatus(match: StudentMatch, outside: boolean, duplicate: boolea
   return match.status === "matched" ? "suggested" as const : match.status;
 }
 
-export async function createCalendarProposals(events: CalendarEvent[], context: ProposalContext): Promise<CalendarImportProposal[]> {
+export async function createCalendarProposals(
+  events: CalendarEvent[],
+  context: ProposalContext,
+  signals: ReadonlySet<SignalId> = new Set(),
+): Promise<CalendarImportProposal[]> {
   const importedKeys = new Set(context.visits.map((visit) => visit.calendarSourceEventKey).filter((key): key is string => !!key));
   const proposals = await Promise.all(events.map(async (event) => {
     const match = matchCalendarEvent(event, context.students, context.schools);
+    const facts = extractFacts(event);
+    const classification = classifyEvent(event, signals, match.status === "matched" || (!!facts.personName && facts.confidence === "high"));
     const student = match.studentId ? context.students.find((item) => item.id === match.studentId) : undefined;
     const school = student ? context.schools.find((item) => item.id === student.schoolId) : undefined;
     const visit = defaultVisit(event, student, school, context);
@@ -76,8 +121,10 @@ export async function createCalendarProposals(events: CalendarEvent[], context: 
       event,
       visit,
       match,
-      selected: match.status === "matched" && !outside && !duplicate && !conflictVisit && ready,
+      selected: match.status === "matched" && !outside && !duplicate && !conflictVisit && ready && classification?.likelihood !== "unlikely",
       status,
+      likelihood: classification?.likelihood,
+      reasons: classification?.reasons,
       conflictVisitId: conflictVisit?.id,
       conflictConfirmed: false,
     } satisfies CalendarImportProposal;
@@ -112,6 +159,21 @@ export function updateProposalStudent(proposal: CalendarImportProposal, studentI
   };
 }
 
+export type MissingField = "student" | "date" | "startTime" | "endTime" | "departure" | "destination";
+
+/** Required inputs that are still empty or invalid; the dialog marks exactly these. */
+export function missingFields(proposal: CalendarImportProposal): MissingField[] {
+  const validAddress = (address: Address) => !!address.street.trim() && !!address.postcode.trim() && !!address.city.trim();
+  const missing: MissingField[] = [];
+  if (!proposal.visit.studentId) missing.push("student");
+  if (!proposal.visit.date) missing.push("date");
+  if (!timeValid(proposal.visit.startTime)) missing.push("startTime");
+  if (!timeValid(proposal.visit.endTime) || (timeValid(proposal.visit.startTime) && proposal.visit.endTime <= proposal.visit.startTime)) missing.push("endTime");
+  if (!validAddress(proposal.visit.departure)) missing.push("departure");
+  if (!validAddress(proposal.visit.destination)) missing.push("destination");
+  return missing;
+}
+
 export function proposalCanBeConfirmed(proposal: CalendarImportProposal) {
   const validAddress = (address: Address) => !!address.street.trim() && !!address.postcode.trim() && !!address.city.trim();
   return proposal.status !== "outside-cycle" && proposal.status !== "duplicate" &&
@@ -121,7 +183,11 @@ export function proposalCanBeConfirmed(proposal: CalendarImportProposal) {
     (!proposal.conflictVisitId || proposal.conflictConfirmed);
 }
 
-export async function confirmCalendarProposals(proposals: CalendarImportProposal[], confirmPast = false) {
+export async function confirmCalendarProposals(
+  proposals: CalendarImportProposal[],
+  confirmPast = false,
+  extra: { drafts?: DraftPerson[]; aliases?: CalendarAlias[] } = {},
+) {
   const selected = proposals.filter((proposal) => proposal.selected);
   if (!selected.length) throw new Error("Bitte wählen Sie mindestens einen Besuch aus.");
   for (const proposal of selected) {
@@ -130,9 +196,19 @@ export async function confirmCalendarProposals(proposals: CalendarImportProposal
   if (!confirmPast && selected.some((proposal) => proposal.visit.date <= format(new Date(), "yyyy-MM-dd"))) {
     throw new Error("Bestätigen Sie ausdrücklich, dass vergangene Termine stattgefunden haben.");
   }
+  const usedIds = new Set(selected.map((proposal) => proposal.visit.studentId));
+  const drafts = (extra.drafts ?? []).filter((draft) => usedIds.has(draft.studentId));
+  if (drafts.some((draft) => !draft.name.trim() || !draft.schoolName.trim())) {
+    throw new Error("Neue Personen brauchen einen Namen und den Namen der Schule.");
+  }
+  const aliases = (extra.aliases ?? []).filter((alias) => alias.key);
 
-  return db.transaction("rw", db.visits, async () => {
-    const existing = await db.visits.where("cycleId").equals(selected[0].visit.cycleId).toArray();
+  return db.transaction("rw", [db.visits, db.schools, db.students, db.calendarAliases], async () => {
+    const cycleId = selected[0].visit.cycleId;
+    await db.schools.bulkAdd(drafts.map((draft) => ({ id: draft.schoolId, cycleId, name: draft.schoolName.trim(), address: draft.address })));
+    await db.students.bulkAdd(drafts.map((draft) => ({ id: draft.studentId, cycleId, name: draft.name.trim(), schoolId: draft.schoolId })));
+    await db.calendarAliases.bulkPut(aliases.filter((alias) => !extra.drafts?.some((draft) => draft.studentId === alias.studentId) || usedIds.has(alias.studentId)));
+    const existing = await db.visits.where("cycleId").equals(cycleId).toArray();
     const existingKeys = new Set(existing.map((visit) => visit.calendarSourceEventKey).filter((key): key is string => !!key));
     const add: Visit[] = [];
     for (const proposal of selected) {
@@ -147,6 +223,15 @@ export async function confirmCalendarProposals(proposals: CalendarImportProposal
     if (add.length) await db.visits.bulkAdd(add);
     return add;
   });
+}
+
+/** Visits saved without a cached route get their round-trip km now; failures stay empty and are retried by the normal visit flow. */
+export async function fillMissingDistances(visits: Visit[]) {
+  for (const visit of visits) {
+    if (visit.distanceKm) continue;
+    const km = await resolveRoundTrip(visit.departure, visit.destination);
+    if (km !== null) await db.visits.update(visit.id, { distanceKm: km });
+  }
 }
 
 export function cycleRange(cycle: CourseCycle) {

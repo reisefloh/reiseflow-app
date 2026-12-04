@@ -55,12 +55,14 @@ export default function ZyklusPage() {
           {(!cycle || new Date() >= addDays(parseISO(cycle.endDate), -30)) && (
             <NewCycleButton label={cycle ? "Neuer Zyklus" : "Zyklus anlegen"} ghost={!!cycle} />
           )}
-          {cycle && !!studentCount && (
+          {cycle && (
             <div className="flex flex-wrap items-center gap-2">
               <CalendarImportDialog cycle={cycle} />
-              <div className="relative animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
-                <PlanWizard cycle={cycle} primary={visitCount === 0} />
-              </div>
+              {!!studentCount && (
+                <div className="relative animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
+                  <PlanWizard cycle={cycle} primary={visitCount === 0} />
+                </div>
+              )}
             </div>
           )}
         </div>
