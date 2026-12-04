@@ -262,6 +262,22 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     }
   }
 
+  const needsCalendar = hasLoaded && calendars.length > 1 && activeCalendars.size === 0;
+  const calendarChoice = (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 font-medium">In welchem Kalender stehen Ihre LAA-Termine?</legend>
+      {calendars.map((calendar) => {
+        const count = events.filter((event) => event.sourceCalendarId === calendar.id).length;
+        return (
+          <div key={calendar.id} className="flex items-center gap-2">
+            <Checkbox id={`calendar-source-${calendar.id}`} checked={activeCalendars.has(calendar.id)} onCheckedChange={(checked) => toggleCalendar(calendar.id, checked === true)} />
+            <Label htmlFor={`calendar-source-${calendar.id}`} className="font-normal">{calendar.summary} <span className="text-muted-foreground">({count})</span></Label>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+
   return (
     <>
       <Button type="button" variant="outline" onClick={() => setOpen(true)}><CalendarDays className="size-4" aria-hidden />Kalendertermine importieren</Button>
@@ -280,17 +296,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                   <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4 text-primary" aria-hidden />{visibleEvents(events, activeCalendars, calendars.length > 0).length} Kalendertermine geladen</span>
                   <Button type="button" variant="outline" size="sm" onClick={reset}><CalendarDays className="size-4" aria-hidden />Andere Quelle wählen</Button>
                 </div>
-                {calendars.length > 1 && (
-                  <fieldset className="grid gap-2">
-                    <legend className="mb-1 font-medium">In welchem Kalender stehen Ihre LAA-Termine?</legend>
-                    {calendars.map((calendar) => (
-                      <div key={calendar.id} className="flex items-center gap-2">
-                        <Checkbox id={`calendar-source-${calendar.id}`} checked={activeCalendars.has(calendar.id)} onCheckedChange={(checked) => toggleCalendar(calendar.id, checked === true)} />
-                        <Label htmlFor={`calendar-source-${calendar.id}`} className="font-normal">{calendar.summary}</Label>
-                      </div>
-                    ))}
-                  </fieldset>
-                )}
+                {calendars.length > 1 && activeCalendars.size > 0 && calendarChoice}
               </div>
             ) : <CalendarSourcePicker key={pickerKey} cycle={cycle} onEvents={(result) => void onEvents(result)} />}
 
@@ -373,7 +379,14 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                 </section>
               </>
             )}
-            {proposals.length === 0 && hasLoaded && <p className="text-sm text-muted-foreground">{calendars.length > 1 && activeCalendars.size === 0 ? "Wählen Sie links den Kalender, in dem Ihre LAA-Termine stehen." : "Keine datierten Kalendertermine für diesen Import gefunden."}</p>}
+            {needsCalendar && (
+              <div className="grid gap-3 rounded-lg border-2 border-primary p-4">
+                <p className="font-medium">Schritt 2: Kalender auswählen</p>
+                <p className="text-sm text-muted-foreground">Ihr Konto enthält mehrere Kalender. Wählen Sie den, in dem Ihre Unterrichtsbesuche stehen; weitere lassen sich später dazuschalten.</p>
+                {calendarChoice}
+              </div>
+            )}
+            {proposals.length === 0 && hasLoaded && !needsCalendar && <p className="text-sm text-muted-foreground">Keine datierten Kalendertermine für diesen Import gefunden.</p>}
             {proposals.length === 0 && !hasLoaded && issues.length === 0 && skippedRecurring === 0 && <p className="text-sm text-muted-foreground">Wählen Sie eine Quelle und laden Sie Termine für {cycle.startDate} bis {cycle.endDate}.</p>}
                        </div>
           </div>
