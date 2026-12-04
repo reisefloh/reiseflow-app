@@ -83,10 +83,12 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
   const likely = useMemo(() => proposals.filter((proposal) => proposal.match.status === "matched" && proposal.status !== "discarded" && proposal.likelihood !== "unlikely"), [proposals]);
   const other = useMemo(() => {
     const rank = (proposal: CalendarImportProposal) => (proposal.likelihood === "likely" ? 0 : proposal.likelihood === "unlikely" ? 2 : 1);
+    // events with a detected person are handled in "Personen"; only unlikely ones and those without a person are listed singly
+    const noPerson = new Set(groups.find((group) => group.key === "")?.eventKeys);
     return proposals
-      .filter((proposal) => (proposal.match.status !== "matched" || proposal.likelihood === "unlikely") && proposal.status !== "discarded")
+      .filter((proposal) => (proposal.likelihood === "unlikely" || (noPerson.has(proposal.event.sourceEventKey) && proposal.match.status !== "matched")) && proposal.status !== "discarded")
       .sort((a, b) => rank(a) - rank(b) || b.match.candidates.length - a.match.candidates.length || a.event.date.localeCompare(b.event.date));
-  }, [proposals]);
+  }, [proposals, groups]);
   const selected = proposals.filter((proposal) => proposal.selected);
   const canConfirm = selected.length > 0 && selected.every(proposalCanBeConfirmed);
 
@@ -416,7 +418,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
 
                 <section className="grid gap-3">
                   <h3 className="flex items-center gap-2 font-medium"><ListFilter className="size-4 text-primary" aria-hidden />Weitere Termine ({other.length})</h3>
-                  <p className="text-sm text-muted-foreground">Nicht erkannte oder unwahrscheinliche Einträge, sortiert nach Relevanz. Nur bei Bedarf einzeln zuordnen.</p>
+                  <p className="text-sm text-muted-foreground">Unwahrscheinliche Einträge und Termine ohne erkannte Person, sortiert nach Relevanz. Nur bei Bedarf einzeln zuordnen.</p>
                   <Button type="button" variant="outline" aria-expanded={unmatchedOpen} onClick={() => setUnmatchedOpen((value) => !value)}>
                     {unmatchedOpen ? "Weitere Termine ausblenden" : "Weitere Termine prüfen"}
                   </Button>

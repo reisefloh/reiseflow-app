@@ -72,6 +72,12 @@ export function CandidatePeopleList({ groups, students, drafts, events, onResolv
                 </SelectContent>
               </Select>
             </div>
+            {group.resolution.kind === "existing" && (
+              <p className="flex items-center gap-1.5 text-sm text-primary">
+                <UserCheck className="size-4" aria-hidden />
+                Bestehende(r) LAA im Zyklus: {students.find((student) => student.id === (group.resolution.kind === "existing" ? group.resolution.studentId : ""))?.name}. {group.eventKeys.length} Termin{group.eventKeys.length === 1 ? " wird" : "e werden"} ergänzt.
+              </p>
+            )}
             <details className="text-sm">
               <summary className="flex cursor-pointer items-center gap-1.5 text-muted-foreground"><CalendarDays className="size-4" aria-hidden />Termine anzeigen</summary>
               <ul className="mt-2 grid gap-1">
@@ -89,6 +95,11 @@ export function CandidatePeopleList({ groups, students, drafts, events, onResolv
                 Ähnlich: {suggested.name}{" "}
                 <Button type="button" size="xs" variant="outline" onClick={() => onResolve(group, `existing:${suggested.id}`)}>Übernehmen</Button>
               </p>
+            )}
+            {!suggested && group.resolution.kind === "none" && group.canCreate && (
+              <Button type="button" size="sm" variant="outline" className="w-fit" onClick={() => onResolve(group, "new")}>
+                <UserPlus className="size-4" aria-hidden />Alle {group.eventKeys.length} Termin{group.eventKeys.length === 1 ? "" : "e"} übernehmen
+              </Button>
             )}
             {group.resolution.kind === "new" && draft && (
               <div className="grid gap-3">
