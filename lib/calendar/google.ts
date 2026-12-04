@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { cycleRange } from "./import";
+import { getGoogleClientId } from "./config";
 import type { CalendarEvent } from "./types";
 
 const TOKEN_URL = "https://accounts.google.com/gsi/client";
@@ -79,12 +80,12 @@ export async function prepareGoogleCalendar() {
   if (!window.google?.accounts.oauth2) throw new Error("Die Google-Anmeldung ist nicht verfügbar.");
 }
 
-export function authorizeGoogleCalendar() {
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-  if (!clientId) return Promise.reject(new Error("Google Kalender ist noch nicht eingerichtet. Tragen Sie die Client-ID in .env.local ein."));
+export async function authorizeGoogleCalendar() {
+  const clientId = await getGoogleClientId();
+  if (!clientId) throw new Error("Google Kalender ist noch nicht eingerichtet. Tragen Sie GOOGLE_CLIENT_ID in die .env ein.");
   const identity = typeof window === "undefined" ? undefined : window.google;
   if (!identity?.accounts.oauth2) {
-    return Promise.reject(new Error("Die Google-Anmeldung ist noch nicht bereit. Wählen Sie Google Kalender erneut aus."));
+    throw new Error("Die Google-Anmeldung ist noch nicht bereit. Wählen Sie Google Kalender erneut aus.");
   }
   return new Promise<string>((resolve, reject) => {
     const client = identity.accounts.oauth2.initTokenClient({

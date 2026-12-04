@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchGoogleCalendarEvents, authorizeGoogleCalendar } from "@/lib/calendar/google";
 import type { CourseCycle } from "@/lib/db/types";
 
+vi.mock("@/lib/calendar/config", () => ({ getGoogleClientId: async () => "test-client" }));
+
 const cycle: CourseCycle = { id: "c", name: "K", startDate: "2027-01-01", endDate: "2027-06-30", active: true };
 
 afterEach(() => {
@@ -12,7 +14,6 @@ afterEach(() => {
 
 describe("Google Calendar read-only access", () => {
   it("requests only calendar-list and event read-only scopes after authorization", async () => {
-    vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "test-client");
     let requestedScopes = "";
     window.google = {
       accounts: {

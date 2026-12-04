@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchCalendarFeed } from "@/lib/calendar/feed";
+import { getGoogleClientId } from "@/lib/calendar/config";
 import { authorizeGoogleCalendar, fetchGoogleCalendarEvents, listGoogleCalendars, prepareGoogleCalendar } from "@/lib/calendar/google";
 import { parseCalendarFile } from "@/lib/calendar/parse";
 import type { CourseCycle } from "@/lib/db/types";
@@ -19,14 +20,21 @@ interface Props {
 const emptyResult = (events: CalendarEvent[]): CalendarParseResult => ({ events, issues: [], skippedRecurring: 0 });
 
 export function CalendarSourcePicker({ cycle, onEvents }: Props) {
-  const [source, setSource] = useState<CalendarSource>(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "google" : "file");
+  const [source, setSource] = useState<CalendarSource>("google");
+  const [clientId, setClientId] = useState<string | undefined>();
   const [feedUrl, setFeedUrl] = useState("");
   const [googleReady, setGoogleReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (source !== "google") return;
+    void getGoogleClientId().then((id) => {
+      setClientId(id);
+      if (!id) setSource((current) => (current === "google" ? "file" : current));
+    });
+  }, []);
+
+  useEffect(() => {
     let active = true;
     prepareGoogleCalendar()
       .then(() => active && setGoogleReady(true))
@@ -117,10 +125,10 @@ export function CalendarSourcePicker({ cycle, onEvents }: Props) {
 
       {source === "google" && (
         <div className="grid gap-3">
-          {!process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
+          {clientId === "" && (
             <p className="text-sm text-muted-foreground">Google-Zugriff erfordert eine OAuth-Client-ID. Der .ics-Import bleibt verfügbar.</p>
           )}
-          <Button type="button" disabled={busy || !googleReady || !process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID} onClick={() => void connectGoogle()}>
+          <Button type="button" disabled={busy || !googleReady || !clientId} onClick={() => void connectGoogle()}>
             <CalendarDays className="size-4" aria-hidden />{busy ? "Google wird verbunden …" : "Verbinden und Termine laden"}
           </Button>
           <p className="text-sm text-muted-foreground">Alle Kalender, nur Leserechte. Das Zugriffstoken bleibt bis zum Schließen im Arbeitsspeicher.</p>
