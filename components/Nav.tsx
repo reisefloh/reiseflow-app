@@ -22,10 +22,11 @@ export function Nav() {
   const counts = useLiveQuery(async () => ({ students: await db.students.count(), visits: await db.visits.count(), done: await db.visits.filter((v) => !v.planned).count() }), []);
   const profile = useLiveQuery(async () => (await db.profile.get("profile")) ?? null, []);
   const router = useRouter();
-  // first login: every page leads into the setup wizard until it is completed
+  // first login: every page leads into the setup wizard until it is completed (legal pages stay reachable)
+  const open = path.startsWith("/einrichtung") || path === "/impressum" || path === "/datenschutz";
   useEffect(() => {
-    if (profile !== undefined && !profile?.setupComplete && !path.startsWith("/einrichtung")) router.replace("/einrichtung");
-  }, [profile, path, router]);
+    if (profile !== undefined && !profile?.setupComplete && !open) router.replace("/einrichtung");
+  }, [profile, open, router]);
   if (path.startsWith("/einrichtung")) return null;
   const journey = hints && counts?.done === 0;
   return (
