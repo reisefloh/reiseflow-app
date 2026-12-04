@@ -33,6 +33,10 @@ export default function ImpressumPage() {
       <h1 className="text-2xl font-semibold">Impressum</h1>
       <Suspense fallback={null}><Contact /></Suspense>
       <section className="grid gap-1">
+        <h2 className="font-medium">Über dieses Angebot</h2>
+        <p>Meine Frau und ich haben dasselbe Problem wie viele Kolleginnen und Kollegen: Die Reisekostenabrechnung ist aufwändig und fehleranfällig. Dafür haben wir eine Lösung gebaut und stellen sie hiermit gerne kostenlos zur Verfügung. Es handelt sich um ein privates, nicht kommerzielles Angebot ohne Werbung.</p>
+      </section>
+      <section className="grid gap-1">
         <h2 className="font-medium">Haftung für Inhalte</h2>
         <p>Reisefloh ist ein Hilfsmittel zum Ausfüllen von Reisekostenformularen. Die berechneten Werte sind ohne Gewähr und müssen vor der Abgabe geprüft werden.</p>
       </section>
