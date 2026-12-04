@@ -65,7 +65,7 @@ jobs:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
           key: ${{ secrets.HETZNER_SSH_KEY }}
-          envs: GITHUB_TOKEN,GITHUB_ACTOR,APP_ENV,DEPLOY_PATH,APP_IMAGE
+          envs: GITHUB_TOKEN,GITHUB_ACTOR,APP_ENV,DEPLOY_PATH,APP_IMAGE,GOOGLE_CLIENT_ID,IMPRESSUM_NAME,IMPRESSUM_ADDRESS,IMPRESSUM_EMAIL
           script: |
             set -e
             if [ ! -f "$DEPLOY_PATH/.env" ] || ! grep -q '^CLOUDFLARE_TUNNEL_TOKEN=.' "$DEPLOY_PATH/.env"; then
@@ -73,9 +73,13 @@ jobs:
             fi
             tunnel_token_line="$(grep -m1 '^CLOUDFLARE_TUNNEL_TOKEN=.' "$DEPLOY_PATH/.env")"
             umask 077
-            printf '%s\n' "$APP_ENV" | sed '/^CLOUDFLARE_TUNNEL_TOKEN=/d' > "$DEPLOY_PATH/.env"
+            printf '%s\n' "$APP_ENV" | sed -e '/^CLOUDFLARE_TUNNEL_TOKEN=/d' -e '/^GOOGLE_CLIENT_ID=/d' -e '/^IMPRESSUM_/d' > "$DEPLOY_PATH/.env"
             printf '%s\n' "$tunnel_token_line" >> "$DEPLOY_PATH/.env"
             printf 'APP_IMAGE=%s\n' "$APP_IMAGE" >> "$DEPLOY_PATH/.env"
+            [ -z "$GOOGLE_CLIENT_ID" ] || printf 'GOOGLE_CLIENT_ID=%s\n' "$GOOGLE_CLIENT_ID" >> "$DEPLOY_PATH/.env"
+            [ -z "$IMPRESSUM_NAME" ] || printf 'IMPRESSUM_NAME=%s\n' "$IMPRESSUM_NAME" >> "$DEPLOY_PATH/.env"
+            [ -z "$IMPRESSUM_ADDRESS" ] || printf 'IMPRESSUM_ADDRESS=%s\n' "$IMPRESSUM_ADDRESS" >> "$DEPLOY_PATH/.env"
+            [ -z "$IMPRESSUM_EMAIL" ] || printf 'IMPRESSUM_EMAIL=%s\n' "$IMPRESSUM_EMAIL" >> "$DEPLOY_PATH/.env"
             umask 022
             cd "$DEPLOY_PATH"
             printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
@@ -98,3 +102,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_ACTOR: ${{ github.actor }}
           APP_ENV: ${{ secrets.HETZNER_APP_ENV }}
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          IMPRESSUM_NAME: ${{ vars.IMPRESSUM_NAME }}
+          IMPRESSUM_ADDRESS: ${{ vars.IMPRESSUM_ADDRESS }}
+          IMPRESSUM_EMAIL: ${{ vars.IMPRESSUM_EMAIL }}
