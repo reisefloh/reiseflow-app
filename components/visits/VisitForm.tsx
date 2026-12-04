@@ -64,7 +64,7 @@ export function VisitForm({ visit, copyOf, studentId, onDone }: Props) {
   }, [visit?.cycleId]);
 
   if (!data) return <p>Lädt …</p>;
-  if (!data.cycleId) return <p>Bitte legen Sie zuerst einen Kurszyklus an.</p>;
+  if (!data.cycleId) return <p>Bitte legen Sie zuerst Ihren Vorbereitungsdienst an.</p>;
   return <Inner key={visit?.id ?? copyOf?.id ?? "new"} data={{ ...data, cycleId: data.cycleId }}   visit={visit} copyOf={copyOf} studentId={studentId} onDone={onDone} />;
 }
 

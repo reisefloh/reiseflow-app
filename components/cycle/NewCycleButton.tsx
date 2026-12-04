@@ -20,7 +20,7 @@ import { fieldErrors, type FieldErrors } from "@/lib/validation/errors";
 const CUSTOM = "custom";
 
 /** Creates a new cycle, or edits `cycle` when given (pencil trigger). New cycles start at the current NRW intake (1 May / 1 Nov) and run 18 months. */
-export function NewCycleButton({ label = "Neuer Zyklus", cycle, ghost, primary, icon }: { label?: string; cycle?: CourseCycle; ghost?: boolean; primary?: boolean; icon?: boolean }) {
+export function NewCycleButton({ label = "Neuer Vorbereitungsdienst", cycle, ghost, primary, icon }: { label?: string; cycle?: CourseCycle; ghost?: boolean; primary?: boolean; icon?: boolean }) {
   const intake = currentIntake();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(cycle?.name ?? autoName(intake));
@@ -82,7 +82,7 @@ export function NewCycleButton({ label = "Neuer Zyklus", cycle, ghost, primary, 
     await deleteCycle(cycle.id);
     setDel(null);
     setOpen(false);
-    toast.success("Zyklus gelöscht.");
+    toast.success("Vorbereitungsdienst gelöscht.");
   }
 
   async function go() {
@@ -97,13 +97,13 @@ export function NewCycleButton({ label = "Neuer Zyklus", cycle, ghost, primary, 
     <>
       {icon ? (
         <Tooltip>
-          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Neuen Zyklus starten" onClick={() => show(true)} />}>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Neuen Vorbereitungsdienst starten" onClick={() => show(true)} />}>
             <Plus aria-hidden />
           </TooltipTrigger>
-          <TooltipContent>Neuen Zyklus starten</TooltipContent>
+          <TooltipContent>Neuen Vorbereitungsdienst starten</TooltipContent>
         </Tooltip>
       ) : cycle ? (
-        <Button variant="ghost" size="icon-sm" aria-label="Zyklus bearbeiten" title="Zyklus bearbeiten" onClick={() => show(true)}>
+        <Button variant="ghost" size="icon-sm" aria-label="Vorbereitungsdienst bearbeiten" title="Vorbereitungsdienst bearbeiten" onClick={() => show(true)}>
           <Pencil aria-hidden />
         </Button>
       ) : (
@@ -112,9 +112,9 @@ export function NewCycleButton({ label = "Neuer Zyklus", cycle, ghost, primary, 
       <Dialog open={open} onOpenChange={show}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{cycle ? "Kurszyklus bearbeiten" : "Neuen Kurszyklus starten"}</DialogTitle>
+            <DialogTitle>{cycle ? "Vorbereitungsdienst bearbeiten" : "Neuen Vorbereitungsdienst starten"}</DialogTitle>
             <DialogDescription>
-              {cycle ? "Die geplanten Besuche steuern die Kostenprognose." : "Der bisherige Zyklus wird archiviert. Der neue beginnt ohne Lehramtsanwärter(innen)."}
+              {cycle ? "Die geplanten Besuche steuern die Kostenprognose." : "Der bisherige Vorbereitungsdienst wird archiviert. Der neue beginnt ohne Lehramtsanwärter(innen)."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
@@ -164,14 +164,14 @@ export function NewCycleButton({ label = "Neuer Zyklus", cycle, ghost, primary, 
               </Button>
             )}
             <Button variant="outline" onClick={() => setOpen(false)}>Abbrechen</Button>
-            <Button onClick={go}>{cycle ? "Speichern" : "Zyklus starten"}</Button>
+            <Button onClick={go}>{cycle ? "Speichern" : "Vorbereitungsdienst starten"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Zyklus „{cycle?.name}“ löschen?</DialogTitle>
+            <DialogTitle>Vorbereitungsdienst „{cycle?.name}“ löschen?</DialogTitle>
             <DialogDescription>
               Es werden {del?.students} Lehramtsanwärter(innen), {del?.schools} Schulen und {del?.visits} Besuche unwiderruflich gelöscht.
               Laden Sie vorher unter Einstellungen → Daten eine Sicherung herunter.

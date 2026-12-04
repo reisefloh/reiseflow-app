@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 
 const LINKS = [
-  { href: "/zyklus", label: "Zyklus", Icon: CalendarRange, also: "/besuche" },
+  { href: "/zyklus", label: "Vorbereitungsdienst", Icon: CalendarRange, also: "/besuche" },
   { href: "/abrechnung", label: "Abrechnung", Icon: Receipt },
   { href: "/einstellungen", label: "Einstellungen", Icon: Settings },
 ];

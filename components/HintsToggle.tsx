@@ -10,7 +10,7 @@ export function HintsToggle() {
     <div className="flex items-start justify-between gap-4">
       <div className="grid gap-1">
         <Label htmlFor="hints">Erste Schritte anzeigen</Label>
-        <p className="text-sm text-muted-foreground">Kleine Hinweise zeigen, was als Nächstes zu tun ist: Zyklus, Lehramtsanwärter(innen), Besuche, Abrechnung.</p>
+        <p className="text-sm text-muted-foreground">Kleine Hinweise zeigen, was als Nächstes zu tun ist: Vorbereitungsdienst, Lehramtsanwärter(innen), Besuche, Abrechnung.</p>
       </div>
       <Switch id="hints" checked={on} onCheckedChange={setHintsOn} />
     </div>

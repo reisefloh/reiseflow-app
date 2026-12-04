@@ -36,10 +36,10 @@ export default function ZyklusPage() {
       <div className="grid justify-items-center gap-4">
         <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
           <CalendarRange className="size-8 text-muted-foreground" aria-hidden />
-          <h1 className="text-lg font-medium">Noch kein Kurszyklus</h1>
-          <p className="max-w-sm text-sm text-muted-foreground">Ein Zyklus bündelt Ihre Lehramtsanwärter(innen) und Besuche. Danach können Sie Besuche planen und die Abrechnung erstellen.</p>
-          <Coach show title="Zyklus anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
-            <NewCycleButton label="Zyklus anlegen" primary />
+          <h1 className="text-lg font-medium">Noch kein Vorbereitungsdienst</h1>
+          <p className="max-w-sm text-sm text-muted-foreground">Ein Vorbereitungsdienst bündelt Ihre Lehramtsanwärter(innen) und Besuche. Danach können Sie Besuche planen und die Abrechnung erstellen.</p>
+          <Coach show title="Vorbereitungsdienst anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
+            <NewCycleButton label="Vorbereitungsdienst anlegen" primary />
           </Coach>
         </div>
       </div>
@@ -48,12 +48,12 @@ export default function ZyklusPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
         <div>
-          <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold"><CalendarRange className="size-6 shrink-0" aria-hidden /><span className="min-w-0 break-words">{cycle ? cycle.name : "Kurszyklus"}</span>{cycle && <NewCycleButton cycle={cycle} />}{cycle && <NewCycleButton icon />}</h1>
+          <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold"><CalendarRange className="size-6 shrink-0" aria-hidden /><span className="min-w-0 break-words">{cycle ? cycle.name : "Vorbereitungsdienst"}</span>{cycle && <NewCycleButton cycle={cycle} />}{cycle && <NewCycleButton icon />}</h1>
           {cycle && <p className="text-sm text-muted-foreground">{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {(!cycle || new Date() >= addDays(parseISO(cycle.endDate), -30)) && (
-            <NewCycleButton label={cycle ? "Neuer Zyklus" : "Zyklus anlegen"} ghost={!!cycle} />
+            <NewCycleButton label={cycle ? "Neuer Vorbereitungsdienst" : "Vorbereitungsdienst anlegen"} ghost={!!cycle} />
           )}
           {cycle && (
             <div className="flex flex-wrap items-center gap-2">

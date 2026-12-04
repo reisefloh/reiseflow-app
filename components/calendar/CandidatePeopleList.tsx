@@ -86,7 +86,7 @@ export function CandidatePeopleList({ groups, students, drafts, proposals, addab
             </div>
             {existing && (
               <p className="flex items-center gap-1.5 text-sm text-primary">
-                <UserCheck className="size-4" aria-hidden />Bestehende(r) LAA im Zyklus. {chosen.length} Termin{chosen.length === 1 ? " wird" : "e werden"} ergänzt.
+                <UserCheck className="size-4" aria-hidden />Bestehende(r) LAA im Vorbereitungsdienst. {chosen.length} Termin{chosen.length === 1 ? " wird" : "e werden"} ergänzt.
               </p>
             )}
             {group.resolution.kind === "new" && (
@@ -133,7 +133,7 @@ export function CandidatePeopleList({ groups, students, drafts, proposals, addab
                         {row.reasons && row.reasons.length > 0 && <span className="text-muted-foreground">Signale: {row.reasons.join(", ")}</span>}
                       </Label>
                     </div>
-                    {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Kurszyklus.</p>}
+                    {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Vorbereitungsdienstes.</p>}
                     {row.status === "duplicate" && <p className="text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
                     {row.conflictVisitId && row.selected && <p className="text-destructive">Am selben Tag existiert schon ein Besuch dieser Person.</p>}
                     {resolved && !locked && (

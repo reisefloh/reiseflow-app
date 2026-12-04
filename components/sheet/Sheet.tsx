@@ -114,7 +114,7 @@ export function Sheet({ profile, pages, printDate, period, onRowClick }: Props) 
                     key={`${r}a`}
                     onClick={go}
                     tabIndex={go ? 0 : undefined}
-                    aria-label={go ? `Besuch vom ${dateDE(v!.date)} im Zyklus öffnen` : undefined}
+                    aria-label={go ? `Besuch vom ${dateDE(v!.date)} im Vorbereitungsdienst öffnen` : undefined}
                     onKeyDown={go ? (e) => e.key === "Enter" && go() : undefined}
                   >
                     <td className="ctr" rowSpan={2}>{v ? dateDE(v.date) : ""}</td>

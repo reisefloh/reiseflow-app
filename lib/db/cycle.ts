@@ -6,7 +6,7 @@ import type { Address, CourseCycle, School, Student } from "./types";
 
 export const getActiveCycle = () => db.cycles.filter((c) => c.active).first();
 
-export const autoName = (start: string) => `Kurszyklus ${format(parseISO(start), "MM/yyyy")}`;
+export const autoName = (start: string) => `Vorbereitungsdienst ${format(parseISO(start), "MM/yyyy")}`;
 
 /** First-run default: the current intake with the usual length, unless a cycle already exists. */
 export async function createDefaultCycle() {

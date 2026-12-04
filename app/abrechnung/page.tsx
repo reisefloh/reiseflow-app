@@ -68,8 +68,8 @@ export default function AbrechnungPage() {
       <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
         <Receipt className="size-8 text-muted-foreground" aria-hidden />
         <h1 className="text-lg font-medium">Noch nichts abzurechnen</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">Legen Sie zuerst einen Kurszyklus an und tragen Sie Besuche ein. Hier erscheint dann Ihre fertige Abrechnung.</p>
-        <Button nativeButton={false} render={<Link href="/zyklus" />}>Zum Zyklus</Button>
+        <p className="max-w-sm text-sm text-muted-foreground">Legen Sie zuerst Ihren Vorbereitungsdienst an und tragen Sie Besuche ein. Hier erscheint dann Ihre fertige Abrechnung.</p>
+        <Button nativeButton={false} render={<Link href="/zyklus" />}>Zum Vorbereitungsdienst</Button>
       </div>
     );
 
@@ -106,7 +106,7 @@ export default function AbrechnungPage() {
           <>
             <div className="flex flex-wrap items-end gap-4">
               <div className="grid gap-1">
-                <Label htmlFor="zyklus">Zyklus</Label>
+                <Label htmlFor="zyklus">Vorbereitungsdienst</Label>
                 <Select items={data.cycles.map((c) => ({ value: c.id, label: c.name }))} value={cycle.id} onValueChange={(v) => setPicked(v as string)}>
                   <SelectTrigger id="zyklus" className="w-64">
                     <SelectValue />
