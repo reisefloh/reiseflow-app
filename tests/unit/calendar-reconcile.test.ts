@@ -54,14 +54,19 @@ describe("reconcileEvents", () => {
     expect(groups.find((group) => group.key)?.eventKeys).toContain("d");
   });
 
+  it("gives a single explicit UB date its own card", () => {
+    const groups = reconcileEvents([event("Hr. Külpmann 5. UB PSG", "a"), event("Fr. Goschütz (5.UB)", "b"), event("Beratung Müller", "c")], [], new Map());
+    expect(groups.filter((group) => group.key).map((group) => group.displayName).sort()).toEqual(["Goschütz", "Külpmann"]);
+  });
+
   it("reads a surname after Fr./Hr. and skips abbreviations and Einstieg", () => {
     const groups = reconcileEvents([event("Fr. Kourtidou 1. UB", "a"), event("Fr. Kourtidou 2. UB", "b"), event("Fr. Kourtidou 3. UB", "c"), event("PSS Schlösser Einstieg", "d")], [], new Map());
     expect(groups.map((group) => group.displayName).sort()).toEqual(["Kourtidou", "Ohne erkannte Person"]);
     expect(groups.find((group) => group.key)?.eventKeys).toHaveLength(3);
   });
 
-  it("leaves unknown people with fewer than three dates to manual entry", () => {
-    const [group] = reconcileEvents([event("Fr. Kourtidou 1. UB", "a"), event("Fr. Kourtidou 2. UB", "b")], [], new Map());
+  it("leaves unknown people with fewer than three plain dates to manual entry", () => {
+    const [group] = reconcileEvents([event("Fr. Kourtidou Beratung", "a"), event("Fr. Kourtidou Besprechung", "b")], [], new Map());
     expect(group.key).toBe("");
   });
 
