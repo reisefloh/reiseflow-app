@@ -12,19 +12,24 @@ export interface ExtractedFacts {
 
 const NOISE = new Set([
   "unterrichtsbesuch", "unterrichtsbesuche", "ub", "besuch", "hospitation", "beratung", "nachbesprechung", "lehrprobe",
-  "bei", "im", "in", "am", "und", "mit", "der", "die", "das", "fach", "stunde", "termin", "uv", "bsp",
+  "bei", "im", "in", "am", "und", "mit", "der", "die", "das", "fach", "stunde", "termin", "uv", "bsp", "einstieg",
   "deutsch", "mathematik", "mathe", "englisch", "sport", "kunst", "musik", "biologie", "chemie", "physik", "geschichte",
   "geografie", "geographie", "religion", "politik", "sozialwissenschaften", "informatik", "latein", "franzoesisch", "spanisch",
 ]);
 const NAME_TOKEN = /^[A-ZÄÖÜ][\p{L}'-]+$/u;
+const ABBREVIATION = /^[A-ZÄÖÜ]{2,}$/u;
+const HONORIFIC = /\b(?:Fr|Hr|Frau|Herr)\b\.?\s+([A-ZÄÖÜ][\p{L}'-]+(?:\s+[A-ZÄÖÜ][\p{L}'-]+)?)/u;
 
 function nameFrom(title: string): Pick<ExtractedFacts, "personName" | "confidence"> | undefined {
   const comma = title.match(/([A-ZÄÖÜ][\p{L}'-]+),\s*([A-ZÄÖÜ][\p{L}'-]+)/u);
   if (comma) return { personName: `${comma[2]} ${comma[1]}`, confidence: "high" };
+  // "Fr. Kourtidou 4. UB": the title makes even a lone surname a person
+  const titled = title.match(HONORIFIC)?.[1].split(/\s+/).filter((token) => !NOISE.has(normalizeCalendarText(token)) && !ABBREVIATION.test(token));
+  if (titled?.length) return { personName: titled.join(" "), confidence: "high" };
   const tokens = title
     .replace(/\d{1,2}[:.]\d{2}/g, " ")
     .split(/[\s,;:()/|–—-]+/)
-    .filter((token) => token && !NOISE.has(normalizeCalendarText(token)));
+    .filter((token) => token && !NOISE.has(normalizeCalendarText(token)) && !ABBREVIATION.test(token));
   let run: string[] = [];
   const runs: string[][] = [];
   for (const token of tokens) {

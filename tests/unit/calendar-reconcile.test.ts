@@ -47,6 +47,11 @@ describe("reconcileEvents", () => {
     expect(groups.every((group) => group.key === "")).toBe(true);
   });
 
+  it("reads a surname after Fr./Hr. and skips abbreviations and Einstieg", () => {
+    const groups = reconcileEvents([event("Fr. Kourtidou 4. UB"), event("PSS Schlösser Einstieg")], [], new Map());
+    expect(groups.map((group) => group.displayName).sort()).toEqual(["Kourtidou", "Ohne erkannte Person"]);
+  });
+
   it("keeps unknown people unresolved", () => {
     const [group] = reconcileEvents([event("UB Peter Schmidt")], [anna], new Map());
     expect(group.resolution.kind).toBe("none");
