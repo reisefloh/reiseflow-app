@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: {
           {children}
           <footer className="mt-10 border-t pt-4 text-xs text-muted-foreground print:hidden">
             Ihre Daten werden nur auf diesem Gerät gespeichert. Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet.
+            {" "}<Link className="underline" href="/impressum">Impressum</Link> · <Link className="underline" href="/datenschutz">Datenschutz</Link>
           </footer>
         </main>
         <Toaster />
