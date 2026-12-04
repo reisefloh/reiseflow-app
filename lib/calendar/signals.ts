@@ -1,9 +1,10 @@
 import type { CalendarEvent } from "./types";
 
-export type SignalId = "keywords" | "person" | "school" | "timing" | "exclude";
+export type SignalId = "keywords" | "person" | "school" | "timing" | "exclude" | "custom";
 export type Likelihood = "likely" | "possible" | "unlikely";
 
 export const SIGNALS: { id: SignalId; label: string; hint: string }[] = [
+  { id: "custom", label: "Eigener Filter", hint: "Titel, Ort oder Beschreibung enthalten den Text. * steht für beliebige Zeichen." },
   { id: "keywords", label: "Stichwörter", hint: "Unterrichtsbesuch, UB, Hospitation, Lehrprobe, Beratung …" },
   { id: "person", label: "Person erkannt", hint: "Name einer bekannten oder erkennbaren Person im Titel" },
   { id: "school", label: "Schule im Ort", hint: "Adresse oder Schulname im Ort des Termins" },
@@ -23,12 +24,23 @@ export interface Classification {
   reasons: string[];
 }
 
+export const DEFAULT_CUSTOM_PATTERN = "*UB*";
+
+/** Text token with * wildcards; case-sensitive when the pattern has capitals, so "*UB*" does not hit "Klub". */
+export function matchesPattern(pattern: string, text: string): boolean {
+  const token = pattern.trim();
+  if (!token) return false;
+  const source = token.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
+  return new RegExp(source, token === token.toLowerCase() ? "is" : "s").test(text);
+}
+
 /** Scores an event with the signals the user switched on; without any signal there is no classification. */
-export function classifyEvent(event: CalendarEvent, enabled: ReadonlySet<SignalId>, personKnown: boolean): Classification | undefined {
+export function classifyEvent(event: CalendarEvent, enabled: ReadonlySet<SignalId>, personKnown: boolean, pattern = ""): Classification | undefined {
   if (!enabled.size) return undefined;
   const text = `${event.title} ${event.description ?? ""}`;
   let score = 0;
   const reasons: string[] = [];
+  if (enabled.has("custom") && matchesPattern(pattern, `${text} ${event.location ?? ""}`)) { score += 4; reasons.push(`Filter ${pattern.trim()}`); }
   if (enabled.has("keywords") && KEYWORDS.test(text)) { score += 2; reasons.push("Stichwort"); }
   if (enabled.has("person") && personKnown) { score += 2; reasons.push("Person erkannt"); }
   if (enabled.has("school") && event.location?.trim()) { score += 1; reasons.push("Ort angegeben"); }

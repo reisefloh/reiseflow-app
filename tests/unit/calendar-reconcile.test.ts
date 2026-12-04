@@ -68,4 +68,12 @@ describe("classifyEvent", () => {
   it("rates unrelated entries as unlikely", () => {
     expect(classifyEvent(event("Dritter Advent"), all, true)?.likelihood).toBe("unlikely");
   });
+
+  it("lets a custom filter token mark an event as likely", () => {
+    const custom = new Set<SignalId>(["custom"]);
+    expect(classifyEvent(event("UB Schmidt"), custom, false, "*UB*")?.likelihood).toBe("likely");
+    expect(classifyEvent(event("Klub Treffen"), custom, false, "*UB*")?.likelihood).toBe("unlikely");
+    expect(classifyEvent(event("Klub Treffen"), custom, false, "*ub*")?.likelihood).toBe("likely");
+    expect(classifyEvent(event("UB Schmidt"), custom, false, "")?.likelihood).toBe("unlikely");
+  });
 });

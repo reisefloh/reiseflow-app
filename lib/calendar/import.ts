@@ -93,12 +93,13 @@ export async function createCalendarProposals(
   events: CalendarEvent[],
   context: ProposalContext,
   signals: ReadonlySet<SignalId> = new Set(),
+  pattern = "",
 ): Promise<CalendarImportProposal[]> {
   const importedKeys = new Set(context.visits.map((visit) => visit.calendarSourceEventKey).filter((key): key is string => !!key));
   const proposals = await Promise.all(events.map(async (event) => {
     const match = matchCalendarEvent(event, context.students, context.schools);
     const facts = extractFacts(event);
-    const classification = classifyEvent(event, signals, match.status === "matched" || (!!facts.personName && facts.confidence === "high"));
+    const classification = classifyEvent(event, signals, match.status === "matched" || (!!facts.personName && facts.confidence === "high"), pattern);
     const student = match.studentId ? context.students.find((item) => item.id === match.studentId) : undefined;
     const school = student ? context.schools.find((item) => item.id === student.schoolId) : undefined;
     const visit = defaultVisit(event, student, school, context);

@@ -20,7 +20,7 @@ import {
   type DraftPerson, type ProposalContext,
 } from "@/lib/calendar/import";
 import { reconcileEvents, type PersonGroup } from "@/lib/calendar/reconcile";
-import { SIGNALS, type SignalId } from "@/lib/calendar/signals";
+import { DEFAULT_CUSTOM_PATTERN, SIGNALS, type SignalId } from "@/lib/calendar/signals";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import { db } from "@/lib/db/db";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -32,7 +32,12 @@ const todayISO = () => new Date().toLocaleDateString("sv-SE");
 /** Only Google events carry a calendar id; file and feed events always stay. */
 const visibleEvents = (list: CalendarEvent[], active: ReadonlySet<string>, filtered: boolean) =>
   filtered ? list.filter((event) => !event.sourceCalendarId || active.has(event.sourceCalendarId)) : list;
-const SIGNALS_KEY = "calendar-import-signals";
+const SIGNALS_KEY = "calendar-import-signals-v2";
+const PATTERN_KEY = "calendar-import-pattern";
+
+function loadPattern(): string {
+  return typeof window === "undefined" ? DEFAULT_CUSTOM_PATTERN : localStorage.getItem(PATTERN_KEY) ?? DEFAULT_CUSTOM_PATTERN;
+}
 
 function loadSignals(): SignalId[] {
   const all = SIGNALS.map((signal) => signal.id);
@@ -55,6 +60,8 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [signals, setSignals] = useState<Set<SignalId>>(() => new Set(typeof window === "undefined" ? SIGNALS.map((signal) => signal.id) : loadSignals()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [pattern, setPattern] = useState(loadPattern);
+  const [patternDraft, setPatternDraft] = useState(pattern);
   const [calendars, setCalendars] = useState<{ id: string; summary: string }[]>([]);
   const [activeCalendars, setActiveCalendars] = useState<ReadonlySet<string>>(new Set());
   const [groups, setGroups] = useState<PersonGroup[]>([]);
@@ -98,10 +105,10 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     setPickerKey((key) => key + 1);
   }
 
-  async function build(list: CalendarEvent[], active: ReadonlySet<SignalId>) {
+  async function build(list: CalendarEvent[], active: ReadonlySet<SignalId>, text = pattern) {
     if (!context) return;
     const aliases = new Map((await db.calendarAliases.toArray()).map((alias) => [alias.key, alias.studentId] as const));
-    let next = await createCalendarProposals(list, context, active);
+    let next = await createCalendarProposals(list, context, active, text);
     const unlikely = new Set(next.filter((proposal) => proposal.likelihood === "unlikely").map((proposal) => proposal.event.sourceEventKey));
     const found = reconcileEvents(list.filter((event) => !unlikely.has(event.sourceEventKey)), context.students, aliases);
     for (const group of found) {
@@ -141,6 +148,15 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     setSignals(next);
     localStorage.setItem(SIGNALS_KEY, JSON.stringify([...next]));
     if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0), next);
+  }
+
+  function applyPattern() {
+    const next = patternDraft.trim();
+    setPatternDraft(next);
+    if (next === pattern) return;
+    setPattern(next);
+    localStorage.setItem(PATTERN_KEY, next);
+    if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0), signals, next);
   }
 
   function resolveGroup(group: PersonGroup, value: string) {
@@ -274,6 +290,18 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                       <span className="font-medium">{signal.label}</span>
                       <span className="text-muted-foreground">{signal.hint}</span>
                     </Label>
+                    {signal.id === "custom" && (
+                      <Input
+                        aria-label="Filtertext"
+                        className="h-8 w-32 shrink-0"
+                        value={patternDraft}
+                        disabled={!signals.has("custom")}
+                        placeholder={DEFAULT_CUSTOM_PATTERN}
+                        onChange={(event) => setPatternDraft(event.target.value)}
+                        onBlur={applyPattern}
+                        onKeyDown={(event) => { if (event.key === "Enter") applyPattern(); }}
+                      />
+                    )}
                   </div>
                 ))}
                 <p className="text-muted-foreground">Unwahrscheinliche Termine werden nicht vorausgewählt. Änderungen laden die Vorschläge neu.</p>
