@@ -111,6 +111,8 @@ export interface Visit {
 export interface RouteCacheEntry {
   key: string; // `${fromKey}|${toKey}`
   oneWayKm: number;
+  /** driving time in minutes; filled when first needed (calendar import) */
+  oneWayMin?: number;
   /** road geometry as [lat, lon] points; loaded on demand for the map */
   line?: [number, number][];
   fetchedAt: string;

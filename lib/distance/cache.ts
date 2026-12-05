@@ -26,6 +26,24 @@ export async function resolveLine(from: Address, to: Address): Promise<[number, 
   }
 }
 
+/** One-way driving minutes for an address pair; fetched once and cached next to the distance. null = not available. */
+export async function resolveOneWayMin(from: Address, to: Address): Promise<number | null> {
+  const k = key(from, to);
+  const cached = await db.routeCache.get(k);
+  if (cached?.oneWayMin !== undefined) return cached.oneWayMin;
+  try {
+    const r = await fetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to }) });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { oneWayKm: number; oneWayMin?: number };
+    if (typeof j.oneWayMin !== "number") return null;
+    // the stored distance stays: the sheet must not change because times were computed
+    await db.routeCache.put({ ...cached, key: k, oneWayKm: cached?.oneWayKm ?? j.oneWayKm, oneWayMin: j.oneWayMin, fetchedAt: cached?.fetchedAt ?? new Date().toISOString() });
+    return j.oneWayMin;
+  } catch {
+    return null;
+  }
+}
+
 /** Cached round-trip km for an address pair; fetches and caches when missing. null = could not compute. */
 export async function resolveRoundTrip(
   from: Address,

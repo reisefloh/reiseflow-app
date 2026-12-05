@@ -54,7 +54,9 @@ export function UnmatchedEventsList({ proposals, students, onAssign, onEdit, onD
             </Select>
             <Button type="button" variant="outline" onClick={() => onDiscard(proposal)}>Ignorieren</Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <details className="group">
+          <summary className="cursor-pointer text-sm text-muted-foreground">{proposal.visit.date.slice(8, 10)}.{proposal.visit.date.slice(5, 7)}. · {proposal.visit.startTime}–{proposal.visit.endTime} · Zeit ändern</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
             <div className="grid gap-1">
               <Label htmlFor={`other-date-${proposal.id}`}>Datum</Label>
               <Input id={`other-date-${proposal.id}`} type="date" value={proposal.visit.date} onChange={(event) => onEdit(proposal, "date", event.currentTarget.value)} />
@@ -69,6 +71,7 @@ export function UnmatchedEventsList({ proposals, students, onAssign, onEdit, onD
             </div>
             <div className="sm:col-span-3"><DurationPicker start={proposal.visit.startTime} end={proposal.visit.endTime} onPick={(value) => onEdit(proposal, "endTime", value)} /></div>
           </div>
+                      </details>
           {proposal.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-sm text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
         </li>
       ))}

@@ -7,19 +7,28 @@ const rec = z.object({}).passthrough();
 const backupSchema = z.object({
   app: z.literal("sheet-filler"),
   version: z.literal(1),
-  profile: z.array(rec.extend({ id: z.literal("profile") })),
-  startLocations: z.array(rec.extend({ id: z.string() })),
-  cycles: z.array(rec.extend({ id: z.string() })),
-  schools: z.array(rec.extend({ id: z.string() })),
-  students: z.array(rec.extend({ id: z.string() })),
-  visits: z.array(rec.extend({ id: z.string() })),
-  routeCache: z.array(rec.extend({ key: z.string() })),
-  calendarAliases: z.array(rec.extend({ key: z.string() })).default([]),
+  profile: z.array(rec.extend({ id: z.literal("profile") })).optional(),
+  startLocations: z.array(rec.extend({ id: z.string() })).optional(),
+  cycles: z.array(rec.extend({ id: z.string() })).optional(),
+  schools: z.array(rec.extend({ id: z.string() })).optional(),
+  students: z.array(rec.extend({ id: z.string() })).optional(),
+  visits: z.array(rec.extend({ id: z.string() })).optional(),
+  routeCache: z.array(rec.extend({ key: z.string() })).optional(),
+  calendarAliases: z.array(rec.extend({ key: z.string() })).optional(),
 });
 
-export async function exportAll(): Promise<string> {
+/** How much a backup contains; import only replaces the tables present in the file. */
+export type ExportDepth = "all" | "master" | "settings";
+
+export const EXPORT_DEPTHS: Record<ExportDepth, { label: string; hint: string; tables: readonly (typeof TABLES)[number][] }> = {
+  all: { label: "Alles", hint: "Einstellungen, Durchgänge, LAA, Besuche und Entfernungen", tables: TABLES },
+  master: { label: "Ohne Besuche", hint: "Einstellungen, Durchgänge und LAA, aber keine Besuche", tables: ["profile", "startLocations", "cycles", "schools", "students", "calendarAliases"] },
+  settings: { label: "Nur Einstellungen", hint: "Persönliche Daten, Bankverbindung, Startorte und Schulen", tables: ["profile", "startLocations", "schools"] },
+};
+
+export async function exportAll(depth: ExportDepth = "all"): Promise<string> {
   const out: Record<string, unknown> = { app: "sheet-filler", version: 1 };
-  for (const t of TABLES) out[t] = await db[t].toArray();
+  for (const t of EXPORT_DEPTHS[depth].tables) out[t] = await db[t].toArray();
   return JSON.stringify(out, null, 2);
 }
 
@@ -34,8 +43,10 @@ export async function importAll(json: string): Promise<void> {
   if (!r.success) throw new Error("Das ist keine gültige Sicherungsdatei.");
   await db.transaction("rw", TABLES.map((t) => db[t]), async () => {
     for (const t of TABLES) {
+      const rows = r.data[t];
+      if (!rows) continue;
       await db[t].clear();
-      await (db[t] as import("dexie").Table).bulkPut(r.data[t] as unknown[]);
+      await (db[t] as import("dexie").Table).bulkPut(rows as unknown[]);
     }
   });
 }

@@ -57,15 +57,16 @@ export async function drivingKm(from: { lat: number; lon: number }, to: { lat: n
   return (await driving(from, to, false)).km;
 }
 
-/** Distance plus the road geometry as [lat, lon] points. */
-export async function driving(from: { lat: number; lon: number }, to: { lat: number; lon: number }, geometry = true): Promise<{ km: number; line?: [number, number][] }> {
+/** Distance plus driving time and optionally the road geometry as [lat, lon] points. */
+export async function driving(from: { lat: number; lon: number }, to: { lat: number; lon: number }, geometry = true): Promise<{ km: number; min: number; line?: [number, number][] }> {
   const j = await call(`${BASE}/openrouteservice/v2/directions/driving-car${geometry ? "/geojson" : ""}`, {
     method: "POST",
     body: JSON.stringify({ coordinates: [[from.lon, from.lat], [to.lon, to.lat]] }),
   });
-  const m = geometry ? j.features?.[0]?.properties?.summary?.distance : j.routes?.[0]?.summary?.distance;
+  const summary = geometry ? j.features?.[0]?.properties?.summary : j.routes?.[0]?.summary;
+  const m = summary?.distance;
   if (typeof m !== "number") throw new OrsError(422, "Keine Route gefunden");
   const coords: [number, number][] | undefined = geometry ? j.features?.[0]?.geometry?.coordinates : undefined;
   const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
-  return { km: m / 1000, line: coords?.map(([lon, lat]) => [r5(lat), r5(lon)]) };
+  return { km: m / 1000, min: typeof summary.duration === "number" ? summary.duration / 60 : 0, line: coords?.map(([lon, lat]) => [r5(lat), r5(lon)]) };
 }

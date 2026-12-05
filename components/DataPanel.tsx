@@ -6,19 +6,20 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { exportAll, importAll, resetToVanilla } from "@/lib/backup/backup";
+import { EXPORT_DEPTHS, exportAll, importAll, resetToVanilla, type ExportDepth } from "@/lib/backup/backup";
 import { applyTheme } from "@/components/ThemePicker";
 
 export function DataPanel() {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState(false);
+  const [depth, setDepth] = useState<ExportDepth>("all");
 
   async function doExport() {
-    const blob = new Blob([await exportAll()], { type: "application/json" });
+    const blob = new Blob([await exportAll(depth)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `reisekosten-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `reisekosten-sicherung${depth === "all" ? "" : `-${depth}`}-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -41,6 +42,15 @@ export function DataPanel() {
           Wenn Sie die Browserdaten löschen, sind alle Eingaben weg. Speichern Sie deshalb ab und zu eine Sicherung.
         </AlertDescription>
       </Alert>
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1 text-sm font-medium">Umfang der Sicherung</legend>
+        {(Object.keys(EXPORT_DEPTHS) as ExportDepth[]).map((key) => (
+          <label key={key} className="flex items-start gap-2 text-sm">
+            <input type="radio" name="export-depth" className="mt-1" checked={depth === key} onChange={() => setDepth(key)} />
+            <span><span className="font-medium">{EXPORT_DEPTHS[key].label}</span> <span className="text-muted-foreground">– {EXPORT_DEPTHS[key].hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
       <div className="flex flex-wrap gap-2">
         <Button onClick={doExport}>Sicherung speichern</Button>
         <Button variant="outline" onClick={() => file.current?.click()}>Sicherung laden</Button>

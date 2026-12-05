@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { importAll } from "@/lib/backup/backup";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,13 +37,28 @@ export function WizardShell() {
   const [started, setStarted] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
-
+  const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
     getProfile().then(setProfile);
   }, []);
 
   if (!profile) return <p>Lädt …</p>;
   const { title, Component } = STEPS[step];
+
+  async function restore(f: File) {
+    try {
+      await importAll(await f.text());
+      const next = await getProfile();
+      toast.success("Sicherung wiederhergestellt.");
+      if (next.setupComplete) router.replace("/zyklus");
+      else {
+        setProfile(next);
+        setStarted(true);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Wiederherstellen fehlgeschlagen.");
+    }
+  }
 
   async function done(p: TeacherProfile) {
     setProfile(p);
@@ -69,6 +86,8 @@ export function WizardShell() {
             <span className="mt-2 text-lg font-semibold tracking-[0.14em] text-primary uppercase animate-in fade-in duration-500 [animation-delay:350ms] fill-mode-backwards motion-reduce:animate-none sm:text-2xl">für Fachleiter</span>
           </h1>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
+          <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+          <button type="button" className="-mt-3 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => file.current?.click()}>Bereits eine Sicherung? Jetzt laden</button>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Lock className="size-4" aria-hidden />
             Ihre Daten bleiben nur auf Ihrem Gerät.

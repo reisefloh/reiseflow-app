@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, CheckCircle2, Info, ListFilter, Sparkles, Users } from "lucide-react";
+import { CalendarDays, CalendarRange, CheckCircle2, Info, ListFilter, Route, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   type DraftPerson, type ProposalContext,
 } from "@/lib/calendar/import";
 import { reconcileEvents, type PersonGroup } from "@/lib/calendar/reconcile";
+import { applyTravelTimes } from "@/lib/calendar/travel";
 import { DEFAULT_CUSTOM_PATTERN, SIGNALS, type SignalId } from "@/lib/calendar/signals";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import { db } from "@/lib/db/db";
@@ -26,9 +27,13 @@ import type { CalendarEvent, CalendarImportProposal, CalendarParseResult } from 
 
 const todayISO = () => new Date().toLocaleDateString("sv-SE");
 
-/** Only Google events carry a calendar id; file and feed events always stay. */
-const visibleEvents = (list: CalendarEvent[], active: ReadonlySet<string>, filtered: boolean) =>
-  filtered ? list.filter((event) => !event.sourceCalendarId || active.has(event.sourceCalendarId)) : list;
+/** Only Google events carry a calendar id; file and feed events always stay. Optionally limited to a date range. */
+const visibleEvents = (list: CalendarEvent[], active: ReadonlySet<string>, filtered: boolean, range?: DateRange) =>
+  list.filter((event) =>
+    (!filtered || !event.sourceCalendarId || active.has(event.sourceCalendarId)) &&
+    (!range || ((!range.from || event.date >= range.from) && (!range.to || event.date <= range.to))));
+
+interface DateRange { from: string; to: string }
 const SIGNALS_KEY = "calendar-import-signals-v4";
 const PATTERN_KEY = "calendar-import-pattern-v2";
 const DEFAULT_SIGNALS = SIGNALS.map((signal) => signal.id).filter((id) => id !== "custom");
@@ -64,6 +69,8 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
   const [activeCalendars, setActiveCalendars] = useState<ReadonlySet<string>>(new Set());
   const [groups, setGroups] = useState<PersonGroup[]>([]);
   const [drafts, setDrafts] = useState<Record<string, DraftPerson>>({});
+  const [range, setRange] = useState<DateRange>();
+  const [travelBusy, setTravelBusy] = useState(false);
   const context = useLiveQuery(async () => {
     const [students, schools, visits, profile, startLocations] = await Promise.all([
       db.students.where("cycleId").equals(cycle.id).toArray(),
@@ -101,6 +108,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     setActiveCalendars(new Set());
     setGroups([]);
     setDrafts({});
+    setRange(undefined);
     setPickerKey((key) => key + 1);
   }
 
@@ -132,14 +140,19 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     const all = new Set(found.length > 1 ? [] : found.map((calendar) => calendar.id));
     setCalendars(found);
     setActiveCalendars(all);
-    await build(visibleEvents(result.events, all, found.length > 0), signals);
+    await build(visibleEvents(result.events, all, found.length > 0, range), signals);
   }
 
   function toggleCalendar(id: string, on: boolean) {
     const next = new Set(activeCalendars);
     if (on) next.add(id); else next.delete(id);
     setActiveCalendars(next);
-    void build(visibleEvents(events, next, true), signals);
+    void build(visibleEvents(events, next, true, range), signals);
+  }
+
+  function changeRange(next: DateRange | undefined) {
+    setRange(next);
+    if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0, next), signals);
   }
 
   function toggleSignal(id: SignalId, on: boolean) {
@@ -147,7 +160,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     if (on) next.add(id); else next.delete(id);
     setSignals(next);
     localStorage.setItem(SIGNALS_KEY, JSON.stringify([...next]));
-    if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0), next);
+    if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0, range), next);
   }
 
   function applyPattern() {
@@ -156,7 +169,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     if (next === pattern) return;
     setPattern(next);
     localStorage.setItem(PATTERN_KEY, next);
-    if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0), signals, next);
+    if (events.length) void build(visibleEvents(events, activeCalendars, calendars.length > 0, range), signals, next);
   }
 
   function resolveGroup(group: PersonGroup, value: string) {
@@ -241,6 +254,30 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     setGroups((current) => current.map((item) => item.key === group.key ? { ...item, eventKeys: [...item.eventKeys, eventKey] } : { ...item, eventKeys: item.eventKeys.filter((key) => key !== eventKey) }));
   }
 
+  async function runTravel(list: CalendarImportProposal[]) {
+    setTravelBusy(true);
+    try {
+      const result = await applyTravelTimes(list);
+      setProposals(result.proposals);
+      const done = result.proposals.filter((proposal) => proposal.travelMin !== undefined).length;
+      if (result.failed) toast.warning(`${result.failed} Termin${result.failed === 1 ? "" : "e"} ohne berechenbare Route. Zeiten bitte von Hand prüfen.`);
+      else toast.success(`Abfahrtszeiten für ${done} Termin${done === 1 ? "" : "e"} berechnet.`);
+    } finally {
+      setTravelBusy(false);
+    }
+  }
+
+  function changeDeparture(group: PersonGroup, locationId: string) {
+    const location = context?.startLocations.find((item) => item.id === locationId);
+    const target = group.resolution.kind === "existing" ? group.resolution.studentId : drafts[group.key]?.studentId;
+    if (!location || !target) return;
+    const next = proposals.map((proposal) => proposal.visit.studentId === target
+      ? { ...proposal, visit: { ...proposal.visit, departure: location.address, departureStartLocationId: location.id, distanceKm: undefined } }
+      : proposal);
+    setProposals(next);
+    if (next.some((proposal) => proposal.visit.studentId === target && proposal.travelMin !== undefined)) void runTravel(next);
+  }
+
   async function confirm() {
     setBusy(true);
     try {
@@ -293,12 +330,30 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
             {!context ? <p role="status">Daten des Durchgangs werden geladen …</p> : hasLoaded ? (
               <div className="grid gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4 text-primary" aria-hidden />{visibleEvents(events, activeCalendars, calendars.length > 0).length} Kalendertermine geladen</span>
+                  <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4 text-primary" aria-hidden />{visibleEvents(events, activeCalendars, calendars.length > 0, range).length} Kalendertermine geladen</span>
                   <Button type="button" variant="outline" size="sm" onClick={reset}><CalendarDays className="size-4" aria-hidden />Andere Quelle wählen</Button>
                 </div>
                 {calendars.length > 1 && activeCalendars.size > 0 && calendarChoice}
               </div>
             ) : <CalendarSourcePicker key={pickerKey} cycle={cycle} onEvents={(result) => void onEvents(result)} />}
+
+            <details className="rounded-lg border p-3 text-sm" open={!!range || undefined}>
+              <summary className="flex cursor-pointer items-center gap-2 font-medium"><CalendarRange className="size-4 text-primary" aria-hidden />Teilzeitraum importieren</summary>
+              <div className="mt-3 grid gap-2">
+                <p className="text-muted-foreground">Nur Termine in diesem Zeitraum werden gesucht und zugeordnet. Leer lassen für den ganzen Durchgang.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="grid gap-1">
+                    <Label htmlFor="range-from">Von</Label>
+                    <Input id="range-from" type="date" value={range?.from ?? ""} onChange={(event) => changeRange({ from: event.currentTarget.value, to: range?.to ?? "" })} />
+                  </div>
+                  <div className="grid gap-1">
+                    <Label htmlFor="range-to">Bis</Label>
+                    <Input id="range-to" type="date" value={range?.to ?? ""} onChange={(event) => changeRange({ from: range?.from ?? "", to: event.currentTarget.value })} />
+                  </div>
+                </div>
+                {range && <Button type="button" variant="ghost" size="sm" onClick={() => changeRange(undefined)}>Zeitraum zurücksetzen</Button>}
+              </div>
+            </details>
 
             <details className="rounded-lg border p-3 text-sm">
               <summary className="flex cursor-pointer items-center gap-2 font-medium"><Sparkles className="size-4 text-primary" aria-hidden />Erkennungssignale für Unterrichtsbesuche</summary>
@@ -345,15 +400,22 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                 {groups.some((group) => group.key) && ctx && (
                   <section className="grid gap-3">
                     <h3 className="flex items-center gap-2 font-medium"><Users className="size-4 text-primary" aria-hidden />Gefundene LAAs</h3>
-                    <p className="text-sm text-muted-foreground">Schalter an: Person samt Terminen übernehmen. Einzelne Termine lassen sich abwählen.</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="min-w-48 flex-1 text-sm text-muted-foreground">Schalter an: Person samt Terminen übernehmen. Kalenderzeiten sind reine Anwesenheit; die Fahrzeit lässt sich für alle Termine einrechnen.</p>
+                      <Button type="button" variant="outline" size="sm" disabled={travelBusy} onClick={() => void runTravel(proposals)}>
+                        <Route className="size-4" aria-hidden />{travelBusy ? "Berechne …" : "Abfahrtszeiten berechnen"}
+                      </Button>
+                    </div>
                     <CandidatePeopleList
                       groups={groups}
                       students={context?.students ?? []}
+                      startLocations={context?.startLocations ?? []}
                       drafts={drafts}
                       proposals={proposalsByKey}
                       addable={other}
                       onResolve={resolveGroup}
                       onDraft={editDraft}
+                      onDeparture={changeDeparture}
                       onToggle={(proposal, selected) => update(proposal.id, (current) => ({ ...current, selected }))}
                       onEdit={editField}
                       onAdd={addEvent}

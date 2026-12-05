@@ -2,7 +2,7 @@ import { addDays, format } from "date-fns";
 import { db } from "@/lib/db/db";
 import { newId } from "@/lib/db/repositories";
 import { getCachedOneWay, resolveRoundTrip } from "@/lib/distance/cache";
-import { roundTripKm } from "@/lib/distance/distance";
+import { roundTripKm, addressKey } from "@/lib/distance/distance";
 import type { Address, CalendarAlias, CourseCycle, School, StartLocation, Student, TeacherProfile, Visit } from "@/lib/db/types";
 import { matchCalendarEvent } from "./match";
 import { extractFacts } from "./extract";
@@ -61,8 +61,22 @@ export function assignEvents(proposals: CalendarImportProposal[], eventKeys: str
 const inCycle = (date: string, cycle: CourseCycle) => date >= cycle.startDate && date <= cycle.endDate;
 const timeValid = (value?: string) => !!value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
+/** Most frequent departure of this person's saved visits; the default start location when there are none. */
+export function departureFor(studentId: string | undefined, context: ProposalContext): { address: Address; startLocationId?: string } {
+  const counts = new Map<string, { n: number; visit: Visit }>();
+  for (const visit of context.visits) {
+    if (!studentId || visit.studentId !== studentId || !visit.departure.street) continue;
+    const k = addressKey(visit.departure);
+    counts.set(k, { n: (counts.get(k)?.n ?? 0) + 1, visit });
+  }
+  const top = [...counts.values()].sort((a, b) => b.n - a.n)[0];
+  if (top) return { address: top.visit.departure, startLocationId: top.visit.departureStartLocationId };
+  const standard = context.startLocations.find((item) => item.id === context.profile?.defaultStartLocationId);
+  return { address: standard?.address ?? context.profile?.homeAddress ?? emptyAddress, startLocationId: standard?.id };
+}
+
 function defaultVisit(event: CalendarEvent, student: Student | undefined, school: School | undefined, context: ProposalContext): Visit {
-  const departure = context.startLocations.find((item) => item.id === context.profile?.defaultStartLocationId);
+  const departure = departureFor(student?.id, context);
   const assignedSchool = school ?? context.schools.find((item) => item.id === student?.schoolId);
   return {
     id: newId(),
@@ -70,8 +84,8 @@ function defaultVisit(event: CalendarEvent, student: Student | undefined, school
     studentId: student?.id,
     date: event.date,
     purpose: "Unterrichtsbesuch",
-    departure: departure?.address ?? context.profile?.homeAddress ?? emptyAddress,
-    departureStartLocationId: departure?.id,
+    departure: departure.address,
+    departureStartLocationId: departure.startLocationId,
     destination: assignedSchool?.address ?? emptyAddress,
     startTime: event.startTime ?? "",
     endTime: event.endTime ?? "",
@@ -144,14 +158,20 @@ export function updateProposalStudent(proposal: CalendarImportProposal, studentI
   const match: StudentMatch = student
     ? { status: "matched", studentId: student.id, candidates: [student.id], reason: "Manuell von der Lehrkraft zugeordnet." }
     : { status: "unmatched", candidates: [], reason: "Kein Schüler zugeordnet." };
+  const dep = departureFor(student?.id, context);
   return {
     ...proposal,
     visit: {
       ...proposal.visit,
       studentId: student?.id,
+      departure: dep.address,
+      departureStartLocationId: dep.startLocationId,
       destination: school?.address ?? emptyAddress,
+      distanceKm: undefined,
+      ...(proposal.travelMin !== undefined ? { startTime: proposal.event.startTime ?? proposal.visit.startTime, endTime: proposal.event.endTime ?? proposal.visit.endTime } : {}),
       calendarSourceEventKey: proposal.event.sourceEventKey,
     },
+    travelMin: undefined,
     match,
     selected: !!student && proposal.status !== "outside-cycle" && proposal.status !== "duplicate",
     status: proposal.status === "outside-cycle" || proposal.status === "duplicate"

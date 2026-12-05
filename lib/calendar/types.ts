@@ -48,4 +48,6 @@ export interface CalendarImportProposal {
   reasons?: string[];
   conflictVisitId?: string;
   conflictConfirmed: boolean;
+  /** One-way driving minutes once departure times were computed; visit times then include the trip. */
+  travelMin?: number;
 }

@@ -15,22 +15,25 @@ import { DurationPicker } from "@/components/visits/DurationPicker";
 import { missingFields, type DraftPerson } from "@/lib/calendar/import";
 import type { PersonGroup } from "@/lib/calendar/reconcile";
 import type { CalendarImportProposal } from "@/lib/calendar/types";
-import type { Student } from "@/lib/db/types";
+import type { Address, StartLocation, Student } from "@/lib/db/types";
 
 const LIMIT = 5;
 const ADD_NONE = "__add__";
+const CUR = "__current__";
 
 export type EventField = "date" | "startTime" | "endTime";
 
 interface Props {
   groups: PersonGroup[];
   students: Student[];
+  startLocations: StartLocation[];
   drafts: Record<string, DraftPerson>;
   proposals: ReadonlyMap<string, CalendarImportProposal>;
   /** Events outside any person that can be added to a person by hand. */
   addable: CalendarImportProposal[];
   onResolve: (group: PersonGroup, value: string) => void;
   onDraft: (group: PersonGroup, patch: Partial<DraftPerson>) => void;
+  onDeparture: (group: PersonGroup, locationId: string) => void;
   onToggle: (proposal: CalendarImportProposal, selected: boolean) => void;
   onEdit: (proposal: CalendarImportProposal, field: EventField, value: string) => void;
   onAdd: (group: PersonGroup, eventKey: string) => void;
@@ -39,9 +42,47 @@ interface Props {
 export const valueOf = (group: PersonGroup) => (group.resolution.kind === "existing" ? `existing:${group.resolution.studentId}` : group.resolution.kind);
 
 const label = (proposal: CalendarImportProposal) => `${proposal.event.date} ${proposal.event.startTime ?? ""} ${proposal.event.title}`.replace(/\s+/g, " ").trim();
+const dayMonth = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
+const sameAddress = (a: Address, b: Address) => a.street === b.street && a.postcode === b.postcode && a.city === b.city;
+
+/** One compact line per event; the fields open only on request or when something required is missing. */
+function EventRow({ row, resolved, onToggle, onEdit }: { row: CalendarImportProposal; resolved: boolean; onToggle: Props["onToggle"]; onEdit: Props["onEdit"] }) {
+  const [open, setOpen] = useState(false);
+  const locked = row.status === "duplicate" || row.status === "outside-cycle";
+  const bad = row.selected ? missingFields(row) : [];
+  const shown = open || bad.length > 0;
+  return (
+    <li className={`grid gap-2 rounded-md border px-2 py-1.5 text-sm ${resolved ? "" : "opacity-70"}`}>
+      <div className="flex items-center gap-2">
+        <Checkbox id={`event-${row.id}`} checked={row.selected} disabled={!resolved || locked} onCheckedChange={(checked) => onToggle(row, checked === true)} />
+        <Label htmlFor={`event-${row.id}`} className="min-w-0 flex-1 gap-2 font-normal">
+          <span className="shrink-0 font-medium tabular-nums">{dayMonth(row.visit.date)}</span>
+          <span className="shrink-0 tabular-nums">{row.visit.startTime}–{row.visit.endTime}</span>
+          <span className="truncate text-muted-foreground" title={row.event.title}>{row.event.title}</span>
+        </Label>
+        {row.travelMin !== undefined && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Fahrt {row.travelMin} min</span>}
+        {resolved && !locked && (
+          <Button type="button" variant="ghost" size="xs" aria-expanded={shown} onClick={() => setOpen((value) => !value)}>{shown ? "Schließen" : "Ändern"}</Button>
+        )}
+      </div>
+      {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Durchgangs.</p>}
+      {row.status === "duplicate" && <p className="text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
+      {row.conflictVisitId && row.selected && <p className="text-destructive">Am selben Tag existiert schon ein Besuch dieser Person.</p>}
+      {shown && resolved && !locked && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Input aria-label={`Datum ${row.event.title}`} type="date" aria-invalid={bad.includes("date")} className={invalidClass(bad.includes("date"))} value={row.visit.date} onChange={(event) => onEdit(row, "date", event.currentTarget.value)} />
+          <Input aria-label={`Beginn ${row.event.title}`} type="time" aria-invalid={bad.includes("startTime")} className={invalidClass(bad.includes("startTime"))} value={row.visit.startTime} onChange={(event) => onEdit(row, "startTime", event.currentTarget.value)} />
+          <Input aria-label={`Ende ${row.event.title}`} type="time" aria-invalid={bad.includes("endTime")} className={invalidClass(bad.includes("endTime"))} value={row.visit.endTime} onChange={(event) => onEdit(row, "endTime", event.currentTarget.value)} />
+          <div className="sm:col-span-3"><DurationPicker start={row.visit.startTime} end={row.visit.endTime} onPick={(value) => onEdit(row, "endTime", value)} /></div>
+        </div>
+      )}
+      {row.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
+    </li>
+  );
+}
 
 /** One card per detected person, like the LAA list of the cycle: switch to adopt, then the dates to keep. */
-export function CandidatePeopleList({ groups, students, drafts, proposals, addable, onResolve, onDraft, onToggle, onEdit, onAdd }: Props) {
+export function CandidatePeopleList({ groups, students, startLocations, drafts, proposals, addable, onResolve, onDraft, onDeparture, onToggle, onEdit, onAdd }: Props) {
   const [showAll, setShowAll] = useState(false);
   const rank = (group: PersonGroup) => (group.resolution.kind === "existing" ? 0 : group.resolution.kind === "new" ? 1 : group.suggestion ? 2 : 3);
   const sorted = groups.filter((group) => group.key).sort((a, b) => rank(a) - rank(b));
@@ -116,40 +157,29 @@ export function CandidatePeopleList({ groups, students, drafts, proposals, addab
             {resolved && existing && missing.has("destination") && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Schuladresse (bei der Person bzw. Schule).</p>}
             {resolved && missing.has("departure") && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Startort (im Profil).</p>}
 
-            <ul className="grid gap-2">
-              {rows.map((row) => {
-                const locked = row.status === "duplicate" || row.status === "outside-cycle";
-                const bad = row.selected ? missingFields(row) : [];
-                return (
-                  <li key={row.id} className={`grid gap-2 rounded-md border p-2 text-sm ${resolved ? "" : "opacity-70"}`}>
-                    <div className="flex items-start gap-2">
-                      <Checkbox
-                        id={`event-${row.id}`}
-                        checked={row.selected}
-                        disabled={!resolved || locked}
-                        onCheckedChange={(checked) => onToggle(row, checked === true)}
-                      />
-                      <Label htmlFor={`event-${row.id}`} className="grid flex-1 gap-0.5 font-normal">
-                        <span className="font-medium">{row.event.title}</span>
-                        {row.reasons && row.reasons.length > 0 && <span className="text-muted-foreground">Signale: {row.reasons.join(", ")}</span>}
-                      </Label>
-                    </div>
-                    {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Durchgangs.</p>}
-                    {row.status === "duplicate" && <p className="text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
-                    {row.conflictVisitId && row.selected && <p className="text-destructive">Am selben Tag existiert schon ein Besuch dieser Person.</p>}
-                    {resolved && !locked && (
-                      <div className="grid gap-2 sm:grid-cols-3">
-                        <Input aria-label={`Datum ${row.event.title}`} type="date" aria-invalid={bad.includes("date")} className={invalidClass(bad.includes("date"))} value={row.visit.date} onChange={(event) => onEdit(row, "date", event.currentTarget.value)} />
-                        <Input aria-label={`Beginn ${row.event.title}`} type="time" aria-invalid={bad.includes("startTime")} className={invalidClass(bad.includes("startTime"))} value={row.visit.startTime} onChange={(event) => onEdit(row, "startTime", event.currentTarget.value)} />
-                        <Input aria-label={`Ende ${row.event.title}`} type="time" aria-invalid={bad.includes("endTime")} className={invalidClass(bad.includes("endTime"))} value={row.visit.endTime} onChange={(event) => onEdit(row, "endTime", event.currentTarget.value)} />
-                        <div className="sm:col-span-3"><DurationPicker start={row.visit.startTime} end={row.visit.endTime} onPick={(value) => onEdit(row, "endTime", value)} /></div>
-                      </div>
-                    )}
-                    {!resolved && <p className="text-muted-foreground">{row.event.date}{row.event.startTime ? `, ${row.event.startTime}–${row.event.endTime ?? ""}` : ""}</p>}
-                    {row.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
-                  </li>
-                );
-              })}
+            {resolved && chosen.length > 0 && (() => {
+              const current = chosen[0].visit.departure;
+              const known = startLocations.find((location) => sameAddress(location.address, current));
+              const options = [
+                ...(known || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
+                ...startLocations.map((location) => ({ value: location.id, label: location.name })),
+              ];
+              return (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">Abfahrt ab</span>
+                  <Select items={options} value={known?.id ?? CUR} onValueChange={(value) => { if (value !== CUR) onDeparture(group, value as string); }}>
+                    <SelectTrigger aria-label={`Abfahrtsort für ${group.displayName}`} size="sm" className="min-w-52 flex-1 sm:flex-none">
+                      <SelectValue placeholder="Startort wählen" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {options.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })()}
+            <ul className="grid gap-1.5">
+              {rows.map((row) => <EventRow key={row.id} row={row} resolved={resolved} onToggle={onToggle} onEdit={onEdit} />)}
             </ul>
             {resolved && addable.length > 0 && (
               <Select
