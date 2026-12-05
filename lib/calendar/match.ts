@@ -36,7 +36,7 @@ export function matchCalendarEvent(event: Pick<CalendarEvent, "title" | "descrip
     return { status: "matched", studentId: student.id, candidates: [student.id], evidence, reason: `Eindeutiger Name „${student.name}“ im Kalendereintrag.` };
   }
   if (uniqueFullNames.length > 1) {
-    return { status: "ambiguous", candidates: uniqueFullNames.map((student) => student.id), reason: "Mehrere Schülernamen im Kalendereintrag." };
+    return { status: "ambiguous", candidates: uniqueFullNames.map((student) => student.id), reason: "Mehrere Lehramtsanwärter-Namen im Kalendereintrag." };
   }
 
   const surnames = students
@@ -73,7 +73,7 @@ export function matchCalendarEvent(event: Pick<CalendarEvent, "title" | "descrip
     };
   }
   if (uniqueSchoolMatches.length > 1) {
-    return { status: "ambiguous", candidates: uniqueSchoolMatches.map((student) => student.id), reason: "Die Schule gehört zu mehreren Schülern." };
+    return { status: "ambiguous", candidates: uniqueSchoolMatches.map((student) => student.id), reason: "Die Schule gehört zu mehreren Lehramtsanwärtern." };
   }
-  return { status: "unmatched", candidates: [], reason: "Kein eindeutiger Schülername oder Schulname gefunden." };
+  return { status: "unmatched", candidates: [], reason: "Kein eindeutiger Name oder Schulname gefunden." };
 }

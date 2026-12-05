@@ -88,7 +88,7 @@ Grayscale, one accent, three status colors.
 
 ### Hierarchy
 - **Title** (600, 24px): page heading with a leading icon.
-- **Section** (500, 18px): list headings such as "Schüler (n)".
+- **Section** (500, 18px): list headings such as "Lehramtsanwärter (n)".
 - **Body** (400, 14px): forms, tables, rows.
 - **Label** (400, 12px): tile labels, hints, nav labels on phones. Money uses `tabular-nums`.
 

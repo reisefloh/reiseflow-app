@@ -28,7 +28,7 @@ export default function DatenschutzPage() {
 
       <section className="grid gap-1">
         <h2 className="font-medium">Ihre Daten bleiben auf Ihrem Gerät</h2>
-        <p>Profil, Durchgang, Schüler, Besuche und Einstellungen speichert Reisefloh ausschließlich im Browser Ihres Geräts (IndexedDB und Local Storage). Es gibt kein Benutzerkonto und keine serverseitige Speicherung dieser Daten. Wenn Sie die Browserdaten löschen oder in den Einstellungen zurücksetzen, sind sie weg.</p>
+        <p>Profil, Durchgang, Lehramtsanwärter (Namen, Schulen, Adressen), Besuche und Einstellungen speichert Reisefloh ausschließlich im Browser Ihres Geräts (IndexedDB und Local Storage). Es gibt kein Benutzerkonto und keine serverseitige Speicherung dieser Daten. Die Angaben zu Lehramtsanwärtern sind personenbezogene Daten Dritter. Sie sind als Fachleiterin oder Fachleiter dafür verantwortlich, dass Sie diese Daten dienstlich verarbeiten dürfen. Exportierte Sicherungsdateien enthalten diese Daten unverschlüsselt, bewahren Sie sie entsprechend auf. Wenn Sie die Browserdaten löschen oder in den Einstellungen zurücksetzen, sind sie weg.</p>
       </section>
 
       <section className="grid gap-1">
@@ -38,7 +38,7 @@ export default function DatenschutzPage() {
 
       <section className="grid gap-1">
         <h2 className="font-medium">Entfernungsberechnung</h2>
-        <p>Für die Berechnung der Strecken werden Start- und Zieladressen über den Server an den Routendienst OpenRouteService (HeiGIT, Heidelberg) übermittelt. Es werden nur die Adressen und keine Namen übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b bzw. f DSGVO, die Berechnung erfolgt auf Ihre Anforderung.</p>
+        <p>Für die Berechnung der Strecken werden Start- und Zieladressen über den Server an den Routendienst OpenRouteService (HeiGIT, Heidelberg) übermittelt. Es werden nur die Adressen und keine Namen übertragen. Ob Start oder Ziel eine private Adresse ist (z. B. Ihr Wohnort als Abfahrtsort), entscheiden Sie selbst. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b bzw. f DSGVO, die Berechnung erfolgt auf Ihre Anforderung.</p>
       </section>
 
       <section className="grid gap-2">

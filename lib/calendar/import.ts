@@ -191,7 +191,7 @@ export function updateProposalStudent(proposal: CalendarImportProposal, studentI
     : undefined;
   const match: StudentMatch = student
     ? { status: "matched", studentId: student.id, candidates: [student.id], reason: "Manuell von der Lehrkraft zugeordnet." }
-    : { status: "unmatched", candidates: [], reason: "Kein Schüler zugeordnet." };
+    : { status: "unmatched", candidates: [], reason: "Kein Lehramtsanwärter zugeordnet." };
   const dep = departureFor(student?.id, context);
   return {
     ...proposal,
