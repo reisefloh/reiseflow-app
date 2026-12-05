@@ -15,7 +15,8 @@ import { DurationPicker } from "@/components/visits/DurationPicker";
 import { missingFields, type DraftPerson } from "@/lib/calendar/import";
 import type { PersonGroup } from "@/lib/calendar/reconcile";
 import type { CalendarImportProposal } from "@/lib/calendar/types";
-import type { Address, StartLocation, Student } from "@/lib/db/types";
+import type { Address, School, StartLocation, Student } from "@/lib/db/types";
+import { grossText } from "@/lib/calendar/travel";
 
 const LIMIT = 5;
 const ADD_NONE = "__add__";
@@ -27,6 +28,7 @@ interface Props {
   groups: PersonGroup[];
   students: Student[];
   startLocations: StartLocation[];
+  schools: School[];
   drafts: Record<string, DraftPerson>;
   proposals: ReadonlyMap<string, CalendarImportProposal>;
   /** Events outside any person that can be added to a person by hand. */
@@ -60,11 +62,25 @@ function EventRow({ row, resolved, onToggle, onEdit }: { row: CalendarImportProp
           <span className="shrink-0 tabular-nums">{row.visit.startTime}–{row.visit.endTime}</span>
           <span className="truncate text-muted-foreground" title={row.event.title}>{row.event.title}</span>
         </Label>
-        {row.travelMin !== undefined && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">Fahrt {row.travelMin} min</span>}
+        {row.gross && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">inkl. Fahrt</span>}
         {resolved && !locked && (
           <Button type="button" variant="ghost" size="xs" aria-expanded={shown} onClick={() => setOpen((value) => !value)}>{shown ? "Schließen" : "Ändern"}</Button>
         )}
       </div>
+      {row.gross && <p className="text-xs text-muted-foreground">{grossText(row.gross)}</p>}
+      {row.departureNote && row.selected && (
+        <p className="text-xs text-muted-foreground">
+          Abfahrt ab {row.departureNote.place}: vorheriger Termin heute {row.departureNote.time} Uhr
+          {row.departureNote.person && (
+            <>
+              {" "}bei{" "}
+              {row.departureNote.proposalId ? (
+                <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => document.getElementById(`event-${row.departureNote!.proposalId}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>{row.departureNote.person}</button>
+              ) : row.departureNote.person}
+            </>
+          )}
+        </p>
+      )}
       {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Durchgangs.</p>}
       {row.status === "duplicate" && <p className="text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
       {row.conflictVisitId && row.selected && <p className="text-destructive">Am selben Tag existiert schon ein Besuch dieser Person.</p>}
@@ -82,7 +98,7 @@ function EventRow({ row, resolved, onToggle, onEdit }: { row: CalendarImportProp
 }
 
 /** One card per detected person, like the LAA list of the cycle: switch to adopt, then the dates to keep. */
-export function CandidatePeopleList({ groups, students, startLocations, drafts, proposals, addable, onResolve, onDraft, onDeparture, onToggle, onEdit, onAdd }: Props) {
+export function CandidatePeopleList({ groups, students, startLocations, schools, drafts, proposals, addable, onResolve, onDraft, onDeparture, onToggle, onEdit, onAdd }: Props) {
   const [showAll, setShowAll] = useState(false);
   const rank = (group: PersonGroup) => (group.resolution.kind === "existing" ? 0 : group.resolution.kind === "new" ? 1 : group.suggestion ? 2 : 3);
   const sorted = groups.filter((group) => group.key).sort((a, b) => rank(a) - rank(b));
@@ -160,14 +176,16 @@ export function CandidatePeopleList({ groups, students, startLocations, drafts, 
             {resolved && chosen.length > 0 && (() => {
               const current = chosen[0].visit.departure;
               const known = startLocations.find((location) => sameAddress(location.address, current));
+              const school = known ? undefined : schools.find((item) => item.address.street && sameAddress(item.address, current));
               const options = [
-                ...(known || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
+                ...(known || school || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
                 ...startLocations.map((location) => ({ value: location.id, label: location.name })),
+                ...schools.filter((item) => item.address.street).map((item) => ({ value: `sc:${item.id}`, label: item.name || item.address.street })),
               ];
               return (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Abfahrt ab</span>
-                  <Select items={options} value={known?.id ?? CUR} onValueChange={(value) => { if (value !== CUR) onDeparture(group, value as string); }}>
+                  <Select items={options} value={known?.id ?? (school ? `sc:${school.id}` : CUR)} onValueChange={(value) => { if (value !== CUR) onDeparture(group, value as string); }}>
                     <SelectTrigger aria-label={`Abfahrtsort für ${group.displayName}`} size="sm" className="min-w-52 flex-1 sm:flex-none">
                       <SelectValue placeholder="Startort wählen" />
                     </SelectTrigger>

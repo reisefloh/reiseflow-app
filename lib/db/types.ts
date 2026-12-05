@@ -106,6 +106,16 @@ export interface Visit {
   settledAt?: string;
   /** Source-scoped event identity used to prevent importing the same calendar event twice. */
   calendarSourceEventKey?: string;
+  /** Set when the times were extended from teaching time to departure/return; keeps the calculation from running twice and explains the times. */
+  gross?: GrossBreakdown;
+}
+
+export interface GrossBreakdown {
+  netStart: string;
+  netEnd: string;
+  driveMin: number; // one way
+  prepMin: number;
+  postMin: number;
 }
 
 export interface RouteCacheEntry {

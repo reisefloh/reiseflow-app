@@ -50,12 +50,13 @@ export function withDrafts(context: ProposalContext, drafts: DraftPerson[]): Pro
 /** Applies one person decision to all given events; ignoring discards them. */
 export function assignEvents(proposals: CalendarImportProposal[], eventKeys: string[], studentId: string | "ignore" | undefined, context: ProposalContext) {
   const keys = new Set(eventKeys);
-  return proposals.map((proposal) => {
+  const dates = new Set(proposals.filter((p) => keys.has(p.event.sourceEventKey)).map((p) => p.visit.date));
+  return chainSameDay(proposals.map((proposal) => {
     if (!keys.has(proposal.event.sourceEventKey)) return proposal;
     if (studentId === "ignore") return { ...proposal, selected: false, status: "discarded" as const };
     const next = updateProposalStudent(proposal.status === "discarded" ? { ...proposal, status: "unmatched" } : proposal, studentId, context);
     return proposal.likelihood === "unlikely" ? { ...next, selected: false } : next;
-  });
+  }), context, dates);
 }
 
 const inCycle = (date: string, cycle: CourseCycle) => date >= cycle.startDate && date <= cycle.endDate;
@@ -146,8 +147,41 @@ export async function createCalendarProposals(
       conflictConfirmed: false,
     } satisfies CalendarImportProposal;
   }));
-  return proposals;
+  return chainSameDay(proposals, context);
 }
+
+/** Departure of a visit that follows another one the same day is the previous destination (school to school). */
+export function chainSameDay(proposals: CalendarImportProposal[], context: ProposalContext, onlyDates?: ReadonlySet<string>): CalendarImportProposal[] {
+  const live = (p: CalendarImportProposal) => !!p.visit.studentId && !!p.event.startTime && p.status !== "discarded" && p.status !== "duplicate" && p.status !== "outside-cycle";
+  return proposals.map((proposal) => {
+    const start = proposal.event.startTime;
+    if (!live(proposal) || !start || (onlyDates && !onlyDates.has(proposal.visit.date))) return proposal;
+    const before = [
+      ...context.visits.filter((v) => v.date === proposal.visit.date && v.startTime < start && v.destination.street).map((v) => ({ at: v.startTime, to: v.destination, studentId: v.studentId, proposalId: undefined as string | undefined })),
+      ...proposals.filter((p) => p.id !== proposal.id && live(p) && p.visit.date === proposal.visit.date && p.event.startTime! < start && p.visit.destination.street).map((p) => ({ at: p.event.startTime!, to: p.visit.destination, studentId: p.visit.studentId, proposalId: p.id as string | undefined })),
+    ].sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+    if (!before) return proposal;
+    const same = addressKey(before.to) === addressKey(proposal.visit.departure);
+    return {
+      ...proposal,
+      visit: same ? proposal.visit : {
+        ...proposal.visit,
+        departure: before.to,
+        departureStartLocationId: undefined,
+        distanceKm: undefined,
+        ...(proposal.travelMin !== undefined ? { startTime: start, endTime: proposal.event.endTime ?? proposal.visit.endTime } : {}),
+      },
+      travelMin: same ? proposal.travelMin : undefined,
+      gross: same ? proposal.gross : undefined,
+      departureNote: {
+        place: context.schools?.find((s) => addressKey(s.address) === addressKey(before.to))?.name || before.to.street,
+        time: before.at,
+        person: context.students?.find((s) => s.id === before.studentId)?.name ?? "",
+        proposalId: before.proposalId,
+      },
+    };
+        });
+      }
 
 export function updateProposalStudent(proposal: CalendarImportProposal, studentId: string | undefined, context: ProposalContext): CalendarImportProposal {
   const student = context.students.find((item) => item.id === studentId);
@@ -172,6 +206,8 @@ export function updateProposalStudent(proposal: CalendarImportProposal, studentI
       calendarSourceEventKey: proposal.event.sourceEventKey,
     },
     travelMin: undefined,
+    gross: undefined,
+    departureNote: undefined,
     match,
     selected: !!student && proposal.status !== "outside-cycle" && proposal.status !== "duplicate",
     status: proposal.status === "outside-cycle" || proposal.status === "duplicate"
@@ -240,7 +276,7 @@ export async function confirmCalendarProposals(
       if (conflict && !proposal.conflictConfirmed) {
         throw new Error("Ein Besuch am selben Tag wurde inzwischen gespeichert. Prüfen Sie den Konflikt erneut.");
       }
-      add.push(proposal.visit);
+      add.push(proposal.gross ? { ...proposal.visit, gross: proposal.gross } : proposal.visit);
       existingKeys.add(proposal.event.sourceEventKey);
     }
     if (add.length) await db.visits.bulkAdd(add);

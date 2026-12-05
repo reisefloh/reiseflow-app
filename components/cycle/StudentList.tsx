@@ -7,6 +7,8 @@ import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Printer, Route, School, Trash2, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { GrossTimesButton } from "@/components/cycle/GrossTimesButton";
+import { grossText } from "@/lib/calendar/travel";
 import { downloadBlob, printStudentList, studentListDocx, studentListXlsx } from "@/lib/export/studentList";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -76,6 +78,7 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
             {v.planned && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
             {v.autoConfirmed && <Badge variant="outline">automatisch übernommen</Badge>}
             <DeadlineBadge visit={v} />
+            {v.gross && <p className="basis-full text-xs text-muted-foreground">{grossText(v.gross)}</p>}
           </div>
           <div className="flex items-center gap-1">
             <Button size="icon-sm" variant="ghost" aria-label="Besuch bearbeiten" title="Bearbeiten" onClick={() => onEdit(v)}><Pencil className="size-4" aria-hidden /></Button>
@@ -168,6 +171,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         <h2 className="flex items-center gap-2 text-lg font-medium"><Users className="size-5" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
         {students.length > 0 && (
           <div className="flex w-full flex-wrap gap-2 md:w-auto">
+            <GrossTimesButton cycleId={cycle.id} />
             <Popover>
               <PopoverTrigger render={<Button variant="outline" />}><FileDown className="size-4" aria-hidden />Liste exportieren</PopoverTrigger>
               <PopoverContent align="end" className="grid w-48 gap-1 p-1">

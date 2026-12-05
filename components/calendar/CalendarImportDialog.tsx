@@ -17,7 +17,8 @@ import {
   type DraftPerson, type ProposalContext,
 } from "@/lib/calendar/import";
 import { reconcileEvents, type PersonGroup } from "@/lib/calendar/reconcile";
-import { applyTravelTimes } from "@/lib/calendar/travel";
+import { applyTravelTimes, saveBuffers, storedBuffers, type Buffers } from "@/lib/calendar/travel";
+import { BufferFields } from "@/components/cycle/BufferFields";
 import { DEFAULT_CUSTOM_PATTERN, SIGNALS, type SignalId } from "@/lib/calendar/signals";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import { db } from "@/lib/db/db";
@@ -71,6 +72,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
   const [drafts, setDrafts] = useState<Record<string, DraftPerson>>({});
   const [range, setRange] = useState<DateRange>();
   const [travelBusy, setTravelBusy] = useState(false);
+  const [buffers, setBuffers] = useState(storedBuffers);
   const context = useLiveQuery(async () => {
     const [students, schools, visits, profile, startLocations] = await Promise.all([
       db.students.where("cycleId").equals(cycle.id).toArray(),
@@ -254,10 +256,16 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     setGroups((current) => current.map((item) => item.key === group.key ? { ...item, eventKeys: [...item.eventKeys, eventKey] } : { ...item, eventKeys: item.eventKeys.filter((key) => key !== eventKey) }));
   }
 
-  async function runTravel(list: CalendarImportProposal[]) {
+  function changeBuffers(next: Buffers) {
+    setBuffers(next);
+    saveBuffers(next);
+    if (proposals.some((proposal) => proposal.travelMin !== undefined)) void runTravel(proposals, next);
+  }
+
+  async function runTravel(list: CalendarImportProposal[], use = buffers) {
     setTravelBusy(true);
     try {
-      const result = await applyTravelTimes(list);
+      const result = await applyTravelTimes(list, use);
       setProposals(result.proposals);
       const done = result.proposals.filter((proposal) => proposal.travelMin !== undefined).length;
       if (result.failed) toast.warning(`${result.failed} Termin${result.failed === 1 ? "" : "e"} ohne berechenbare Route. Zeiten bitte von Hand prüfen.`);
@@ -267,12 +275,14 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     }
   }
 
-  function changeDeparture(group: PersonGroup, locationId: string) {
-    const location = context?.startLocations.find((item) => item.id === locationId);
+  function changeDeparture(group: PersonGroup, value: string) {
+    const school = value.startsWith("sc:") ? ctx?.schools.find((item) => item.id === value.slice(3)) : undefined;
+    const location = school ? undefined : context?.startLocations.find((item) => item.id === value);
+    const address = school?.address ?? location?.address;
     const target = group.resolution.kind === "existing" ? group.resolution.studentId : drafts[group.key]?.studentId;
-    if (!location || !target) return;
+    if (!address || !target) return;
     const next = proposals.map((proposal) => proposal.visit.studentId === target
-      ? { ...proposal, visit: { ...proposal.visit, departure: location.address, departureStartLocationId: location.id, distanceKm: undefined } }
+      ? { ...proposal, departureNote: undefined, visit: { ...proposal.visit, departure: address, departureStartLocationId: location?.id, distanceKm: undefined } }
       : proposal);
     setProposals(next);
     if (next.some((proposal) => proposal.visit.studentId === target && proposal.travelMin !== undefined)) void runTravel(next);
@@ -400,9 +410,14 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                 {groups.some((group) => group.key) && ctx && (
                   <section className="grid gap-3">
                     <h3 className="flex items-center gap-2 font-medium"><Users className="size-4 text-primary" aria-hidden />Gefundene LAAs</h3>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <p className="min-w-48 flex-1 text-sm text-muted-foreground">Schalter an: Person samt Terminen übernehmen. Kalenderzeiten sind reine Anwesenheit; die Fahrzeit lässt sich für alle Termine einrechnen.</p>
-                      <Button type="button" variant="outline" size="sm" disabled={travelBusy} onClick={() => void runTravel(proposals)}>
+                    <p className="text-sm text-muted-foreground">Schalter an: Person samt Terminen übernehmen.</p>
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/10 p-3">
+                      <div className="min-w-48 flex-1">
+                        <p className="text-sm font-medium">Kalenderzeiten sind reine Unterrichtszeiten</p>
+                        <p className="text-sm text-muted-foreground">Vorher: Anfahrt + Vorbereitung. Nachher: Nachbesprechung + Rückfahrt.</p>
+                      </div>
+                      <BufferFields value={buffers} onChange={changeBuffers} />
+                      <Button type="button" disabled={travelBusy} onClick={() => void runTravel(proposals)}>
                         <Route className="size-4" aria-hidden />{travelBusy ? "Berechne …" : "Abfahrtszeiten berechnen"}
                       </Button>
                     </div>
@@ -410,6 +425,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                       groups={groups}
                       students={context?.students ?? []}
                       startLocations={context?.startLocations ?? []}
+                      schools={ctx?.schools ?? []}
                       drafts={drafts}
                       proposals={proposalsByKey}
                       addable={other}

@@ -1,4 +1,4 @@
-import type { Visit } from "@/lib/db/types";
+import type { GrossBreakdown, Visit } from "@/lib/db/types";
 
 export type CalendarSource = "file" | "feed-url" | "google";
 export type TimeZoneStatus = "resolved" | "floating-local" | "unresolved";
@@ -50,4 +50,7 @@ export interface CalendarImportProposal {
   conflictConfirmed: boolean;
   /** One-way driving minutes once departure times were computed; visit times then include the trip. */
   travelMin?: number;
+  gross?: GrossBreakdown;
+  /** Why the departure differs from the usual one, e.g. a previous visit the same day. */
+  departureNote?: { place: string; time: string; person: string; proposalId?: string };
 }
