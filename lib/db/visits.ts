@@ -28,6 +28,8 @@ export interface NewVisitInput {
   purpose?: Purpose;
   /** departure; defaults to the profile's default start location */
   startLocationId?: string;
+  /** one-off departure address (e.g. a school); wins over startLocationId */
+  departure?: Address;
   startTime?: string;
   endTime?: string;
   /** Dates (user-confirmed) whose visit starts at the previous same-day visit's destination. */
@@ -63,7 +65,7 @@ export async function createVisits(
   ]);
   if (!school) throw new Error("Schule nicht gefunden");
   const startId = input.startLocationId ?? profile?.defaultStartLocationId;
-  const start = startId ? await db.startLocations.get(startId) : undefined;
+  const start = input.departure ? { id: undefined, address: input.departure } : startId ? await db.startLocations.get(startId) : undefined;
   if (!start) throw new Error("Kein Standard-Startort");
 
   const purpose = input.purpose ?? "Unterrichtsbesuch";
@@ -131,6 +133,12 @@ export const autoConfirmPast = (cycleId: string) =>
       v.planned = undefined;
       v.autoConfirmed = true;
     });
+
+/** Marks visits as handed in (date) or, with `undefined`, open again. */
+export const setSettled = (ids: string[], settledAt: string | undefined) =>
+  db.visits.where("id").anyOf(ids).modify((v) => {
+    v.settledAt = settledAt;
+  });
 
 /** The user has reviewed the automatically confirmed visits of the cycle. */
 export const acknowledgeAutoConfirmed = (cycleId: string) =>

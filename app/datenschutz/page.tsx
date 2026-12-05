@@ -28,7 +28,7 @@ export default function DatenschutzPage() {
 
       <section className="grid gap-1">
         <h2 className="font-medium">Ihre Daten bleiben auf Ihrem Gerät</h2>
-        <p>Profil, Vorbereitungsdienst, Schüler, Besuche und Einstellungen speichert Reisefloh ausschließlich im Browser Ihres Geräts (IndexedDB und Local Storage). Es gibt kein Benutzerkonto und keine serverseitige Speicherung dieser Daten. Wenn Sie die Browserdaten löschen oder in den Einstellungen zurücksetzen, sind sie weg.</p>
+        <p>Profil, Durchgang, Schüler, Besuche und Einstellungen speichert Reisefloh ausschließlich im Browser Ihres Geräts (IndexedDB und Local Storage). Es gibt kein Benutzerkonto und keine serverseitige Speicherung dieser Daten. Wenn Sie die Browserdaten löschen oder in den Einstellungen zurücksetzen, sind sie weg.</p>
       </section>
 
       <section className="grid gap-1">

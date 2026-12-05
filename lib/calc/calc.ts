@@ -22,10 +22,11 @@ export function defaultDuration(p: Pick<TeacherProfile, "defaultDurations" | "de
 }
 
 /** Quick-pick values and the preselection for new visits. */
-export const START_CHOICES = ["08:00", "09:00", "10:00", "11:00", "13:00"];
-export const DURATION_CHOICES = [45, 60, 90, 120, 150, 180];
+export const START_CHOICES = Array.from({ length: 10 }, (_, i) => `${String(i + 6).padStart(2, "0")}:00`);
+/** Typical visit length corridor: 2 to 5 hours in half-hour steps. */
+export const DURATION_CHOICES = [120, 150, 180, 210, 240, 270, 300];
 export const DEFAULT_START = "08:00";
-export const FALLBACK_DURATION = 90;
+export const FALLBACK_DURATION = 150;
 
 /** End time after the start changed: keeps the current duration, else the fallback duration (min); null = leave the end alone. */
 export function endForNewStart(oldStart: string, oldEnd: string, newStart: string, fallbackMin?: number): string | null {
@@ -56,7 +57,7 @@ export function rowCalc(v: Visit): RowCalc {
   const d = durationMinutes(v);
   return {
     durationMin: d,
-    passengerComp: v.passengers > 0 && v.passengerKm ? cents(v.passengers * v.passengerKm * RATES.passengerPerPersonKm) : 0,
+    passengerComp: v.passengers > 0 && v.passengerKm ? v.passengers * v.passengerKm * RATES.passengerPerPersonKm : 0,
     carKm: v.vehicle === "car" ? (v.distanceKm ?? 0) : 0,
     twoWheelerKm: v.vehicle === "two-wheeler" ? (v.distanceKm ?? 0) : 0,
     publicTransport: v.publicTransportCost ?? 0,
@@ -91,8 +92,7 @@ export function totals(rows: RowCalc[]): Totals {
     allowance: cents(sum((r) => r.allowance)),
     other: cents(sum((r) => r.other)),
   };
-  return {
-    ...t,
-    payout: cents(t.passengerComp + t.carAmount + t.twoWheelerAmount + t.publicTransport + t.allowance + t.other),
-  };
+  // like the template: sum unrounded amounts, round once (G52 + H53 + I53 + J52 + N52 + O52)
+  const raw = sum((r) => r.passengerComp) + carKm * RATES.carPerKm + twoWheelerKm * RATES.twoWheelerPerKm + sum((r) => r.publicTransport) + sum((r) => r.allowance) + sum((r) => r.other);
+  return { ...t, payout: cents(raw) };
 }

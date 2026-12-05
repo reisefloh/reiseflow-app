@@ -6,13 +6,14 @@ import type { Address, CourseCycle, School, Student } from "./types";
 
 export const getActiveCycle = () => db.cycles.filter((c) => c.active).first();
 
-export const autoName = (start: string) => `Vorbereitungsdienst ${format(parseISO(start), "MM/yyyy")}`;
+export const autoName = (start: string) => `Durchgang ${format(parseISO(start), "MM/yyyy")}`;
 
-/** First-run default: the current intake with the usual length, unless a cycle already exists. */
-export async function createDefaultCycle() {
+/** First-run cycle: the chosen period (default: current intake with the usual length), unless a cycle already exists. */
+export async function createDefaultCycle(period?: { startDate: string; endDate: string }) {
   if ((await db.cycles.count()) > 0) return;
-  const startDate = currentIntake();
-  await createCycle({ name: autoName(startDate), startDate, endDate: intakeEnd(startDate), visitsPerStudent: DEFAULT_VISITS_PER_STUDENT });
+  const startDate = period?.startDate ?? currentIntake();
+  const endDate = period?.endDate ?? intakeEnd(startDate);
+  await createCycle({ name: autoName(startDate), startDate, endDate, visitsPerStudent: DEFAULT_VISITS_PER_STUDENT });
 }
 
 /** Archives any active cycle and starts a new empty one. */
@@ -27,6 +28,12 @@ export async function createCycle(input: Pick<CourseCycle, "name" | "startDate" 
 
 export const updateCycle = (id: string, patch: Partial<CourseCycle>) => db.cycles.update(id, patch);
 
+export const setActiveCycle = (id: string) =>
+  db.transaction("rw", db.cycles, async () => {
+    await db.cycles.toCollection().modify({ active: false });
+    await db.cycles.update(id, { active: true });
+  });
+
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
 
 /** NRW Vorbereitungsdienst: intake on 1 May and 1 November, 18 months long. Returns the latest intake on or before `today`. */
@@ -40,10 +47,10 @@ export function currentIntake(today = new Date()): string {
 /** Last day of the 18-month Vorbereitungsdienst starting on `start` (ISO date). */
 export const intakeEnd = (start: string) => iso(addDays(addMonths(parseISO(start), 18), -1));
 
-/** The current intake and the next one (1 May / 1 Nov), newest first. */
-export function intakeOptions(today = new Date()): string[] {
+/** The previous, current and next intake (1 May / 1 Nov), newest first. */
+export function intakeOptions(today = new Date(), back = 1): string[] {
   const cur = currentIntake(today);
-  return [iso(addMonths(parseISO(cur), 6)), cur];
+  return [6, 0, ...Array.from({ length: back }, (_, i) => -6 * (i + 1))].map((m) => iso(addMonths(parseISO(cur), m)));
 }
 
 /** Removes a cycle with its schools, students and visits; the newest remaining cycle becomes active. */

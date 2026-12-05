@@ -9,11 +9,11 @@ import { Lock } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getProfile, saveProfile } from "@/lib/db/profile";
 import { requestPersistentStorage } from "@/lib/db/persist";
-import { createDefaultCycle } from "@/lib/db/cycle";
 import type { TeacherProfile } from "@/lib/db/types";
 import { StepPersonal } from "./StepPersonal";
 import { StepBank } from "./StepBank";
 import { StepStartLocations } from "./StepStartLocations";
+import { StepCycle } from "./StepCycle";
 
 export interface StepProps {
   profile: TeacherProfile;
@@ -26,6 +26,7 @@ const STEPS = [
   { title: "Persönliche Daten", Component: StepPersonal },
   { title: "Bankverbindung", Component: StepBank },
   { title: "Startorte", Component: StepStartLocations },
+  { title: "Durchgang", Component: StepCycle },
 ];
 
 export function WizardShell() {
@@ -46,7 +47,6 @@ export function WizardShell() {
     setProfile(p);
     if (step === STEPS.length - 1) {
       await saveProfile({ setupComplete: true });
-      await createDefaultCycle();
       requestPersistentStorage();
       router.replace("/zyklus");
     } else setStep(step + 1);
@@ -61,14 +61,13 @@ export function WizardShell() {
         </div>
       )}
       {!started ? (
-        <div data-welcome className="grid justify-items-center gap-8 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-10 text-center sm:py-14">
-          <Logo plain className="h-16 w-auto text-primary" />
-          <div className="grid gap-4">
-            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">Besuche eintragen. Abrechnung fertig.</h1>
-            <p className="mx-auto max-w-md text-lg text-balance text-muted-foreground">
-              Für Fachleiter. Kilometer und Formular erledigt Reisefloh für Sie.
-            </p>
-          </div>
+        <div data-welcome className="grid justify-items-center gap-6 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-8 text-center sm:py-10">
+          <Logo plain className="h-12 w-auto text-primary" />
+          <h1 className="grid gap-3 text-5xl font-extrabold leading-none tracking-tight sm:text-7xl">
+            <span className="animate-in fade-in slide-in-from-bottom-3 duration-500 motion-reduce:animate-none">Reisefloh</span>
+            <span className="justify-self-center rounded-sm bg-gradient-to-b from-transparent from-60% to-yellow-300 to-60% px-2 text-foreground animate-in fade-in slide-in-from-bottom-3 duration-500 [animation-delay:150ms] fill-mode-backwards motion-reduce:animate-none dark:to-yellow-400/80">rechnet ab</span>
+            <span className="mt-2 text-lg font-semibold tracking-[0.14em] text-primary uppercase animate-in fade-in duration-500 [animation-delay:350ms] fill-mode-backwards motion-reduce:animate-none sm:text-2xl">für Fachleiter</span>
+          </h1>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Lock className="size-4" aria-hidden />

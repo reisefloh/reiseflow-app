@@ -2,11 +2,11 @@ import "./sheet.css";
 import "./print.css";
 import { RATES } from "@/lib/calc/rates";
 import type { SheetPage } from "@/lib/calc/paginate";
-import { dateDE, duration, money } from "@/lib/format";
+import { addressLines, dateDE, duration, money } from "@/lib/format";
 import type { Address, TeacherProfile } from "@/lib/db/types";
 
 // column widths in mm (sum = 277, A4 landscape)
-const COLS = [17, 26, 32, 32, 12, 15, 20, 17, 17, 15, 13, 13, 13, 18, 17];
+const COLS = [16, 22, 44, 44, 12, 12, 16, 14, 14, 13, 13, 13, 13, 16, 15];
 
 const DECLARATION =
   "Ich versichere die Richtigkeit meiner Angaben. Die eingesetzten Auslagen sind mir wirklich entstanden.\nBei der Wahl des Beförderungsmittels habe ich gemäß § 2 Abs. 3 Satz 3 LRKG neben wirtschaftlichen Gesichtspunkten insbesondere Aspekte des Klimaschutzes berücksichtigt.";
@@ -114,14 +114,14 @@ export function Sheet({ profile, pages, printDate, period, onRowClick }: Props) 
                     key={`${r}a`}
                     onClick={go}
                     tabIndex={go ? 0 : undefined}
-                    aria-label={go ? `Besuch vom ${dateDE(v!.date)} im Vorbereitungsdienst öffnen` : undefined}
+                    aria-label={go ? `Besuch vom ${dateDE(v!.date)} im Durchgang öffnen` : undefined}
                     onKeyDown={go ? (e) => e.key === "Enter" && go() : undefined}
                   >
                     <td className="ctr" rowSpan={2}>{v ? dateDE(v.date) : ""}</td>
                     <td rowSpan={2}>{v?.purpose}</td>
-                    <td>{v?.departure.street}</td>
-                    <td>{v?.destination.street}</td>
-                    <td className="ctr" rowSpan={2}>{v && v.passengers > 0 ? v.passengers : ""}</td>
+                    <td className="addr">{v && addressLines(v.departure)[0]}</td>
+                    <td className="addr">{v && addressLines(v.destination)[0]}</td>
+                    <td className="ctr" rowSpan={2}>{v ? v.passengers : ""}</td>
                     <td className="num" rowSpan={2}>{v && v.passengers > 0 ? v.passengerKm : ""}</td>
                     <td className="num" rowSpan={2}>{c ? euro(c.passengerComp) : ""}</td>
                     <td className="num" rowSpan={2}>{c?.carKm || ""}</td>
@@ -134,8 +134,8 @@ export function Sheet({ profile, pages, printDate, period, onRowClick }: Props) 
                     <td className="num" rowSpan={2}>{c ? euro(c.other) : ""}</td>
                   </tr>,
                   <tr className={go ? "r2 sheet-link" : "r2"} key={`${r}b`} onClick={go}>
-                    <td>{v && cityLine(v.departure)}</td>
-                    <td>{v && cityLine(v.destination)}</td>
+                    <td className="addr">{v && addressLines(v.departure)[1]}</td>
+                    <td className="addr">{v && addressLines(v.destination)[1]}</td>
                   </tr>,
                 ];
               })}

@@ -102,6 +102,8 @@ export interface Visit {
   planned?: boolean;
   /** Planned visit whose date passed and that was counted as done without the user confirming it. */
   autoConfirmed?: boolean;
+  /** ISO date the visit was handed in for reimbursement; settled visits are not claimed again. */
+  settledAt?: string;
   /** Source-scoped event identity used to prevent importing the same calendar event twice. */
   calendarSourceEventKey?: string;
 }

@@ -20,7 +20,7 @@ import { fieldErrors, type FieldErrors } from "@/lib/validation/errors";
 const CUSTOM = "custom";
 
 /** Creates a new cycle, or edits `cycle` when given (pencil trigger). New cycles start at the current NRW intake (1 May / 1 Nov) and run 18 months. */
-export function NewCycleButton({ label = "Neuer Vorbereitungsdienst", cycle, ghost, primary, icon }: { label?: string; cycle?: CourseCycle; ghost?: boolean; primary?: boolean; icon?: boolean }) {
+export function NewCycleButton({ label = "Neuer Durchgang", cycle, ghost, primary, icon, tab }: { label?: string; cycle?: CourseCycle; ghost?: boolean; primary?: boolean; icon?: boolean; tab?: boolean }) {
   const intake = currentIntake();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(cycle?.name ?? autoName(intake));
@@ -82,7 +82,7 @@ export function NewCycleButton({ label = "Neuer Vorbereitungsdienst", cycle, gho
     await deleteCycle(cycle.id);
     setDel(null);
     setOpen(false);
-    toast.success("Vorbereitungsdienst gelöscht.");
+    toast.success("Durchgang gelöscht.");
   }
 
   async function go() {
@@ -95,15 +95,19 @@ export function NewCycleButton({ label = "Neuer Vorbereitungsdienst", cycle, gho
 
   return (
     <>
-      {icon ? (
+      {tab ? (
+        <Button variant="ghost" aria-label="Neuen Durchgang starten" title="Neuen Durchgang starten" className="h-auto rounded-t-xl rounded-b-none border border-b-0 border-dotted border-muted-foreground/50 px-4 text-muted-foreground hover:bg-muted" onClick={() => show(true)}>
+          <Plus aria-hidden />
+        </Button>
+      ) : icon ? (
         <Tooltip>
-          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Neuen Vorbereitungsdienst starten" onClick={() => show(true)} />}>
+          <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Neuen Durchgang starten" onClick={() => show(true)} />}>
             <Plus aria-hidden />
           </TooltipTrigger>
-          <TooltipContent>Neuen Vorbereitungsdienst starten</TooltipContent>
+          <TooltipContent>Neuen Durchgang starten</TooltipContent>
         </Tooltip>
       ) : cycle ? (
-        <Button variant="ghost" size="icon-sm" aria-label="Vorbereitungsdienst bearbeiten" title="Vorbereitungsdienst bearbeiten" onClick={() => show(true)}>
+        <Button variant="ghost" size="icon-sm" aria-label="Durchgang bearbeiten" title="Durchgang bearbeiten" onClick={() => show(true)}>
           <Pencil aria-hidden />
         </Button>
       ) : (
@@ -112,9 +116,9 @@ export function NewCycleButton({ label = "Neuer Vorbereitungsdienst", cycle, gho
       <Dialog open={open} onOpenChange={show}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{cycle ? "Vorbereitungsdienst bearbeiten" : "Neuen Vorbereitungsdienst starten"}</DialogTitle>
+            <DialogTitle>{cycle ? "Durchgang bearbeiten" : "Neuen Durchgang starten"}</DialogTitle>
             <DialogDescription>
-              {cycle ? "Die geplanten Besuche steuern die Kostenprognose." : "Der bisherige Vorbereitungsdienst wird archiviert. Der neue beginnt ohne Lehramtsanwärter(innen)."}
+              {cycle ? "Die geplanten Besuche steuern die Kostenprognose." : "Der bisherige Durchgang wird archiviert. Der neue beginnt ohne Lehramtsanwärter(innen)."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
@@ -164,14 +168,14 @@ export function NewCycleButton({ label = "Neuer Vorbereitungsdienst", cycle, gho
               </Button>
             )}
             <Button variant="outline" onClick={() => setOpen(false)}>Abbrechen</Button>
-            <Button onClick={go}>{cycle ? "Speichern" : "Vorbereitungsdienst starten"}</Button>
+            <Button onClick={go}>{cycle ? "Speichern" : "Durchgang starten"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Vorbereitungsdienst „{cycle?.name}“ löschen?</DialogTitle>
+            <DialogTitle>Durchgang „{cycle?.name}“ löschen?</DialogTitle>
             <DialogDescription>
               Es werden {del?.students} Lehramtsanwärter(innen), {del?.schools} Schulen und {del?.visits} Besuche unwiderruflich gelöscht.
               Laden Sie vorher unter Einstellungen → Daten eine Sicherung herunter.

@@ -17,7 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { db } from "@/lib/db/db";
 import { newId } from "@/lib/db/repositories";
 import { deleteVisit, findPlannedMatch, plannedFlag, sameDayPrevious, saveVisit, sortVisits } from "@/lib/db/visits";
-import { DEFAULT_START, DURATION_CHOICES, FALLBACK_DURATION, START_CHOICES, defaultDuration, endForNewStart, isClaimed } from "@/lib/calc/calc";
+import { DEFAULT_START, FALLBACK_DURATION, START_CHOICES, defaultDuration, endForNewStart, isClaimed } from "@/lib/calc/calc";
+import { DurationPicker } from "./DurationPicker";
 import { PURPOSES, type Address, type Purpose, type School, type StartLocation, type Student, type TeacherProfile, type Vehicle, type Visit } from "@/lib/db/types";
 import { fieldErrors, type FieldErrors } from "@/lib/validation/errors";
 import { addressSchema, visitSchema } from "@/lib/validation/schemas";
@@ -64,7 +65,7 @@ export function VisitForm({ visit, copyOf, studentId, onDone }: Props) {
   }, [visit?.cycleId]);
 
   if (!data) return <p>Lädt …</p>;
-  if (!data.cycleId) return <p>Bitte legen Sie zuerst Ihren Vorbereitungsdienst an.</p>;
+  if (!data.cycleId) return <p>Bitte legen Sie zuerst Ihren Durchgang an.</p>;
   return <Inner key={visit?.id ?? copyOf?.id ?? "new"} data={{ ...data, cycleId: data.cycleId }}   visit={visit} copyOf={copyOf} studentId={studentId} onDone={onDone} />;
 }
 
@@ -184,6 +185,7 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
       publicTransportCost: r.data.publicTransportCost,
       otherCost: r.data.otherCost,
       planned: plannedFlag(date),
+      settledAt: visit?.settledAt,
     };
     const match = await findPlannedMatch(v.studentId, date, v.id);
     if (match) return setReplace({ v, matchId: match.id });
@@ -263,39 +265,33 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
         </div>
       </Field>
       <div className="grid gap-2">
-        <div className="grid grid-cols-2 gap-4">
-          <Field id="v-start" label="Beginn" error={errors.startTime}>
-            <TypedInput id="v-start" value={startTime} onCommit={(v) => { changeStart(v); setTouched(true); }} parse={parseTime} format={(v) => v} placeholder="HH:MM" inputMode="numeric" />
-          </Field>
-          <Field id="v-end" label="Ende" error={errors.endTime}>
-            <TypedInput id="v-end" value={endTime} onCommit={(v) => { setEnd(v); setTouched(true); }} parse={parseTime} format={(v) => v} placeholder="HH:MM" inputMode="numeric" />
-          </Field>
-        </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Beginn schnell wählen">
-          <span className="text-sm text-muted-foreground">Beginn</span>
+          <span className="w-14 text-sm font-semibold">Beginn</span>
           {START_CHOICES.map((t) => (
             <Button key={t} type="button" size="sm" variant={startTime === t ? "default" : "outline"} onClick={() => { changeStart(t); setTouched(true); }}>
               {t}
             </Button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Dauer schnell wählen">
-          <span className="text-sm text-muted-foreground">Dauer (Min.)</span>
-          {DURATION_CHOICES.map((min) => {
-            const end = startTime ? endForNewStart("", "", startTime, min) : null;
-            return (
-              <Button key={min} type="button" size="sm" aria-label={`${min} Minuten`} variant={end && end === endTime ? "default" : "outline"} disabled={!end} onClick={() => { if (end) { setEnd(end); setTouched(true); } }}>
-                {min}
-              </Button>
-            );
-          })}
-        </div>
+        <DurationPicker start={startTime} end={endTime} onPick={(v) => { setEnd(v); setTouched(true); }} />
+        <details open={!!(errors.startTime || errors.endTime) || undefined} className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">Uhrzeit manuell eingeben ({startTime || "–"} – {endTime || "–"})</summary>
+          <div className="mt-2 grid grid-cols-2 gap-4">
+            <Field id="v-start" label="Beginn" error={errors.startTime}>
+              <TypedInput id="v-start" value={startTime} onCommit={(v) => { changeStart(v); setTouched(true); }} parse={parseTime} format={(v) => v} placeholder="HH:MM" inputMode="numeric" />
+            </Field>
+            <Field id="v-end" label="Ende" error={errors.endTime}>
+              <TypedInput id="v-end" value={endTime} onCommit={(v) => { setEnd(v); setTouched(true); }} parse={parseTime} format={(v) => v} placeholder="HH:MM" inputMode="numeric" />
+            </Field>
+          </div>
+        </details>
       </div>
       <div className="grid items-start gap-4 border-t pt-5 sm:grid-cols-2">
         <DepartureSelect
           locations={locations}
           defaultId={profile?.defaultStartLocationId}
           previous={previous}
+          auto={!visit}
           value={departure}
           onChange={setDeparture}
           errors={errors}

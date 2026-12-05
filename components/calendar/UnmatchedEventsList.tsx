@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DurationPicker } from "@/components/visits/DurationPicker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Student } from "@/lib/db/types";
 import type { CalendarImportProposal } from "@/lib/calendar/types";
@@ -66,6 +67,7 @@ export function UnmatchedEventsList({ proposals, students, onAssign, onEdit, onD
               <Label htmlFor={`other-end-${proposal.id}`}>Ende</Label>
               <Input id={`other-end-${proposal.id}`} type="time" value={proposal.visit.endTime} onChange={(event) => onEdit(proposal, "endTime", event.currentTarget.value)} />
             </div>
+            <div className="sm:col-span-3"><DurationPicker start={proposal.visit.startTime} end={proposal.visit.endTime} onPick={(value) => onEdit(proposal, "endTime", value)} /></div>
           </div>
           {proposal.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-sm text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
         </li>

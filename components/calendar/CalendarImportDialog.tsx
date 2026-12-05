@@ -290,7 +290,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
 
           <div className={hasLoaded ? "grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start" : "grid gap-5"}>
             <aside className="grid gap-3 lg:sticky lg:top-0">
-            {!context ? <p role="status">Daten des Vorbereitungsdienstes werden geladen …</p> : hasLoaded ? (
+            {!context ? <p role="status">Daten des Durchgangs werden geladen …</p> : hasLoaded ? (
               <div className="grid gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-2 font-medium"><CheckCircle2 className="size-4 text-primary" aria-hidden />{visibleEvents(events, activeCalendars, calendars.length > 0).length} Kalendertermine geladen</span>

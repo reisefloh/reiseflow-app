@@ -100,7 +100,7 @@ Single column, max width 64rem (`max-w-5xl`), page padding 16px (24px from md). 
 
 Flat by default. Depth comes from 1px borders and soft gray fills; only dialogs and popovers float above the page.
 
-**The Flat-By-Default Rule.** No shadows on cards or rows, except the dashboard tiles on the Zyklus page.
+**The Flat-By-Default Rule.** No shadows on cards or rows, except the dashboard tiles on the Durchgang page.
 
 ## Shapes
 
@@ -111,7 +111,7 @@ Rounded corners from 6px to 14px, base 10px. Rows and tiles are bordered rounded
 ### Buttons
 - **Shape:** 10px radius.
 - **Primary:** Office Blue fill, near-white text. One primary per view (for example "Besuche planen").
-- **Outline / Ghost:** secondary and tertiary actions ("Neuer Zyklus" is ghost).
+- **Outline / Ghost:** secondary and tertiary actions ("Neuer Durchgang" is ghost).
 - **Icon:** `icon-sm` with `aria-label` and `title` for row actions (edit, copy, delete).
 
 ### Cards / Containers

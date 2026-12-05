@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import type { SheetPage } from "@/lib/calc/paginate";
+import { addressLines } from "@/lib/format";
 import type { Address, TeacherProfile } from "@/lib/db/types";
 
 const FIRST_ROW = 16;
@@ -63,11 +64,11 @@ function fillRows(xml: string, page: SheetPage): string {
     const cells: [string, Value][] = [
       [`A${r}`, serial(v.date)],
       [`B${r}`, v.purpose],
-      [`C${r}`, v.departure.street],
-      [`D${r}`, v.destination.street],
-      [`C${r + 1}`, cityLine(v.departure)],
-      [`D${r + 1}`, cityLine(v.destination)],
-      [`E${r}`, pass ? v.passengers : null],
+      [`C${r}`, addressLines(v.departure)[0]],
+      [`D${r}`, addressLines(v.destination)[0]],
+      [`C${r + 1}`, addressLines(v.departure)[1]],
+      [`D${r + 1}`, addressLines(v.destination)[1]],
+      [`E${r}`, v.passengers],
       [`F${r}`, pass ? (v.passengerKm ?? null) : null],
       [`H${r}`, c.carKm || null],
       [`I${r}`, c.twoWheelerKm || null],

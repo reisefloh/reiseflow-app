@@ -1,19 +1,22 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { addDays, format, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { CalendarRange, Car, List, Map as MapIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarRange, Car, List, Map as MapIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
 import { AutoConfirm } from "@/components/cycle/AutoConfirm";
+import { DeadlineBanner } from "@/components/cycle/DeadlineBanner";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
 import { StudentList } from "@/components/cycle/StudentList";
 import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 import { db } from "@/lib/db/db";
+import { setActiveCycle } from "@/lib/db/cycle";
 import { setHintsOn } from "@/lib/hints";
 
 const VisitMap = dynamic(() => import("@/components/cycle/VisitMap"), { ssr: false, loading: () => <p>Lädt …</p> });
@@ -22,6 +25,7 @@ const fmt = (d: string) => format(parseISO(d), "dd.MM.yyyy");
 
 export default function ZyklusPage() {
   const cycle = useLiveQuery(async () => (await db.cycles.filter((c) => c.active).first()) ?? null, []);
+  const allCycles = useLiveQuery(async () => (await db.cycles.toArray()).sort((a, b) => b.startDate.localeCompare(a.startDate)), []);
   const studentCount = useLiveQuery(async () => (cycle ? db.students.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
   const visitCount = useLiveQuery(async () => (cycle ? db.visits.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
   const [map, setMap] = useState(false);
@@ -36,26 +40,40 @@ export default function ZyklusPage() {
       <div className="grid justify-items-center gap-4">
         <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-10 text-center">
           <CalendarRange className="size-8 text-muted-foreground" aria-hidden />
-          <h1 className="text-lg font-medium">Noch kein Vorbereitungsdienst</h1>
-          <p className="max-w-sm text-sm text-muted-foreground">Ein Vorbereitungsdienst bündelt Ihre Lehramtsanwärter(innen) und Besuche. Danach können Sie Besuche planen und die Abrechnung erstellen.</p>
-          <Coach show title="Vorbereitungsdienst anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
-            <NewCycleButton label="Vorbereitungsdienst anlegen" primary />
+          <h1 className="text-lg font-medium">Noch kein Durchgang</h1>
+          <p className="max-w-sm text-sm text-muted-foreground">Ein Durchgang bündelt Ihre Lehramtsanwärter(innen) und Besuche. Danach können Sie Besuche planen und die Abrechnung erstellen.</p>
+          <Coach show title="Durchgang anlegen" text="Name und Zeitraum sind schon vorausgefüllt. Sie müssen nur bestätigen." side="bottom">
+            <NewCycleButton label="Durchgang anlegen" primary />
           </Coach>
         </div>
       </div>
     );
   return (
-    <div className="grid gap-6">
+    <div>
+      <div className="flex flex-wrap items-stretch gap-1" role="tablist" aria-label="Durchgänge">
+        {(allCycles ?? []).map((c) =>
+          c.id === cycle.id ? (
+            <div key={c.id} role="tab" aria-selected className="relative z-10 -mb-px flex items-center gap-1 rounded-t-xl border border-b-transparent border-t-4 border-t-primary bg-card py-2.5 pr-2 pl-5">
+              <h1 className="text-xl font-semibold">
+                <span className="rounded-sm bg-gradient-to-b from-transparent from-60% to-yellow-300 to-60% px-1 dark:to-yellow-400/80">{c.name}</span>
+              </h1>
+              <NewCycleButton cycle={c} />
+            </div>
+          ) : (
+            <button key={c.id} type="button" role="tab" aria-selected={false} className="flex items-center rounded-t-lg border border-b-0 bg-muted px-3 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground" onClick={() => setActiveCycle(c.id)}>
+              {c.name}
+            </button>
+          ),
+        )}
+        <NewCycleButton tab />
+      </div>
+      <div className="grid gap-6 rounded-2xl rounded-tl-none border bg-card p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
         <div>
-          <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-semibold"><CalendarRange className="size-6 shrink-0" aria-hidden /><span className="min-w-0 break-words">{cycle ? cycle.name : "Vorbereitungsdienst"}</span>{cycle && <NewCycleButton cycle={cycle} />}{cycle && <NewCycleButton icon />}</h1>
-          {cycle && <p className="text-sm text-muted-foreground">{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>}
+          <p className="flex flex-wrap items-center gap-x-2 text-base font-medium"><CalendarRange className="size-5 shrink-0 text-muted-foreground" aria-hidden />{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(!cycle || new Date() >= addDays(parseISO(cycle.endDate), -30)) && (
-            <NewCycleButton label={cycle ? "Neuer Vorbereitungsdienst" : "Vorbereitungsdienst anlegen"} ghost={!!cycle} />
-          )}
-          {cycle && (
+          {cycle && !!visitCount && (
             <div className="flex flex-wrap items-center gap-2">
               <CalendarImportDialog cycle={cycle} />
               {!!studentCount && (
@@ -63,28 +81,35 @@ export default function ZyklusPage() {
                   <PlanWizard cycle={cycle} primary={visitCount === 0} />
                 </div>
               )}
+              <Button nativeButton={false} render={<Link href="/abrechnung" />}>
+                Zur Abrechnung<ArrowRight className="size-4" aria-hidden />
+              </Button>
             </div>
           )}
         </div>
       </div>
       {cycle && <AutoConfirm cycleId={cycle.id} />}
-      {cycle && <CycleDashboard cycle={cycle} />}
+      {cycle && <DeadlineBanner cycleId={cycle.id} link />}
+      {cycle && !!visitCount && <CycleDashboard cycle={cycle} />}
       {cycle && (
         <section className="grid gap-4 border-t pt-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex w-fit gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Ansicht">
-              <Button variant={map ? "ghost" : "outline"} size="sm" aria-pressed={!map} onClick={() => setMap(false)}><List className="size-4" aria-hidden />Liste</Button>
-              <Button variant={map ? "outline" : "ghost"} size="sm" aria-pressed={map} onClick={() => setMap(true)}><MapIcon className="size-4" aria-hidden />Karte</Button>
+          {visitCount ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex w-fit gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Ansicht">
+                <Button variant={map ? "ghost" : "outline"} size="sm" aria-pressed={!map} onClick={() => setMap(false)}><List className="size-4" aria-hidden />Liste</Button>
+                <Button variant={map ? "outline" : "ghost"} size="sm" aria-pressed={map} onClick={() => setMap(true)}><MapIcon className="size-4" aria-hidden />Karte</Button>
+              </div>
+              {map && (
+                <Button variant={routes ? "secondary" : "outline"} size="sm" aria-pressed={routes} title="Fahrtwege anzeigen" onClick={() => setRoutes((r) => !r)}>
+                  <Car className="size-4" aria-hidden />Fahrtwege
+                </Button>
+              )}
             </div>
-            {map && (
-              <Button variant={routes ? "secondary" : "outline"} size="sm" aria-pressed={routes} title="Fahrtwege anzeigen" onClick={() => setRoutes((r) => !r)}>
-                <Car className="size-4" aria-hidden />Fahrtwege
-              </Button>
-            )}
-          </div>
-          {map ? <VisitMap cycle={cycle} showRoutes={routes} /> : <StudentList cycle={cycle} />}
+          ) : null}
+          {map && visitCount ? <VisitMap cycle={cycle} showRoutes={routes} /> : <StudentList cycle={cycle} />}
         </section>
       )}
+      </div>
     </div>
   );
 }

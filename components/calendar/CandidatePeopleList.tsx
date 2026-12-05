@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { SchoolSearch } from "@/components/cycle/SchoolSearch";
+import { DurationPicker } from "@/components/visits/DurationPicker";
 import { missingFields, type DraftPerson } from "@/lib/calendar/import";
 import type { PersonGroup } from "@/lib/calendar/reconcile";
 import type { CalendarImportProposal } from "@/lib/calendar/types";
@@ -86,7 +87,7 @@ export function CandidatePeopleList({ groups, students, drafts, proposals, addab
             </div>
             {existing && (
               <p className="flex items-center gap-1.5 text-sm text-primary">
-                <UserCheck className="size-4" aria-hidden />Bestehende(r) LAA im Vorbereitungsdienst. {chosen.length} Termin{chosen.length === 1 ? " wird" : "e werden"} ergänzt.
+                <UserCheck className="size-4" aria-hidden />Bestehende(r) LAA im Durchgang. {chosen.length} Termin{chosen.length === 1 ? " wird" : "e werden"} ergänzt.
               </p>
             )}
             {group.resolution.kind === "new" && (
@@ -133,7 +134,7 @@ export function CandidatePeopleList({ groups, students, drafts, proposals, addab
                         {row.reasons && row.reasons.length > 0 && <span className="text-muted-foreground">Signale: {row.reasons.join(", ")}</span>}
                       </Label>
                     </div>
-                    {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Vorbereitungsdienstes.</p>}
+                    {row.status === "outside-cycle" && <p className="text-destructive">Termin liegt außerhalb dieses Durchgangs.</p>}
                     {row.status === "duplicate" && <p className="text-muted-foreground">Dieser Kalendereintrag wurde bereits importiert.</p>}
                     {row.conflictVisitId && row.selected && <p className="text-destructive">Am selben Tag existiert schon ein Besuch dieser Person.</p>}
                     {resolved && !locked && (
@@ -141,6 +142,7 @@ export function CandidatePeopleList({ groups, students, drafts, proposals, addab
                         <Input aria-label={`Datum ${row.event.title}`} type="date" aria-invalid={bad.includes("date")} className={invalidClass(bad.includes("date"))} value={row.visit.date} onChange={(event) => onEdit(row, "date", event.currentTarget.value)} />
                         <Input aria-label={`Beginn ${row.event.title}`} type="time" aria-invalid={bad.includes("startTime")} className={invalidClass(bad.includes("startTime"))} value={row.visit.startTime} onChange={(event) => onEdit(row, "startTime", event.currentTarget.value)} />
                         <Input aria-label={`Ende ${row.event.title}`} type="time" aria-invalid={bad.includes("endTime")} className={invalidClass(bad.includes("endTime"))} value={row.visit.endTime} onChange={(event) => onEdit(row, "endTime", event.currentTarget.value)} />
+                        <div className="sm:col-span-3"><DurationPicker start={row.visit.startTime} end={row.visit.endTime} onPick={(value) => onEdit(row, "endTime", value)} /></div>
                       </div>
                     )}
                     {!resolved && <p className="text-muted-foreground">{row.event.date}{row.event.startTime ? `, ${row.event.startTime}–${row.event.endTime ?? ""}` : ""}</p>}

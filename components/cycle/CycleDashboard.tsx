@@ -1,16 +1,40 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Minus, Plus } from "lucide-react";
+import { updateCycle } from "@/lib/db/cycle";
 import { money } from "@/lib/format";
 import type { CourseCycle } from "@/lib/db/types";
 import { useCycleForecast } from "./useCycleForecast";
 
-function Tile({ label, value, hint, progress }: { label: string; value: string; hint?: string; progress?: number }) {
+/** The default number of visits per LAA, editable in place. */
+function TargetEditor({ cycle, target }: { cycle: CourseCycle; target: number }) {
+  const set = (n: number) => updateCycle(cycle.id, { visitsPerStudent: Math.min(50, Math.max(1, n)) });
+  return (
+    <Popover>
+      <PopoverTrigger render={<button type="button" className="rounded px-1 font-semibold text-primary underline decoration-dotted underline-offset-2 hover:bg-primary/10" aria-label={`Standard ${target} Besuche pro LAA, ändern`} />}>
+        {target}
+      </PopoverTrigger>
+      <PopoverContent className="grid w-52 gap-2">
+        <span className="text-sm">Besuche pro LAA</span>
+        <div className="flex items-center justify-between gap-2">
+          <Button size="icon" variant="outline" aria-label="Weniger" disabled={target <= 1} onClick={() => set(target - 1)}><Minus className="size-4" aria-hidden /></Button>
+          <span className="text-xl font-semibold tabular-nums">{target}</span>
+          <Button size="icon" variant="outline" aria-label="Mehr" disabled={target >= 50} onClick={() => set(target + 1)}><Plus className="size-4" aria-hidden /></Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function Tile({ label, value, hint, progress, accent }: { label: string; value: string; hint?: React.ReactNode; progress?: number; accent?: boolean }) {
   return (
     <Card size="sm" className="shadow-md">
       <CardContent className="grid gap-0.5">
         <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="text-xl font-semibold tabular-nums">{value}</span>
+        <span className={`text-xl font-semibold tabular-nums${accent ? " text-primary" : ""}`}>{value}</span>
         {progress !== undefined && (
           <div className="my-1 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -33,8 +57,9 @@ export function CycleDashboard({ cycle }: { cycle: CourseCycle }) {
       <div className="grid gap-2 sm:grid-cols-3">
         <Tile
           label="Besuche"
+          accent
           value={`${f.doneVisits} / ${f.plannedVisits}`}
-          hint={`${f.remainingVisits} offen`}
+          hint={<>{f.remainingVisits} offen · Standard <TargetEditor cycle={cycle} target={f.target} /> pro LAA</>}
           progress={f.plannedVisits > 0 ? Math.min(1, f.doneVisits / f.plannedVisits) : 0}
         />
         <Tile

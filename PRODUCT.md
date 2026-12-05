@@ -16,7 +16,7 @@ Fill out the official NRW "Reisekosten" Excel sheet without manual spreadsheet w
 Local-first PWA built around the official sheet. Data stays in the browser (IndexedDB) and the tool works offline. Only address lookups and route calculation call external services via the app's own API routes (`app/api/geocode`, `app/api/route`).
 
 ## Operating Context
-Course cycles (Kurszyklus) with students (Referendare) and schools; visits per student; visits can be planned (geplant) or confirmed (durchgeführt). Export fills `public/template/rka.xlsx`; the sheet can also be printed. Backup and restore are file-based.
+Durchgänge (course cycles) with students (Referendare) and schools; visits per student; visits can be planned (geplant) or confirmed (durchgeführt). Export fills `public/template/rka.xlsx`; the sheet can also be printed. Backup and restore are file-based.
 
 ## Capabilities and Constraints
 - Rates: car 0.35 €/km, two-wheeler 0.23 €/km, passengers 0.05 €/person/km; allowance 0 € up to 8 h, 6 € up to 11 h, 12 € above; km are round trips rounded up.

@@ -24,7 +24,9 @@
 .sheet-head img { max-height: 14mm; width: auto; }
 .sheet-head .org { text-align: center; font-size: 11pt; font-weight: 700; white-space: pre-line; }
 
-.sheet-title { font-size: 14pt; font-weight: 700; margin: 1mm 0; }
+.sheet-root { --sheet-gray: #e7e6e6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.sheet-title { font-size: 14pt; font-weight: 700; margin: 1mm 0; background: var(--sheet-gray); padding: 0.5mm 1mm; }
 
 .sheet-top {
   display: grid;
@@ -32,7 +34,10 @@
   gap: 4mm;
   margin-bottom: 2mm;
   align-items: start;
+  background: var(--sheet-gray);
+  padding: 1mm;
 }
+.sheet-top > div { background: #fff; padding: 0.5mm 1mm; }
 .sheet-top .lbl { font-weight: 700; }
 .sheet-top .line { min-height: 4.2mm; }
 .sheet-top .decl { font-size: 7pt; white-space: pre-line; }
@@ -51,15 +56,17 @@
   vertical-align: middle;
   overflow: hidden;
 }
-.sheet-table th { font-weight: 700; text-align: center; font-size: 7pt; background: #eee; }
+.sheet-table th { font-weight: 700; text-align: center; font-size: 7pt; background: var(--sheet-gray); }
 .sheet-table .idx th { font-weight: 400; font-size: 6.5pt; background: #fff; }
 .sheet-table td.num { text-align: right; }
 .sheet-table td.ctr { text-align: center; }
 .sheet-table tr.r1 td { border-bottom: none; }
 .sheet-table tr.r2 td { border-top: none; height: 4.2mm; }
 .sheet-table tr.r2 td.span { border-top: 1px solid #000; }
-.sheet-table tr.sum td { font-weight: 700; }
+.sheet-table tr.sum td { font-weight: 700; background: var(--sheet-gray); }
 .sheet-table td.nb { border: none; }
+/* one line per address row keeps the sheet on one page; long school names are cut */
+.sheet-table td.addr { white-space: nowrap; text-overflow: ellipsis; font-size: 7pt; }
 .sheet-foot { display: flex; justify-content: space-between; margin-top: 2mm; font-size: 7pt; }
 .sheet-foot span { display: inline-block; }
 

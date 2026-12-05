@@ -18,7 +18,6 @@ export function StepPersonal({ profile, onDone, submitLabel = "Weiter" }: StepPr
   const [fullName, setFullName] = useState(profile.fullName);
   const [home, setHome] = useState<Address>(profile.homeAddress);
   const [teaching, setTeaching] = useState(profile.stillTeachingAtSchool);
-  const [hasSchool, setHasSchool] = useState(!!profile.dienststelleAddress);
   const [school, setSchool] = useState<Address>(
     profile.dienststelleAddress ?? { street: "", postcode: "", city: "" },
   );
@@ -29,18 +28,16 @@ export function StepPersonal({ profile, onDone, submitLabel = "Weiter" }: StepPr
     e.preventDefault();
     const r = personalSchema.safeParse({ fullName, homeAddress: home, stillTeachingAtSchool: teaching });
     const e1 = r.success ? {} : fieldErrors(r.error);
-    if (hasSchool) {
-      const s = addressSchema.safeParse(school);
-      if (!s.success)
-        for (const [k, v] of Object.entries(fieldErrors(s.error))) e1[`school.${k}`] = v;
-    }
+    const s = addressSchema.safeParse(school);
+    if (!s.success)
+      for (const [k, v] of Object.entries(fieldErrors(s.error))) e1[`school.${k}`] = v;
     setErrors(e1);
     if (Object.keys(e1).length) return;
     const patch: Partial<TeacherProfile> = {
       fullName: fullName.trim(),
       homeAddress: home,
       stillTeachingAtSchool: teaching,
-      dienststelleAddress: hasSchool ? school : undefined,
+      dienststelleAddress: school,
     };
     onDone(await saveProfile(patch));
   }
@@ -62,25 +59,10 @@ export function StepPersonal({ profile, onDone, submitLabel = "Weiter" }: StepPr
           <Label className="flex items-center gap-2"><RadioGroupItem value="nein" /> Nein</Label>
         </RadioGroup>
       </div>
-      <div className="grid gap-2">
-        <Label>Haben Sie eine eigene Schule (Dienststelle)?</Label>
-        <RadioGroup
-          value={hasSchool ? "ja" : "nein"}
-          onValueChange={(v) => setHasSchool(v === "ja")}
-          className="flex gap-6"
-        >
-          <Label className="flex items-center gap-2"><RadioGroupItem value="ja" /> Ja</Label>
-          <Label className="flex items-center gap-2"><RadioGroupItem value="nein" /> Nein</Label>
-        </RadioGroup>
-      </div>
-      {hasSchool && (
-        <>
-          <Field id="scname" label="Schule suchen" hint="Name, Ort oder PLZ tippen: Schulen in NRW werden vorgeschlagen und füllen die Adresse aus.">
-            <SchoolSearch value={schoolQuery} onChange={setSchoolQuery} onPick={(n, a) => { setSchoolQuery(n); setSchool(a); }} />
-          </Field>
-          <AddressField legend="Adresse Ihrer Schule" value={school} onChange={setSchool} errors={errors} errorPrefix="school" />
-        </>
-      )}
+      <Field id="scname" label="Ihre Dienststelle suchen" hint="Name, Ort oder PLZ tippen: Schulen in NRW werden vorgeschlagen und füllen die Adresse aus.">
+        <SchoolSearch value={schoolQuery} onChange={setSchoolQuery} onPick={(n, a) => { setSchoolQuery(n); setSchool(a); }} />
+      </Field>
+      <AddressField legend="Adresse Ihrer Dienststelle" value={school} onChange={setSchool} errors={errors} errorPrefix="school" />
       <Button type="submit">{submitLabel}</Button>
     </form>
   );

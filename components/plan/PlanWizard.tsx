@@ -200,7 +200,7 @@ export function PlanWizard({ cycle, primary = true }: { cycle: CourseCycle; prim
                 <div className="mt-4 grid gap-4">
                   <div className="grid items-start gap-4 sm:grid-cols-2">
                     <Field id="p-from" label="Von"><DateInput id="p-from" value={from} onChange={setFrom} /></Field>
-                    <Field id="p-to" label="Bis" hint="Standard: Ende des Vorbereitungsdienstes"><DateInput id="p-to" value={end} onChange={(v) => setTo(v || undefined)} /></Field>
+                    <Field id="p-to" label="Bis" hint="Standard: Ende des Durchgangs"><DateInput id="p-to" value={end} onChange={(v) => setTo(v || undefined)} /></Field>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="grid content-start gap-2">

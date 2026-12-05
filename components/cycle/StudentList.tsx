@@ -1,14 +1,17 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, Pencil, Plus, Route, School, Trash2, UserPlus, Users } from "lucide-react";
+import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Printer, Route, School, Trash2, UserPlus, Users } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { downloadBlob, printStudentList, studentListDocx, studentListXlsx } from "@/lib/export/studentList";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
+import { DeadlineBadge } from "@/components/cycle/DeadlineBanner";
 import { Button } from "@/components/ui/button";
 import { Coach } from "@/components/Coach";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,8 +25,18 @@ import { MultiDateDialog } from "@/components/visits/MultiDateDialog";
 import { VisitDialog } from "@/components/visits/VisitDialog";
 import { RecalcDistanceButton } from "@/components/visits/RecalcDistanceButton";
 import { StudentDialog } from "./StudentDialog";
-import { isClaimed } from "@/lib/calc/calc";
-import { useCycleForecast } from "./useCycleForecast";
+import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
+
+/** Zooms briefly when the number changes (not on first render). */
+function PopCount({ n }: { n: number }) {
+  const prev = useRef(n);
+  const [pop, setPop] = useState(0);
+  useEffect(() => {
+    if (prev.current !== n) setPop((k) => k + 1);
+    prev.current = n;
+  }, [n]);
+  return <span key={pop} className={cn("inline-block text-lg font-semibold tabular-nums text-primary", pop > 0 && "animate-in zoom-in-150 duration-500 motion-reduce:animate-none")}>{n}</span>;
+}
 
 const OTHER = "__other__";
 
@@ -62,6 +75,7 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
             <Badge variant="secondary">{v.purpose}</Badge>
             {v.planned && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
             {v.autoConfirmed && <Badge variant="outline">automatisch übernommen</Badge>}
+            <DeadlineBadge visit={v} />
           </div>
           <div className="flex items-center gap-1">
             <Button size="icon-sm" variant="ghost" aria-label="Besuch bearbeiten" title="Bearbeiten" onClick={() => onEdit(v)}><Pencil className="size-4" aria-hidden /></Button>
@@ -77,10 +91,13 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const students = useLiveQuery(() => db.students.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const schools = useLiveQuery(() => db.schools.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const visits = useLiveQuery(() => db.visits.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
-  const fc = useCycleForecast(cycle);
   const [editing, setEditing] = useState<Student | null>(null);
   const [adding, setAdding] = useState(false);
+  const [showOtherManual, setShowOtherManual] = useState(false);
+  const [studentsDone, setStudentsDone] = useState(false);
+  const guideVisit = studentsDone && (visits ?? []).length === 0;
   const [quick, setQuick] = useState<Student | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<{ s: Student; n: number } | null>(null);
   const [progress, setProgress] = useState<string>("");
   const [toggled, setToggled] = useState<Set<string>>(new Set());
@@ -91,6 +108,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const focusRow = visits?.find((v) => v.id === focus);
   const focusKey = focusRow ? (focusRow.studentId ?? OTHER) : undefined;
   const open = toggled;
+  const showOther = showOtherManual || (visits ?? []).some((v) => !v.studentId);
   // a newly focused visit always unfolds its person, even if that person was opened by hand before
   const [seenFocus, setSeenFocus] = useState<string | undefined>();
   if (focusKey && focus !== seenFocus) {
@@ -113,8 +131,22 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   if (!students || !schools) return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-label="Lädt" />;
   const schoolOf = (id: string) => schools.find((s) => s.id === id);
   const schoolName = (id: string) => schoolOf(id)?.name ?? "–";
-  const countOf = (id: string) => visits?.filter((v) => v.studentId === id && isClaimed(v)).length ?? 0;
+  const countOf = (id: string) => visits?.filter((v) => v.studentId === id).length ?? 0;
   const others = sortVisits((visits ?? []).filter((v) => !v.studentId));
+
+  async function exportList(kind: "print" | "xlsx" | "docx") {
+    const rows = students!.map((s) => ({ name: s.name, school: schoolName(s.schoolId) }));
+    const title = `Lehramtsanwärter(innen) – ${cycle.name}`;
+    const base = `LAA_${cycle.name}`.replace(/[^\p{L}\p{N}_-]+/gu, "_");
+    try {
+      if (kind === "print") {
+        if (!printStudentList(rows, title)) toast.error("Das Druckfenster wurde blockiert.");
+      } else if (kind === "xlsx") downloadBlob(await studentListXlsx(rows, title), `${base}.xlsx`);
+      else downloadBlob(await studentListDocx(rows, title), `${base}.docx`);
+    } catch {
+      toast.error("Die Liste konnte nicht erstellt werden.");
+    }
+  }
 
   async function afterSave() {
     setProgress("Entfernungen werden vorbereitet …");
@@ -134,44 +166,56 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-medium"><Users className="size-5" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
-        <div className="flex w-full flex-wrap gap-2 md:w-auto">
-          <Coach
-            show={students.length === 0 && !adding}
-            side="left"
-            title="Lehramtsanwärter(in) hinzufügen"
-            text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."
-          >
-            <Button variant={students.length ? "outline" : "default"} onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button>
-          </Coach>
-        </div>
+        {students.length > 0 && (
+          <div className="flex w-full flex-wrap gap-2 md:w-auto">
+            <Popover>
+              <PopoverTrigger render={<Button variant="outline" />}><FileDown className="size-4" aria-hidden />Liste exportieren</PopoverTrigger>
+              <PopoverContent align="end" className="grid w-48 gap-1 p-1">
+                <Button variant="ghost" className="justify-start" onClick={() => exportList("print")}><Printer className="size-4" aria-hidden />Drucken (PDF)</Button>
+                <Button variant="ghost" className="justify-start" onClick={() => exportList("xlsx")}><FileSpreadsheet className="size-4" aria-hidden />Excel</Button>
+                <Button variant="ghost" className="justify-start" onClick={() => exportList("docx")}><FileText className="size-4" aria-hidden />Word</Button>
+              </PopoverContent>
+            </Popover>
+            <Button variant="outline" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button>
+          </div>
+        )}
       </div>
       {progress && <p className="text-sm text-muted-foreground" aria-live="polite">{progress}</p>}
-      {students.length === 0 && (
-        <div className="grid gap-2 rounded-lg border border-dashed p-6 text-sm">
-          <p className="font-medium">So starten Sie:</p>
-          <ol className="list-decimal pl-5 text-muted-foreground">
-            <li>Lehramtsanwärter(in) mit Schule hinzufügen</li>
-            <li>Besuche planen oder direkt eintragen</li>
-            <li>Unter „Abrechnung“ prüfen und als Excel exportieren</li>
-          </ol>
-        </div>
+      {(visits ?? []).length === 0 && (
+        <ol className="grid gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
+          <li className="font-medium">So geht es weiter</li>
+          {[
+            { done: studentsDone, title: students.length ? `Lehramtsanwärter(innen) anlegen (${students.length})` : "Lehramtsanwärter(in) mit Schule anlegen", action: <span className="flex flex-wrap gap-2"><Coach show={!adding && !students.length} side="right" title="Lehramtsanwärter(in) hinzufügen" text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."><Button variant={students.length ? "outline" : "default"} onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button></Coach>{students.length > 0 && <Button onClick={() => setStudentsDone(true)}>Alle angelegt, weiter</Button>}</span> },
+            { done: false, title: "Besuche eintragen oder importieren", action: students.length > 0 ? <CalendarImportDialog cycle={cycle} /> : null },
+            { done: false, title: "Unter „Abrechnung“ prüfen und als Excel exportieren", action: null },
+          ].map((s, i, all) => {
+            const active = !s.done && all.slice(0, i).every((p) => p.done);
+            return (
+              <li key={s.title} className={`flex flex-wrap items-center gap-3 rounded-md p-2 ${active ? "bg-background ring-1 ring-primary" : ""}`}>
+                <span className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${s.done ? "bg-success text-white" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{s.done ? "✓" : i + 1}</span>
+                <span className={`min-w-0 flex-1 ${active ? "font-medium" : "text-muted-foreground"}`}>{s.title}</span>
+                {active && s.action}
+              </li>
+            );
+          })}
+        </ol>
       )}
       <div className="grid gap-3 md:hidden">
         {students.map((s) => {
           const school = schoolOf(s.schoolId);
           return (
-            <div key={s.id} className="grid gap-3 rounded-xl border p-3">
+            <div key={s.id} className={cn("grid gap-3 rounded-xl border p-3", flash === s.id && "row-flash")}>
               <button type="button" className="flex min-h-11 w-full items-start gap-2 text-left" aria-expanded={open.has(s.id)} onClick={() => toggle(s.id)}>
-                {open.has(s.id) ? <ChevronDown className="mt-0.5 size-5 shrink-0" aria-hidden /> : <ChevronRight className="mt-0.5 size-5 shrink-0" aria-hidden />}
+                {open.has(s.id) ? <ChevronDown className="mt-0.5 size-6 shrink-0 rounded-full border bg-background p-0.5 text-primary shadow-sm" aria-hidden /> : <ChevronRight className="mt-0.5 size-6 shrink-0 rounded-full border bg-background p-0.5 text-primary shadow-sm" aria-hidden />}
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{s.name}</span>
                   <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground"><School className="mt-0.5 size-4 shrink-0" aria-hidden />{schoolName(s.schoolId)}</span>
                   {school && <span className="ml-5 block text-xs text-muted-foreground">{school.address.street}, {school.address.postcode} {school.address.city}</span>}
                 </span>
-                <span className="shrink-0 text-sm tabular-nums">{countOf(s.id)}{fc && ` / ${fc.target}`}</span>
+                <span className="shrink-0 text-sm tabular-nums"><PopCount n={countOf(s.id)} /></span>
               </button>
               <div className="flex gap-2">
-                <Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button>
+                <Coach show={guideVisit && s.id === students[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                 <Button size="icon" variant="outline" aria-label={`${s.name} bearbeiten`} onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                 <Button size="icon" variant="outline" aria-label={`${s.name} entfernen`} onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
               </div>
@@ -179,7 +223,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
             </div>
           );
         })}
-        <div className="grid gap-3 rounded-xl border p-3">
+        {showOther && <div className="grid gap-3 rounded-xl border p-3">
           <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left" aria-expanded={open.has(OTHER)} onClick={() => toggle(OTHER)}>
             {open.has(OTHER) ? <ChevronDown className="size-5 shrink-0" aria-hidden /> : <ChevronRight className="size-5 shrink-0" aria-hidden />}
             <Briefcase className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -191,9 +235,9 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           </button>
           <Button variant="outline" onClick={() => setVisitDlg({})}><Plus className="size-4" aria-hidden />Eintrag</Button>
           {open.has(OTHER) && <StudentVisits focusId={focus} title="Sonstige Dienstgeschäfte" visits={others} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />}
-        </div>
+        </div>}
       </div>
-      <div className="max-md:hidden">
+      <div className={cn("max-md:hidden", students.length === 0 && !showOther && "hidden")}>
       <Table>
           <TableHeader>
             <TableRow>
@@ -206,17 +250,19 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           <TableBody>
             {students.map((s) => (
               <Fragment key={s.id}>
-                <TableRow className={cn("cursor-pointer", open.has(s.id) && "border-b-0 bg-muted/50")} onClick={() => toggle(s.id)}>
+                <TableRow className={cn("group/row relative cursor-pointer transition-all duration-150 hover:z-10 hover:bg-background hover:shadow-md motion-reduce:transition-none", open.has(s.id) && "border-b-0 bg-muted/50", flash === s.id && "row-flash")} onClick={() => toggle(s.id)}>
                   <TableCell className="font-medium">
                     <button
                       type="button"
-                      className="flex items-center gap-1 text-left"
+                      className="group flex items-center gap-2 text-left"
                       aria-expanded={open.has(s.id)}
                       title={open.has(s.id) ? "Besuche ausblenden" : "Besuche anzeigen"}
                       onClick={(e) => { e.stopPropagation(); toggle(s.id); }}
                     >
-                      {open.has(s.id) ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                      {s.name}
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border bg-background text-primary shadow-sm transition-colors group-hover/row:border-primary group-hover/row:bg-primary group-hover/row:text-primary-foreground">
+                        {open.has(s.id) ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+                      </span>
+                      <span className="group-hover:underline">{s.name}</span>
                     </button>
                   </TableCell>
                   <TableCell className="whitespace-normal">
@@ -227,9 +273,9 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell>{countOf(s.id)}{fc && ` / ${fc.target}`}</TableCell>
+                  <TableCell><PopCount n={countOf(s.id)} /></TableCell>
                   <TableCell className="space-x-1 text-right" onClick={(e) => e.stopPropagation()}>
-                    <Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button>
+                    <Coach show={guideVisit && s.id === students[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} entfernen`} title="Entfernen" onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
                   </TableCell>
@@ -243,7 +289,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                 )}
               </Fragment>
             ))}
-            <TableRow className={cn("cursor-pointer", open.has(OTHER) && "border-b-0 bg-muted/50")} onClick={() => toggle(OTHER)}>
+            {showOther && <TableRow className={cn("cursor-pointer", open.has(OTHER) && "border-b-0 bg-muted/50")} onClick={() => toggle(OTHER)}>
               <TableCell className="font-medium">
                 <button
                   type="button"
@@ -261,8 +307,8 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
               <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                 <Button size="sm" variant="outline" onClick={() => setVisitDlg({})}><Plus className="size-4" aria-hidden />Eintrag</Button>
               </TableCell>
-            </TableRow>
-            {open.has(OTHER) && (
+            </TableRow>}
+            {showOther && open.has(OTHER) && (
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableCell colSpan={4} className="whitespace-normal">
                   <StudentVisits focusId={focus} title="Sonstige Dienstgeschäfte" visits={others} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />
@@ -272,6 +318,11 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           </TableBody>
         </Table>
       </div>
+      {!showOther && (
+        <button type="button" className="mx-auto flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setShowOtherManual(true)}>
+          <Briefcase className="size-3" aria-hidden />Sonstige Dienstgeschäfte einblenden
+        </button>
+      )}
 
       <VisitDialog target={visitDlg} onClose={() => setVisitDlg(null)} />
       <Dialog open={!!delVisit} onOpenChange={(o) => !o && setDelVisit(null)}>
@@ -295,7 +346,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         student={editing ?? undefined}
         onSaved={afterSave}
       />
-      <MultiDateDialog student={quick} onClose={() => setQuick(null)} onDetails={(s) => { setQuick(null); setVisitDlg({ studentId: s.id }); }} />
+      <MultiDateDialog student={quick} onClose={() => setQuick(null)} onSaved={(id) => { setFlash(id); setTimeout(() => setFlash(null), 4200); }} onDetails={(s) => { setQuick(null); setVisitDlg({ studentId: s.id }); }} />
       <Dialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <DialogContent>
           <DialogHeader>

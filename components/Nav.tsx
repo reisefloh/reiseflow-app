@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 
 const LINKS = [
-  { href: "/zyklus", label: "Vorbereitungsdienst", Icon: CalendarRange, also: "/besuche" },
+  { href: "/zyklus", label: "Durchgang", Icon: CalendarRange, also: "/besuche" },
   { href: "/abrechnung", label: "Abrechnung", Icon: Receipt },
   { href: "/einstellungen", label: "Einstellungen", Icon: Settings },
 ];
@@ -49,6 +49,7 @@ export function Nav() {
                 className={cn(
                   "flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground md:flex-none md:flex-row md:gap-2 md:px-4 md:text-sm md:min-h-9",
                   active && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
+                  later && !active && "opacity-50",
                 )}
               >
                 <l.Icon className="size-4" aria-hidden />
