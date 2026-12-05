@@ -48,22 +48,19 @@ const label = (proposal: CalendarImportProposal) => `${proposal.event.date} ${pr
 const dayMonth = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 const sameAddress = (a: Address, b: Address) => a.street === b.street && a.postcode === b.postcode && a.city === b.city;
 
-const MIXED = "__mixed__";
-
 /** Start location or school as departure; `mixed` marks a group whose events differ. */
 function DepartureSelect({ label, current, mixed, startLocations, schools, onPick }: { label: string; current: Address; mixed?: boolean; startLocations: StartLocation[]; schools: School[]; onPick: (value: string) => void }) {
   const known = startLocations.find((location) => sameAddress(location.address, current));
   const school = known ? undefined : schools.find((item) => item.address.street && sameAddress(item.address, current));
   const options = [
-    ...(mixed ? [{ value: MIXED, label: "Verschieden (je Termin)" }] : []),
-    ...(mixed || known || school || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
+    ...(known || school || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
     ...startLocations.map((location) => ({ value: location.id, label: location.name })),
     ...schools.filter((item) => item.address.street).map((item) => ({ value: `sc:${item.id}`, label: item.name || item.address.street })),
   ];
   return (
-    <Select items={options} value={mixed ? MIXED : known?.id ?? (school ? `sc:${school.id}` : CUR)} onValueChange={(value) => { if (value !== CUR && value !== MIXED) onPick(value as string); }}>
+    <Select items={options} value={mixed ? null : known?.id ?? (school ? `sc:${school.id}` : CUR)} onValueChange={(value) => { if (value && value !== CUR) onPick(value as string); }}>
       <SelectTrigger aria-label={label} size="sm" className="min-w-52 flex-1 sm:flex-none">
-        <SelectValue placeholder="Startort wählen" />
+        <SelectValue placeholder={mixed ? "Verschieden (je Termin)" : "Startort wählen"} />
       </SelectTrigger>
       <SelectContent>
         {options.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}

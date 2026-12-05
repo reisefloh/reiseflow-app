@@ -271,6 +271,8 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
       const done = result.proposals.filter((proposal) => proposal.travelMin !== undefined).length;
       if (result.failed) toast.warning(`${result.failed} Termin${result.failed === 1 ? "" : "e"} ohne berechenbare Route. Zeiten bitte von Hand prüfen.`);
       else toast.success(`Abfahrtszeiten für ${done} Termin${done === 1 ? "" : "e"} berechnet.`);
+    } catch {
+      toast.error("Fahrzeiten konnten nicht berechnet werden. Bitte später erneut versuchen.");
     } finally {
       setTravelBusy(false);
     }
