@@ -96,6 +96,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
       .sort((a, b) => rank(a) - rank(b) || b.match.candidates.length - a.match.candidates.length || a.event.date.localeCompare(b.event.date));
   }, [proposals, groups]);
   const selected = proposals.filter((proposal) => proposal.selected);
+  const ungrossed = selected.filter((proposal) => !proposal.gross);
   const canConfirm = selected.length > 0 && selected.every(proposalCanBeConfirmed);
 
   function reset() {
@@ -275,17 +276,33 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
     }
   }
 
-  function changeDeparture(group: PersonGroup, value: string) {
+  function departureTarget(value: string) {
     const school = value.startsWith("sc:") ? ctx?.schools.find((item) => item.id === value.slice(3)) : undefined;
     const location = school ? undefined : context?.startLocations.find((item) => item.id === value);
     const address = school?.address ?? location?.address;
+    return address ? { address, locationId: location?.id } : undefined;
+  }
+
+  function changeDeparture(group: PersonGroup, value: string) {
+    const to = departureTarget(value);
     const target = group.resolution.kind === "existing" ? group.resolution.studentId : drafts[group.key]?.studentId;
-    if (!address || !target) return;
+    if (!to || !target) return;
     const next = proposals.map((proposal) => proposal.visit.studentId === target
-      ? { ...proposal, departureNote: undefined, visit: { ...proposal.visit, departure: address, departureStartLocationId: location?.id, distanceKm: undefined } }
+      ? { ...proposal, departureNote: undefined, departureLocked: undefined, visit: { ...proposal.visit, departure: to.address, departureStartLocationId: to.locationId, distanceKm: undefined } }
       : proposal);
     setProposals(next);
     if (next.some((proposal) => proposal.visit.studentId === target && proposal.travelMin !== undefined)) void runTravel(next);
+  }
+
+  /** Overrides the departure of one event only; later chaining leaves it alone. */
+  function changeEventDeparture(row: CalendarImportProposal, value: string) {
+    const to = departureTarget(value);
+    if (!to) return;
+    const next = proposals.map((proposal) => proposal.id === row.id
+      ? { ...proposal, departureNote: undefined, departureLocked: true, visit: { ...proposal.visit, departure: to.address, departureStartLocationId: to.locationId, distanceKm: undefined } }
+      : proposal);
+    setProposals(next);
+    if (row.travelMin !== undefined) void runTravel(next);
   }
 
   async function confirm() {
@@ -432,6 +449,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
                       onResolve={resolveGroup}
                       onDraft={editDraft}
                       onDeparture={changeDeparture}
+                      onEventDeparture={changeEventDeparture}
                       onToggle={(proposal, selected) => update(proposal.id, (current) => ({ ...current, selected }))}
                       onEdit={editField}
                       onAdd={addEvent}
@@ -470,6 +488,14 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
           </div>
 
           <DialogFooter>
+            {ungrossed.length > 0 && (
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:mr-auto">
+                {ungrossed.length} Termin{ungrossed.length === 1 ? "" : "e"} nur mit Unterrichtszeit, ohne Fahrzeiten.
+                <Button type="button" variant="outline" size="sm" disabled={travelBusy} onClick={() => void runTravel(proposals)}>
+                  <Route className="size-4" aria-hidden />{travelBusy ? "Berechne …" : "Jetzt berechnen"}
+                </Button>
+              </p>
+            )}
             <Button type="button" variant="outline" onClick={() => { setOpen(false); reset(); }}>Abbrechen</Button>
             {proposals.length > 0 && <Button type="button" disabled={busy || !canConfirm} onClick={() => void confirm()}>{busy ? "Wird übernommen …" : `${selected.length} Besuche übernehmen`}</Button>}
           </DialogFooter>

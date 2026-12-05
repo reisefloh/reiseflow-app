@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyTravelTimes, travelWindow } from "@/lib/calendar/travel";
-import { chainSameDay } from "@/lib/calendar/import";
+import { chainSameDay, departureFor } from "@/lib/calendar/import";
 import type { CalendarImportProposal } from "@/lib/calendar/types";
 
 describe("chainSameDay", () => {
@@ -18,6 +18,19 @@ describe("chainSameDay", () => {
   it("uses already saved visits too", () => {
     const saved = { date: "2026-12-07", startTime: "08:00", destination: addr("Saved") };
     expect(chainSameDay([p("b", "11:00", "Schule B")], { visits: [saved] } as never)[0].visit.departure.street).toBe("Saved");
+  });
+});
+
+describe("departureFor", () => {
+  it("ignores school departures of saved visits and falls back to the default start", () => {
+    const visit = { studentId: "s", departure: addr("Schule A"), destination: addr("Schule B") };
+    const context = {
+      visits: [visit, visit],
+      schools: [{ address: addr("Schule A") }],
+      startLocations: [{ id: "h", address: addr("Home") }],
+      profile: { defaultStartLocationId: "h" },
+    } as never;
+    expect(departureFor("s", context).address.street).toBe("Home");
   });
 });
 

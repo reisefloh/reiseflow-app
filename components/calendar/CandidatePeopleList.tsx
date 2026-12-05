@@ -36,6 +36,7 @@ interface Props {
   onResolve: (group: PersonGroup, value: string) => void;
   onDraft: (group: PersonGroup, patch: Partial<DraftPerson>) => void;
   onDeparture: (group: PersonGroup, locationId: string) => void;
+  onEventDeparture: (proposal: CalendarImportProposal, locationId: string) => void;
   onToggle: (proposal: CalendarImportProposal, selected: boolean) => void;
   onEdit: (proposal: CalendarImportProposal, field: EventField, value: string) => void;
   onAdd: (group: PersonGroup, eventKey: string) => void;
@@ -47,8 +48,32 @@ const label = (proposal: CalendarImportProposal) => `${proposal.event.date} ${pr
 const dayMonth = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 const sameAddress = (a: Address, b: Address) => a.street === b.street && a.postcode === b.postcode && a.city === b.city;
 
+const MIXED = "__mixed__";
+
+/** Start location or school as departure; `mixed` marks a group whose events differ. */
+function DepartureSelect({ label, current, mixed, startLocations, schools, onPick }: { label: string; current: Address; mixed?: boolean; startLocations: StartLocation[]; schools: School[]; onPick: (value: string) => void }) {
+  const known = startLocations.find((location) => sameAddress(location.address, current));
+  const school = known ? undefined : schools.find((item) => item.address.street && sameAddress(item.address, current));
+  const options = [
+    ...(mixed ? [{ value: MIXED, label: "Verschieden (je Termin)" }] : []),
+    ...(mixed || known || school || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
+    ...startLocations.map((location) => ({ value: location.id, label: location.name })),
+    ...schools.filter((item) => item.address.street).map((item) => ({ value: `sc:${item.id}`, label: item.name || item.address.street })),
+  ];
+  return (
+    <Select items={options} value={mixed ? MIXED : known?.id ?? (school ? `sc:${school.id}` : CUR)} onValueChange={(value) => { if (value !== CUR && value !== MIXED) onPick(value as string); }}>
+      <SelectTrigger aria-label={label} size="sm" className="min-w-52 flex-1 sm:flex-none">
+        <SelectValue placeholder="Startort wählen" />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
 /** One compact line per event; the fields open only on request or when something required is missing. */
-function EventRow({ row, resolved, onToggle, onEdit }: { row: CalendarImportProposal; resolved: boolean; onToggle: Props["onToggle"]; onEdit: Props["onEdit"] }) {
+function EventRow({ row, resolved, startLocations, schools, onToggle, onEdit, onEventDeparture }: { row: CalendarImportProposal; resolved: boolean; startLocations: StartLocation[]; schools: School[]; onToggle: Props["onToggle"]; onEdit: Props["onEdit"]; onEventDeparture: Props["onEventDeparture"] }) {
   const [open, setOpen] = useState(false);
   const locked = row.status === "duplicate" || row.status === "outside-cycle";
   const bad = row.selected ? missingFields(row) : [];
@@ -90,6 +115,10 @@ function EventRow({ row, resolved, onToggle, onEdit }: { row: CalendarImportProp
           <Input aria-label={`Beginn ${row.event.title}`} type="time" aria-invalid={bad.includes("startTime")} className={invalidClass(bad.includes("startTime"))} value={row.visit.startTime} onChange={(event) => onEdit(row, "startTime", event.currentTarget.value)} />
           <Input aria-label={`Ende ${row.event.title}`} type="time" aria-invalid={bad.includes("endTime")} className={invalidClass(bad.includes("endTime"))} value={row.visit.endTime} onChange={(event) => onEdit(row, "endTime", event.currentTarget.value)} />
           <div className="sm:col-span-3"><DurationPicker start={row.visit.startTime} end={row.visit.endTime} onPick={(value) => onEdit(row, "endTime", value)} /></div>
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
+            <span className="text-muted-foreground">Abfahrt ab (nur dieser Termin)</span>
+            <DepartureSelect label={`Abfahrtsort ${row.event.title}`} current={row.visit.departure} startLocations={startLocations} schools={schools} onPick={(value) => onEventDeparture(row, value)} />
+          </div>
         </div>
       )}
       {row.event.timeZoneStatus === "unresolved" && <p role="alert" className="text-destructive">Zeitzone unbekannt. Korrigieren Sie Datum oder Uhrzeit vor der Übernahme.</p>}
@@ -98,7 +127,7 @@ function EventRow({ row, resolved, onToggle, onEdit }: { row: CalendarImportProp
 }
 
 /** One card per detected person, like the LAA list of the cycle: switch to adopt, then the dates to keep. */
-export function CandidatePeopleList({ groups, students, startLocations, schools, drafts, proposals, addable, onResolve, onDraft, onDeparture, onToggle, onEdit, onAdd }: Props) {
+export function CandidatePeopleList({ groups, students, startLocations, schools, drafts, proposals, addable, onResolve, onDraft, onDeparture, onEventDeparture, onToggle, onEdit, onAdd }: Props) {
   const [showAll, setShowAll] = useState(false);
   const rank = (group: PersonGroup) => (group.resolution.kind === "existing" ? 0 : group.resolution.kind === "new" ? 1 : group.suggestion ? 2 : 3);
   const sorted = groups.filter((group) => group.key).sort((a, b) => rank(a) - rank(b));
@@ -173,31 +202,21 @@ export function CandidatePeopleList({ groups, students, startLocations, schools,
             {resolved && existing && missing.has("destination") && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Schuladresse (bei der Person bzw. Schule).</p>}
             {resolved && missing.has("departure") && <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Startort (im Profil).</p>}
 
-            {resolved && chosen.length > 0 && (() => {
-              const current = chosen[0].visit.departure;
-              const known = startLocations.find((location) => sameAddress(location.address, current));
-              const school = known ? undefined : schools.find((item) => item.address.street && sameAddress(item.address, current));
-              const options = [
-                ...(known || school || !current.street ? [] : [{ value: CUR, label: `${current.street}, ${current.city}` }]),
-                ...startLocations.map((location) => ({ value: location.id, label: location.name })),
-                ...schools.filter((item) => item.address.street).map((item) => ({ value: `sc:${item.id}`, label: item.name || item.address.street })),
-              ];
-              return (
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">Abfahrt ab</span>
-                  <Select items={options} value={known?.id ?? (school ? `sc:${school.id}` : CUR)} onValueChange={(value) => { if (value !== CUR) onDeparture(group, value as string); }}>
-                    <SelectTrigger aria-label={`Abfahrtsort für ${group.displayName}`} size="sm" className="min-w-52 flex-1 sm:flex-none">
-                      <SelectValue placeholder="Startort wählen" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {options.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              );
-            })()}
+            {resolved && chosen.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Abfahrt ab (alle Termine)</span>
+                <DepartureSelect
+                  label={`Abfahrtsort für ${group.displayName}`}
+                  current={chosen[0].visit.departure}
+                  mixed={chosen.some((row) => !sameAddress(row.visit.departure, chosen[0].visit.departure))}
+                  startLocations={startLocations}
+                  schools={schools}
+                  onPick={(value) => onDeparture(group, value)}
+                />
+              </div>
+            )}
             <ul className="grid gap-1.5">
-              {rows.map((row) => <EventRow key={row.id} row={row} resolved={resolved} onToggle={onToggle} onEdit={onEdit} />)}
+              {rows.map((row) => <EventRow key={row.id} row={row} resolved={resolved} startLocations={startLocations} schools={schools} onToggle={onToggle} onEdit={onEdit} onEventDeparture={onEventDeparture} />)}
             </ul>
             {resolved && addable.length > 0 && (
               <Select

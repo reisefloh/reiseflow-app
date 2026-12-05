@@ -62,11 +62,12 @@ export function assignEvents(proposals: CalendarImportProposal[], eventKeys: str
 const inCycle = (date: string, cycle: CourseCycle) => date >= cycle.startDate && date <= cycle.endDate;
 const timeValid = (value?: string) => !!value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
-/** Most frequent departure of this person's saved visits; the default start location when there are none. */
+/** Most frequent departure of this person's saved visits, ignoring school-to-school trips; the default start location when there are none. */
 export function departureFor(studentId: string | undefined, context: ProposalContext): { address: Address; startLocationId?: string } {
   const counts = new Map<string, { n: number; visit: Visit }>();
+  const schoolKeys = new Set((context.schools ?? []).filter((item) => item.address.street).map((item) => addressKey(item.address)));
   for (const visit of context.visits) {
-    if (!studentId || visit.studentId !== studentId || !visit.departure.street) continue;
+    if (!studentId || visit.studentId !== studentId || !visit.departure.street || schoolKeys.has(addressKey(visit.departure))) continue;
     const k = addressKey(visit.departure);
     counts.set(k, { n: (counts.get(k)?.n ?? 0) + 1, visit });
   }
@@ -155,7 +156,7 @@ export function chainSameDay(proposals: CalendarImportProposal[], context: Propo
   const live = (p: CalendarImportProposal) => !!p.visit.studentId && !!p.event.startTime && p.status !== "discarded" && p.status !== "duplicate" && p.status !== "outside-cycle";
   return proposals.map((proposal) => {
     const start = proposal.event.startTime;
-    if (!live(proposal) || !start || (onlyDates && !onlyDates.has(proposal.visit.date))) return proposal;
+    if (!live(proposal) || !start || proposal.departureLocked || (onlyDates && !onlyDates.has(proposal.visit.date))) return proposal;
     const before = [
       ...context.visits.filter((v) => v.date === proposal.visit.date && v.startTime < start && v.destination.street).map((v) => ({ at: v.startTime, to: v.destination, studentId: v.studentId, proposalId: undefined as string | undefined })),
       ...proposals.filter((p) => p.id !== proposal.id && live(p) && p.visit.date === proposal.visit.date && p.event.startTime! < start && p.visit.destination.street).map((p) => ({ at: p.event.startTime!, to: p.visit.destination, studentId: p.visit.studentId, proposalId: p.id as string | undefined })),
@@ -208,6 +209,7 @@ export function updateProposalStudent(proposal: CalendarImportProposal, studentI
     travelMin: undefined,
     gross: undefined,
     departureNote: undefined,
+    departureLocked: undefined,
     match,
     selected: !!student && proposal.status !== "outside-cycle" && proposal.status !== "duplicate",
     status: proposal.status === "outside-cycle" || proposal.status === "duplicate"

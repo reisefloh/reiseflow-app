@@ -53,4 +53,6 @@ export interface CalendarImportProposal {
   gross?: GrossBreakdown;
   /** Why the departure differs from the usual one, e.g. a previous visit the same day. */
   departureNote?: { place: string; time: string; person: string; proposalId?: string };
+  /** Departure chosen by hand for this event; same-day chaining must not overwrite it. */
+  departureLocked?: boolean;
 }
