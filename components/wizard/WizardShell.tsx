@@ -16,6 +16,7 @@ import { StepPersonal } from "./StepPersonal";
 import { StepBank } from "./StepBank";
 import { StepStartLocations } from "./StepStartLocations";
 import { StepCycle } from "./StepCycle";
+import { ZfslSelect } from "./ZfslSelect";
 
 export interface StepProps {
   profile: TeacherProfile;
@@ -118,7 +119,8 @@ export function WizardShell() {
         </div>
         <CardTitle className="pt-2 text-xl">{title}</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-5">
+        {step === 0 && <ZfslSelect />}
         <Component key={step} profile={profile} onDone={done} onBack={() => setStep(Math.max(0, step - 1))} />
       </CardContent>
     </Card>
