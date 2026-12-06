@@ -32,6 +32,11 @@ export default function DatenschutzPage() {
       </section>
 
       <section className="grid gap-1">
+        <h2 className="font-medium">Anfragen und Anhänge</h2>
+        <p>Wenn Sie eine Anfrage senden, speichern wir deren Kategorie und Nachricht, Ihre freiwillig angegebene E-Mail-Adresse sowie einen eventuellen Anhang auf dem Server zur Bearbeitung. Ein Anhang ist über einen zufälligen Download-Link höchstens 30 Tage abrufbar. Wer den Link kennt, kann die Datei herunterladen; geben Sie ihn daher nur an vertrauenswürdige Personen weiter. Anfragen und Dateien werden vom Betreiber nach der Bearbeitung beziehungsweise gemäß der Aufbewahrungsregelung gelöscht. Ein optional von Ihnen erstelltes GitHub-Issue und darin veröffentlichte Angaben oder Links sind öffentlich.</p>
+      </section>
+
+      <section className="grid gap-1">
         <h2 className="font-medium">Server-Logdaten</h2>
         <p>Beim Aufruf der Seite verarbeitet der Server technisch notwendige Verbindungsdaten (z. B. IP-Adresse, Zeitpunkt, aufgerufene Adresse), um die Seite auszuliefern und den Betrieb zu sichern (Art. 6 Abs. 1 lit. f DSGVO). Die Seite wird über einen Server bei Hetzner (Deutschland) betrieben und über einen Cloudflare-Tunnel erreichbar gemacht. Cloudflare verarbeitet dabei den Datenverkehr als Auftragsverarbeiter.</p>
       </section>

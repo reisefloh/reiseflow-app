@@ -8,6 +8,8 @@ services:
     env_file: [.env]
     environment:
       NODE_ENV: production
+    volumes:
+      - /opt/reisefloh/uploads:/opt/reisefloh/uploads
   cloudflared:
     image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2025.11.1}
     restart: unless-stopped

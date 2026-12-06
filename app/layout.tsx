@@ -6,6 +6,7 @@ import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { PwaStatus } from "@/components/PwaStatus";
 import { Toaster } from "@/components/ui/sonner";
+import { RequestDialog } from "@/components/RequestDialog";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -37,7 +38,7 @@ export default function RootLayout({ children }: {
           </Suspense>
           {children}
           <footer className="mt-10 border-t pt-4 text-xs text-muted-foreground print:hidden">
-                    <span data-note>Ihre Daten werden nur auf diesem Gerät gespeichert. Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet.</span>{" "}<Link className="underline" href="/impressum">Impressum</Link> · <Link className="underline" href="/datenschutz">Datenschutz</Link>
+                    <span data-note>Ihre Abrechnungsdaten werden nur auf diesem Gerät gespeichert. Für die Entfernungsberechnung werden lediglich Adressen an einen Routendienst gesendet.</span>{" "}<Link className="underline" href="/impressum">Impressum</Link> · <Link className="underline" href="/datenschutz">Datenschutz</Link> · <RequestDialog footer />
             <span className="ml-2 opacity-60">Build {new Date(process.env.NEXT_PUBLIC_BUILD_TIME ?? 0).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" })}</span>
           </footer>
         </main>
