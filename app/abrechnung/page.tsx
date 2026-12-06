@@ -124,7 +124,7 @@ export default function AbrechnungPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-4">
-              <div className="grid gap-1">
+              <div className="grid w-full max-w-64 gap-1">
                 <Label htmlFor="zyklus">Durchgang</Label>
                 <Select items={data.cycles.map((c) => ({ value: c.id, label: c.name }))} value={cycle.id} onValueChange={(v) => setPicked(v as string)}>
                   <SelectTrigger id="zyklus" className="w-64">
