@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RequestDialog } from "@/components/RequestDialog";
 
 const guides = [
   {
@@ -210,6 +211,11 @@ export function HelpContent() {
           ))}
         </section>
       )}
+      <section className="grid justify-items-start gap-2" aria-labelledby="request-heading">
+        <h2 id="request-heading" className="text-xl font-semibold">Anfrage senden</h2>
+        <p className="text-sm text-muted-foreground">Sie haben eine Frage, einen Hinweis oder möchten eine Vorlage bereitstellen?</p>
+        <RequestDialog />
+      </section>
     </div>
   );
 }
