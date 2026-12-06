@@ -146,7 +146,7 @@ export function NewCycleButton({ label = "Neuer Durchgang", cycle, ghost, primar
               </Select>
             </Field>
             {custom ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field id="nc-start-date" label="Beginn" error={errors.startDate}>
                   <Input id="nc-start-date" type="date" value={start} onChange={(e) => changeStart(e.target.value)} />
                 </Field>
