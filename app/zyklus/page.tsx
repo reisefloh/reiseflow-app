@@ -53,14 +53,14 @@ export default function ZyklusPage() {
       <div className="flex flex-wrap items-stretch gap-1" role="tablist" aria-label="Durchgänge">
         {(allCycles ?? []).map((c) =>
           c.id === cycle.id ? (
-            <div key={c.id} role="tab" aria-selected className="relative z-10 -mb-px flex items-center gap-1 rounded-t-xl border border-b-transparent border-t-4 border-t-primary bg-card py-2.5 pr-2 pl-5">
-              <h1 className="text-xl font-semibold">
+            <div key={c.id} role="tab" aria-selected className="relative z-10 -mb-px flex max-w-full min-w-0 items-center gap-1 rounded-t-xl border border-b-transparent border-t-4 border-t-primary bg-card py-2.5 pr-2 pl-5">
+              <h1 className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere]">
                 <span className="rounded-sm bg-gradient-to-b from-transparent from-60% to-yellow-300 to-60% px-1 dark:to-yellow-400/80">{c.name}</span>
               </h1>
               <NewCycleButton cycle={c} />
             </div>
           ) : (
-            <button key={c.id} type="button" role="tab" aria-selected={false} className="flex items-center rounded-t-lg border border-b-0 bg-muted px-3 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground" onClick={() => setActiveCycle(c.id)}>
+            <button key={c.id} type="button" role="tab" aria-selected={false} className="flex min-h-11 max-w-full items-center rounded-t-lg border border-b-0 bg-muted px-3 text-left text-sm text-muted-foreground [overflow-wrap:anywhere] hover:bg-muted/60 hover:text-foreground" onClick={() => setActiveCycle(c.id)}>
               {c.name}
             </button>
           ),

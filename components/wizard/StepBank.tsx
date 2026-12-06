@@ -51,7 +51,7 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter" }: St
       </Field>
       <div className="grid gap-2">
         <Label>Ist dieses Konto dem Landesamt schon bekannt?</Label>
-        <RadioGroup value={known ? "ja" : "nein"} onValueChange={(v) => setKnown(v === "ja")} className="flex flex-wrap gap-x-6 gap-y-2">
+        <RadioGroup value={known ? "ja" : "nein"} onValueChange={(v) => setKnown(v === "ja")} className="flex flex-wrap gap-x-6 gap-y-3">
           <Label className="flex items-center gap-2"><RadioGroupItem value="ja" /> Ja, bekanntes Konto</Label>
           <Label className="flex items-center gap-2"><RadioGroupItem value="nein" /> Nein, neues Konto</Label>
         </RadioGroup>

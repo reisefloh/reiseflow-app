@@ -81,7 +81,7 @@ export function WizardShell() {
       {!started ? (
         <div data-welcome className="grid justify-items-center gap-6 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-8 text-center sm:py-10">
           <Logo plain className="h-12 w-auto text-primary" />
-          <h1 className="grid gap-3 text-[clamp(2rem,10vw,3rem)] font-extrabold leading-none tracking-tight sm:text-7xl">
+          <h1 className="grid max-w-full gap-3 text-[clamp(2rem,10vw,3rem)] font-extrabold leading-none tracking-tight sm:text-7xl">
             <span className="animate-in fade-in slide-in-from-bottom-3 duration-500 motion-reduce:animate-none">Reisefloh</span>
             <span className="justify-self-center rounded-sm bg-gradient-to-b from-transparent from-60% to-yellow-300 to-60% px-2 text-foreground animate-in fade-in slide-in-from-bottom-3 duration-500 [animation-delay:150ms] fill-mode-backwards motion-reduce:animate-none dark:to-yellow-400/80">rechnet ab</span>
             <span className="mt-2 text-lg font-semibold tracking-[0.14em] text-primary uppercase animate-in fade-in duration-500 [animation-delay:350ms] fill-mode-backwards motion-reduce:animate-none sm:text-2xl">für Fachleiter</span>
