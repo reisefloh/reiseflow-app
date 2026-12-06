@@ -19,8 +19,8 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Hilfe", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ihre Vorteile" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Besuche schneller eintragen" })).toBeVisible();
-  await expect(page.getByText(/erstellt zunächst Besuchsvorschläge/)).toBeVisible();
-  await expect(page.getByText(/speichert nichts automatisch/)).toBeVisible();
+  await expect(page.getByText(/passende Kalendereinträge als Besuchsvorschläge/)).toBeVisible();
+  await expect(page.getByText(/nur die Besuche, die Sie nach dem Prüfen übernehmen/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Besuche vorausplanen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kalenderimport" })).toBeVisible();
