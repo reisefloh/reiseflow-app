@@ -90,7 +90,7 @@ export function SchoolSearch({ value: q, onChange, onPick }: Props) {
                 id={`scname-opt-${i}`}
                 role="option"
                 aria-selected={i === active}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-muted ${i === active ? "bg-muted" : ""}`}
+                className={`min-h-11 w-full px-3 py-2 text-left text-sm [overflow-wrap:anywhere] hover:bg-muted ${i === active ? "bg-muted" : ""}`}
                 onClick={() => pick(row)}
               >
                 <span className="font-medium">{row[1]}</span>

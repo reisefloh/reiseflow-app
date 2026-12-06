@@ -41,7 +41,7 @@ export function DefaultDurationsEditor() {
         Typische Dauer je Anlass. Bei neuen Besuchen geben Sie nur den Beginn ein, das Ende wird vorausgefüllt und kann geändert werden.
       </p>
       {PURPOSES.map((p) => (
-        <div key={p} className="grid grid-cols-[1fr_8rem] items-center gap-3">
+        <div key={p} className="grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-3">
           <span className="text-sm font-medium">{p}</span>
           <Input aria-label={`${p} Dauer in Minuten`} type="number" min={5} max={720} step={5} placeholder="Minuten" value={mins[p] ?? ""} onChange={(e) => setMins((m) => ({ ...m, [p]: e.target.value }))} />
         </div>

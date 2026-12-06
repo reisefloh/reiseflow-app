@@ -37,7 +37,7 @@ function FitSheet({ children }: { children: React.ReactNode }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={ref}>
+    <div ref={ref} className="min-w-0 overflow-x-auto print:overflow-visible">
       <div className="sheet-fit" style={{ zoom }}>{children}</div>
     </div>
   );
@@ -124,10 +124,10 @@ export default function AbrechnungPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-4">
-              <div className="grid gap-1">
+              <div className="grid w-full gap-1 sm:w-auto">
                 <Label htmlFor="zyklus">Durchgang</Label>
                 <Select items={data.cycles.map((c) => ({ value: c.id, label: c.name }))} value={cycle.id} onValueChange={(v) => setPicked(v as string)}>
-                  <SelectTrigger id="zyklus" className="w-64">
+                  <SelectTrigger id="zyklus" className="w-full sm:w-64">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

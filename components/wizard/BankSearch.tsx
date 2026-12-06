@@ -63,7 +63,7 @@ export function BankSearch({ value, onChange, onPick, index }: Props) {
                 id={`bank-opt-${i}`}
                 role="option"
                 aria-selected={i === active}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-muted ${i === active ? "bg-muted" : ""}`}
+                className={`min-h-11 w-full px-3 py-2 text-left text-sm [overflow-wrap:anywhere] hover:bg-muted ${i === active ? "bg-muted" : ""}`}
                 onClick={() => pick(b)}
               >
                 <span className="font-medium">{b.name}</span>

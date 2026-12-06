@@ -50,7 +50,7 @@ export function StepCycle({ onDone, onBack }: StepProps) {
         </div>
       </Field>
       {custom ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field id="wz-from" label="Beginn" error={start ? undefined : "Beginn angeben."}>
             <Input id="wz-from" type="date" value={start} onChange={(e) => { setStart(e.target.value); if (e.target.value) setEnd(intakeEnd(e.target.value)); }} />
           </Field>
@@ -61,7 +61,7 @@ export function StepCycle({ onDone, onBack }: StepProps) {
       ) : (
         <p className="text-sm text-muted-foreground">Ende: {dateDE(end)}</p>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={onBack}>Zurück</Button>
         <Button type="button" disabled={invalid} onClick={go}>Durchgang anlegen und loslegen</Button>
       </div>

@@ -72,7 +72,7 @@ export function AddressField({ legend, value, onChange, errors = {}, errorPrefix
           <ul className="absolute top-full z-10 mt-1 w-full rounded-md border bg-popover shadow-md" role="listbox">
             {suggestions.map((s, i) => (
               <li key={i} role="option" aria-selected={false}>
-                <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => pick(s)}>
+                <button type="button" className="min-h-11 w-full px-3 py-2 text-left text-sm [overflow-wrap:anywhere] hover:bg-muted" onClick={() => pick(s)}>
                   {s.label}
                 </button>
               </li>
@@ -80,7 +80,7 @@ export function AddressField({ legend, value, onChange, errors = {}, errorPrefix
           </ul>
         )}
       </div>
-      <div className="grid grid-cols-[8rem_1fr] gap-3">
+      <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-start gap-3">
         <div className="grid gap-1">
           <Label htmlFor={`${id}-plz`}>PLZ</Label>
           <Input

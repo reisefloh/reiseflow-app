@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 export async function seedCalendarApp(page: Page, existingVisit = false) {
   await page.goto("/zyklus");
-  await expect(page.getByRole("heading", { name: "Willkommen – kurze Einrichtung" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Reisefloh rechnet ab/ })).toBeVisible();
   await page.evaluate(async (withVisit) => {
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("sheet-filler");

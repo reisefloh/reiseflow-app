@@ -56,7 +56,7 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
     <ul className="grid gap-2">
       {visits.map((v) => (
         <li key={v.id} data-visit={v.id} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2", v.id === focusId && "border-primary ring-2 ring-primary/30")}>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 [overflow-wrap:anywhere]">
             <span className="flex items-center gap-1.5 font-medium">
               <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
               {format(parseISO(v.date), "EEE, dd.MM.yyyy", { locale: de })}
@@ -168,7 +168,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-medium"><Users className="size-5" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
+        <h2 className="flex min-w-0 items-center gap-2 text-lg font-medium [overflow-wrap:anywhere]"><Users className="size-5 shrink-0" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
         {students.length > 0 && (
           <div className="flex w-full flex-wrap gap-2 md:w-auto">
             <GrossTimesButton cycleId={cycle.id} />
@@ -189,7 +189,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         <ol className="grid gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
           <li className="font-medium">So geht es weiter</li>
           {[
-            { done: studentsDone, title: students.length ? `Lehramtsanwärter(innen) anlegen (${students.length})` : "Lehramtsanwärter(in) mit Schule anlegen", action: <span className="flex flex-wrap gap-2"><Coach show={!adding && !students.length} side="right" title="Lehramtsanwärter(in) hinzufügen" text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."><Button variant={students.length ? "outline" : "default"} onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button></Coach>{students.length > 0 && <Button onClick={() => setStudentsDone(true)}>Alle angelegt, weiter</Button>}</span> },
+            { done: studentsDone, title: students.length ? `Lehramtsanwärter(innen) anlegen (${students.length})` : "Lehramtsanwärter(in) mit Schule anlegen", action: <span className="flex max-w-full min-w-0 flex-wrap gap-2"><Coach show={!adding && !students.length} side="right" title="Lehramtsanwärter(in) hinzufügen" text="Legen Sie Ihre Lehramtsanwärter(innen) mit ihrer Schule an. Danach können Sie Besuche planen oder eintragen."><Button variant={students.length ? "outline" : "default"} onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button></Coach>{students.length > 0 && <Button onClick={() => setStudentsDone(true)}>Alle angelegt, weiter</Button>}</span> },
             { done: false, title: "Besuche eintragen oder importieren", action: students.length > 0 ? <CalendarImportDialog cycle={cycle} /> : null },
             { done: false, title: "Unter „Abrechnung“ prüfen und als Excel exportieren", action: null },
           ].map((s, i, all) => {
@@ -211,7 +211,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
             <div key={s.id} className={cn("grid gap-3 rounded-xl border p-3", flash === s.id && "row-flash")}>
               <button type="button" className="flex min-h-11 w-full items-start gap-2 text-left" aria-expanded={open.has(s.id)} onClick={() => toggle(s.id)}>
                 {open.has(s.id) ? <ChevronDown className="mt-0.5 size-6 shrink-0 rounded-full border bg-background p-0.5 text-primary shadow-sm" aria-hidden /> : <ChevronRight className="mt-0.5 size-6 shrink-0 rounded-full border bg-background p-0.5 text-primary shadow-sm" aria-hidden />}
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <span className="block font-medium">{s.name}</span>
                   <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground"><School className="mt-0.5 size-4 shrink-0" aria-hidden />{schoolName(s.schoolId)}</span>
                   {school && <span className="ml-5 block text-xs text-muted-foreground">{school.address.street}, {school.address.postcode} {school.address.city}</span>}
@@ -323,7 +323,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         </Table>
       </div>
       {!showOther && (
-        <button type="button" className="mx-auto flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setShowOtherManual(true)}>
+        <button type="button" className="mx-auto flex min-h-11 items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setShowOtherManual(true)}>
           <Briefcase className="size-3" aria-hidden />Sonstige Dienstgeschäfte einblenden
         </button>
       )}

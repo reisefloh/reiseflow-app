@@ -43,7 +43,7 @@ export function Coach({ show, title, text, next, children, side = "bottom" }: Pr
   }, [visible]);
 
   return (
-    <span className="relative inline-flex">
+    <span className="relative inline-flex max-w-full min-w-0">
       {children}
       <Popover open={visible}>
         <PopoverTrigger render={<span aria-hidden className="pointer-events-none absolute inset-0" />} nativeButton={false} />

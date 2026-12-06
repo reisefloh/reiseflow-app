@@ -80,18 +80,18 @@ export function WizardShell() {
       {!started ? (
         <div data-welcome className="grid justify-items-center gap-6 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 py-8 text-center sm:py-10">
           <Logo plain className="h-12 w-auto text-primary" />
-          <h1 className="grid gap-3 text-5xl font-extrabold leading-none tracking-tight sm:text-7xl">
+          <h1 className="grid max-w-full gap-3 text-4xl font-extrabold leading-none tracking-tight sm:text-7xl">
             <span className="animate-in fade-in slide-in-from-bottom-3 duration-500 motion-reduce:animate-none">Reisefloh</span>
             <span className="justify-self-center rounded-sm bg-gradient-to-b from-transparent from-60% to-yellow-300 to-60% px-2 text-foreground animate-in fade-in slide-in-from-bottom-3 duration-500 [animation-delay:150ms] fill-mode-backwards motion-reduce:animate-none dark:to-yellow-400/80">rechnet ab</span>
             <span className="mt-2 text-lg font-semibold tracking-[0.14em] text-primary uppercase animate-in fade-in duration-500 [animation-delay:350ms] fill-mode-backwards motion-reduce:animate-none sm:text-2xl">für Fachleiter</span>
           </h1>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
-          <button type="button" className="-mt-3 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => file.current?.click()}>Bereits eine Sicherung? Jetzt laden</button>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Lock className="size-4" aria-hidden />
+          <button type="button" className="-mt-3 min-h-11 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => file.current?.click()}>Bereits eine Sicherung? Jetzt laden</button>
+          <p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
+            <Lock className="size-4 shrink-0" aria-hidden />
             Ihre Daten bleiben nur auf Ihrem Gerät.
-            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setPrivacyOpen(true)}>Mehr erfahren</button>
+            <button type="button" className="min-h-11 underline underline-offset-2 hover:text-foreground" onClick={() => setPrivacyOpen(true)}>Mehr erfahren</button>
           </p>
           <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
             <DialogContent>
