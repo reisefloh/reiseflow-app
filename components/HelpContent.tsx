@@ -63,7 +63,7 @@ const guides = [
     icon: ClipboardList,
     steps: [
       "Öffnen Sie „Abrechnung“ und wählen Sie gegebenenfalls den gewünschten Durchgang.",
-      "Prüfen Sie die Angaben und ergänzen Sie fehlende Kilometer. Drucken Sie die Abrechnung oder laden Sie sie als Excel-Datei herunter.",
+      "Prüfen Sie noch einmal die Angaben. Drucken Sie die Abrechnung oder laden Sie sie als Excel-Datei herunter.",
       "Markieren Sie die Besuche anschließend als abgerechnet. Unter „Bereits abgerechnet“ können Sie die Markierung rückgängig machen.",
     ],
   },
@@ -71,9 +71,9 @@ const guides = [
 
 const benefits = [
   {
-    title: "Besuche schneller eintragen",
+    title: "UBs direkt aus Ihrem persönlichen Kalender übernehmen",
     icon: CalendarDays,
-    description: "Der Import erstellt zunächst Besuchsvorschläge aus passenden Kalendereinträgen und speichert nichts automatisch. Erkannte Termine und Zeiten müssen Sie so nicht einzeln neu eintragen; prüfen Sie die Vorschläge und übernehmen Sie nur die gewünschten Besuche.",
+    description: "Übernehmen Sie Ihre UBs direkt aus Ihrem persönlichen Kalender, ohne Termine und Zeiten einzeln neu einzutragen. Oder legen Sie einen Besuch mit einem Klick auf „Besuch“ bei der jeweiligen Person bequem von Hand an. Der Kalenderimport erstellt zunächst Vorschläge und speichert nichts automatisch; prüfen Sie diese und übernehmen Sie nur die gewünschten Besuche.",
   },
   {
     title: "Weniger Rechenarbeit",
