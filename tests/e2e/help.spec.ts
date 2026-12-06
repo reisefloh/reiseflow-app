@@ -18,6 +18,8 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   await page.getByRole("link", { name: "Hilfe", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hilfe", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ihre Vorteile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Besuche schneller eintragen" })).toBeVisible();
+  await expect(page.getByText(/statt Datum und Uhrzeit jedes Besuchs einzeln einzutragen/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Besuche vorausplanen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kalenderimport" })).toBeVisible();

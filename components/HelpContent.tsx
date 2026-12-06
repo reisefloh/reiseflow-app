@@ -71,6 +71,11 @@ const guides = [
 
 const benefits = [
   {
+    title: "Besuche schneller eintragen",
+    icon: CalendarDays,
+    description: "Übernehmen Sie passende Kalendereinträge als Besuchsvorschläge, statt Datum und Uhrzeit jedes Besuchs einzeln einzutragen. Prüfen Sie die Vorschläge und übernehmen Sie die gewünschten Termine.",
+  },
+  {
     title: "Weniger Rechenarbeit",
       icon: Calculator,
       description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
