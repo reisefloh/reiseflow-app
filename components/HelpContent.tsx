@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarDays,
+  CheckCheck,
   ClipboardList,
   FileCheck2,
   FileQuestion,
@@ -78,6 +79,11 @@ const benefits = [
       title: "Fertige Abrechnung",
       icon: FileCheck2,
       description: "Die App füllt das offizielle NRW-Formular aus. Sie können es drucken oder als Excel-Datei herunterladen.",
+    },
+    {
+      title: "Den Kurs mehrfach abrechnen",
+      icon: CheckCheck,
+      description: "Sie können im selben Durchgang weitere Besuche abrechnen, ohne den Kurs neu anzulegen. Bereits abgerechnete Besuche bleiben markiert; offene erkennen Sie auf einen Blick.",
     },
     {
       title: "Besuche vorausplanen",
