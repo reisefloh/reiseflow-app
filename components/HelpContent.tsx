@@ -55,7 +55,7 @@ const guides = [
       "Wählen Sie im Durchgang „Kalendertermine importieren“. Bei einem leeren Durchgang ist der Import direkt verfügbar; wenn bereits Personen, aber noch keine Besuche angelegt sind, wählen Sie zuerst „Alle angelegt, weiter“.",
       "Wählen Sie eine .ics-Datei, eine HTTPS-Kalender-URL oder Google Kalender, wenn der Zugriff dafür eingerichtet wurde. Andernfalls nutzen Sie eine .ics-Datei.",
       "Prüfen Sie die erkannten Personen und Termine. Neue Personen können Sie beim Import mit ihrer Schule anlegen. Ergänzen Sie die benötigten Angaben und wählen Sie bei Bedarf „Abfahrtszeiten berechnen“. Wählen Sie anschließend die gewünschten Termine aus.",
-      "Übernehmen Sie die Besuche erst, wenn Sie die Angaben geprüft haben.",
+      "Übernehmen Sie die geprüften Besuche; sie stehen automatisch zur Abrechnung bereit. Dort prüfen und exportieren Sie die Abrechnung.",
     ],
   },
   {

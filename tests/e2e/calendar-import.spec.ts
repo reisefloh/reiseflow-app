@@ -46,6 +46,13 @@ test("imports a new person and visit into an empty cycle", async ({ page }) => {
   expect(await storedVisitCount(page)).toBe(1);
 });
 
+test("keeps the existing import entry points", async ({ page }) => {
+  await seedCalendarApp(page);
+  await page.getByRole("button", { name: "Alle angelegt, weiter" }).click();
+  await page.getByRole("button", { name: "Kalendertermine importieren" }).click();
+  await expect(page.getByRole("dialog", { name: "Kalendertermine importieren" })).toBeVisible();
+});
+
 test("imports selected visits from an .ics file after review", async ({ page }) => {
   await seedCalendarApp(page);
   await page.getByRole("button", { name: "Kalendertermine importieren" }).click();
