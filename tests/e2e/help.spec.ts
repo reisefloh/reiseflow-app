@@ -20,7 +20,6 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Ihre Vorteile" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "UBs direkt aus Ihrem persönlichen Kalender übernehmen" })).toBeVisible();
   await expect(page.getByText(/ohne Termine und Zeiten einzeln neu einzutragen/)).toBeVisible();
-  await expect(page.getByText(/speichert nichts automatisch/)).toBeVisible();
   await expect(page.getByText(/legen Sie einen Besuch mit einem Klick auf „Besuch“/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Besuche vorausplanen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toBeVisible();

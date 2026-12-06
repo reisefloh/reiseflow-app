@@ -73,7 +73,7 @@ const benefits = [
   {
     title: "UBs direkt aus Ihrem persönlichen Kalender übernehmen",
     icon: CalendarDays,
-    description: "Übernehmen Sie Ihre UBs direkt aus Ihrem persönlichen Kalender, ohne Termine und Zeiten einzeln neu einzutragen. Oder legen Sie einen Besuch mit einem Klick auf „Besuch“ bei der jeweiligen Person bequem von Hand an. Der Kalenderimport erstellt zunächst Vorschläge und speichert nichts automatisch; prüfen Sie diese und übernehmen Sie nur die gewünschten Besuche.",
+    description: "Übernehmen Sie Ihre UBs direkt aus Ihrem persönlichen Kalender, ohne Termine und Zeiten einzeln neu einzutragen. Oder legen Sie einen Besuch mit einem Klick auf „Besuch“ bei der jeweiligen Person bequem von Hand an.",
   },
   {
     title: "Weniger Rechenarbeit",
