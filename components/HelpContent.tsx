@@ -73,7 +73,7 @@ const benefits = [
   {
     title: "Besuche schneller eintragen",
     icon: CalendarDays,
-    description: "Übernehmen Sie passende Kalendereinträge als Besuchsvorschläge, statt Datum und Uhrzeit jedes Besuchs einzeln einzutragen. Prüfen Sie die Vorschläge und übernehmen Sie die gewünschten Termine.",
+    description: "Der Import erstellt zunächst Besuchsvorschläge aus passenden Kalendereinträgen und speichert nichts automatisch. Erkannte Termine und Zeiten müssen Sie so nicht einzeln neu eintragen; prüfen Sie die Vorschläge und übernehmen Sie nur die gewünschten Besuche.",
   },
   {
     title: "Weniger Rechenarbeit",
