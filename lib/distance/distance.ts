@@ -1,4 +1,5 @@
 import type { Address } from "@/lib/db/types";
+import { apiFetch } from "@/lib/analytics/api-wrapper";
 
 /** Round trip = one-way × 2, rounded up to whole km (sheet needs integers). */
 export function roundTripKm(oneWayKm: number): number {
@@ -17,7 +18,7 @@ export function addressKey(a: Address): string {
 export type OneWayFetcher = (from: Address, to: Address) => Promise<number>;
 
 export const fetchOneWayKm: OneWayFetcher = async (from, to) => {
-  const r = await fetch("/api/route", {
+  const r = await apiFetch("/api/route", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ from, to }),

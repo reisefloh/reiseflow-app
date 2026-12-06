@@ -8,9 +8,18 @@ services:
     env_file: [.env]
     environment:
       NODE_ENV: production
+      UPLOAD_DIR: /app/uploads/templates
+      ANALYTICS_DIR: /app/data
+    volumes:
+      - app_uploads:/app/uploads/templates
+      - app_analytics:/app/data
   cloudflared:
     image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2025.11.1}
     restart: unless-stopped
     logging: *logging
     command: tunnel --no-autoupdate --protocol http2 run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in host-local .env}
     depends_on: [app]
+
+volumes:
+  app_uploads:
+  app_analytics:

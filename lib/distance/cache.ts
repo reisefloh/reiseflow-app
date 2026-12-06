@@ -1,4 +1,5 @@
 import { db } from "@/lib/db/db";
+import { apiFetch } from "@/lib/analytics/api-wrapper";
 import type { Address } from "@/lib/db/types";
 import { addressKey, fetchOneWayKm, roundTripKm, type OneWayFetcher } from "./distance";
 
@@ -14,7 +15,7 @@ export async function resolveLine(from: Address, to: Address): Promise<[number, 
   const cached = await db.routeCache.get(k);
   if (cached?.line) return cached.line;
   try {
-    const r = await fetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to, geometry: true }) });
+    const r = await apiFetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to, geometry: true }) });
     if (!r.ok) return null;
     const j = (await r.json()) as { oneWayKm: number; line: [number, number][] };
     if (!j.line?.length) return null;
@@ -32,7 +33,7 @@ export async function resolveOneWayMin(from: Address, to: Address): Promise<numb
   const cached = await db.routeCache.get(k);
   if (cached?.oneWayMin !== undefined) return cached.oneWayMin;
   try {
-    const r = await fetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to }) });
+    const r = await apiFetch("/api/route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to }) });
     if (!r.ok) return null;
     const j = (await r.json()) as { oneWayKm: number; oneWayMin?: number };
     if (typeof j.oneWayMin !== "number") return null;

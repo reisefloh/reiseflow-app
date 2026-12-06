@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Geist } from "next/font/google";
 import "./globals.css";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { Nav } from "@/components/Nav";
 import { PwaStatus } from "@/components/PwaStatus";
 import { Toaster } from "@/components/ui/sonner";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: {
             <span className="ml-2 opacity-60">Build {new Date(process.env.NEXT_PUBLIC_BUILD_TIME ?? 0).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" })}</span>
           </footer>
         </main>
+        <AnalyticsTracker />
         <Toaster />
       </body>
     </html>

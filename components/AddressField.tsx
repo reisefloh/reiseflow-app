@@ -1,5 +1,6 @@
 "use client";
 
+import { apiFetch } from "@/lib/analytics/api-wrapper";
 import { useEffect, useId, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,7 +41,7 @@ export function AddressField({ legend, value, onChange, errors = {}, errorPrefix
     timer.current = setTimeout(async () => {
       try {
         const q = [street, value.postcode, value.city].filter(Boolean).join(" ");
-        const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+        const r = await apiFetch(`/api/geocode?q=${encodeURIComponent(q)}`);
         if (!r.ok) return setSuggestions([]);
         const j = await r.json();
         setSuggestions(j.results ?? []);
