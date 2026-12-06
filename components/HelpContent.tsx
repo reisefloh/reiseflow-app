@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const guides = [
+  {
+    title: "Einrichtung",
+    steps: [
+      "Wählen Sie „Los geht’s“ und geben Sie Ihre persönlichen Daten und Ihre Bankverbindung ein.",
+      "Legen Sie Ihre Startorte fest und wählen Sie den Zeitraum Ihres Durchgangs.",
+      "Schließen Sie die Einrichtung mit „Durchgang anlegen und loslegen“ ab.",
+    ],
+  },
+  {
+    title: "Durchgänge und Lehramtsanwärter(innen)",
+    steps: [
+      "Öffnen Sie „Durchgang“ und fügen Sie Ihre Lehramtsanwärter(innen) mit ihren Schulen hinzu.",
+      "Für einen weiteren Durchgang wählen Sie „Neuen Durchgang starten“. Der bisherige Durchgang wird archiviert; der neue beginnt ohne Lehramtsanwärter(innen).",
+      "Über „Durchgang bearbeiten“ können Sie unter anderem den Zeitraum und die geplante Anzahl der Besuche ändern.",
+    ],
+  },
+  {
+    title: "Besuche eintragen",
+    steps: [
+      "Wählen Sie im Durchgang bei der gewünschten Person „Besuch“.",
+      "Geben Sie Datum und Zeiten ein und wählen Sie den Abfahrtsort. Ergänzen Sie bei Bedarf Fahrzeug und weitere Kosten.",
+      "Lassen Sie die Entfernung berechnen oder tragen Sie die Kilometer selbst ein. Speichern Sie anschließend den Besuch.",
+    ],
+  },
+  {
+    title: "Kalenderimport",
+    steps: [
+      "Öffnen Sie im Durchgang „Kalendertermine importieren“. Legen Sie zunächst mindestens eine Person an.",
+      "Wählen Sie eine .ics-Datei, eine HTTPS-Kalender-URL oder, falls eingerichtet, Google Kalender.",
+      "Prüfen Sie die erkannten Personen und Termine, ergänzen Sie die benötigten Zeiten und wählen Sie die gewünschten Termine aus.",
+      "Übernehmen Sie die Besuche erst, wenn Sie die Angaben geprüft haben.",
+    ],
+  },
+  {
+    title: "Abrechnung",
+    steps: [
+      "Öffnen Sie „Abrechnung“ und wählen Sie gegebenenfalls den gewünschten Durchgang.",
+      "Prüfen Sie die Angaben und ergänzen Sie fehlende Kilometer. Drucken Sie die Abrechnung oder laden Sie sie als Excel-Datei herunter.",
+      "Markieren Sie die Besuche anschließend als abgerechnet. Unter „Bereits abgerechnet“ können Sie die Markierung rückgängig machen.",
+    ],
+  },
+];
+
+const questions = [
+  {
+    question: "Warum erscheint mein Besuch nicht in der Abrechnung?",
+    answer: "Die Abrechnung zeigt durchgeführte, noch nicht abgerechnete Besuche des gewählten Durchgangs. Geplante Besuche zählen, sobald ihr Termin vorbei ist. Bereits abgerechnete Besuche finden Sie unter „Bereits abgerechnet“.",
+  },
+  {
+    question: "Warum kann ich nicht drucken oder die Excel-Datei herunterladen?",
+    answer: "Für alle angezeigten Besuche müssen Kilometer eingetragen sein. Ergänzen Sie fehlende Angaben über die in der Abrechnung verlinkten Besuche.",
+  },
+  {
+    question: "Wie sichere ich meine Daten oder übertrage sie auf ein anderes Gerät?",
+    answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Sicherung speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät bei der Einrichtung oder unter „Einstellungen“ mit „Sicherung laden“. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
+  },
+  {
+    question: "Was kann ich ohne Internet tun?",
+    answer: "Nach dem Laden der App können Sie Ihre lokal gespeicherten Daten auch offline nutzen. Für eine neue Entfernungsberechnung benötigen Sie eine Verbindung; Sie können Kilometer stattdessen selbst eintragen. Der Import einer .ics-Datei benötigt keine Google-Anmeldung.",
+  },
+  {
+    question: "Was kann ich tun, wenn mein Kalender nicht geladen wird?",
+    answer: "Prüfen Sie die gewählte Quelle und Ihre Internetverbindung. Falls eine Kalender-URL im Browser blockiert wird oder Google Kalender nicht verfügbar ist, exportieren Sie Ihren Kalender als .ics-Datei und importieren Sie diese.",
+  },
+];
+
+function matches(query: string, text: string) {
+  const terms = query.toLocaleLowerCase("de-DE").trim().split(/\s+/).filter(Boolean);
+  const content = text.toLocaleLowerCase("de-DE");
+  return terms.every((term) => content.includes(term));
+}
+
+export function HelpContent() {
+  const [query, setQuery] = useState("");
+  const visibleGuides = guides.filter((guide) => matches(query, [guide.title, ...guide.steps].join(" ")));
+  const visibleQuestions = questions.filter((item) => matches(query, `${item.question} ${item.answer}`));
+
+  return (
+    <div className="mx-auto grid max-w-3xl gap-8">
+      <div className="grid gap-2">
+        <h1 className="text-2xl font-semibold">Hilfe</h1>
+        <p className="text-muted-foreground">Kurze Anleitungen und Antworten zur Bedienung von Reisefloh.</p>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="help-search">Hilfe durchsuchen</Label>
+        <Input id="help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Zum Beispiel: Kalender oder Abrechnung" />
+      </div>
+      <p className="text-sm text-muted-foreground" role="status">
+        {visibleGuides.length + visibleQuestions.length === 0 ? "Keine passenden Ergebnisse. Versuchen Sie einen anderen Suchbegriff." : `${visibleGuides.length + visibleQuestions.length} Themen gefunden.`}
+      </p>
+      {visibleGuides.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="guides-heading">
+          <h2 id="guides-heading" className="text-xl font-semibold">Anleitungen</h2>
+          {visibleGuides.map((guide) => (
+            <article key={guide.title} className="grid gap-2 rounded-lg border p-4">
+              <h3 className="font-medium">{guide.title}</h3>
+              <ol className="list-decimal space-y-1 pl-5 text-sm">
+                {guide.steps.map((step) => <li key={step}>{step}</li>)}
+              </ol>
+            </article>
+          ))}
+        </section>
+      )}
+      {visibleQuestions.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="questions-heading">
+          <h2 id="questions-heading" className="text-xl font-semibold">Häufige Fragen</h2>
+          {visibleQuestions.map((item) => (
+            <details key={item.question} className="rounded-lg border p-4 text-sm">
+              <summary className="cursor-pointer font-medium">{item.question}</summary>
+              <p className="mt-2">{item.answer}</p>
+            </details>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

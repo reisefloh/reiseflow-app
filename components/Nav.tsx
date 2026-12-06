@@ -23,11 +23,19 @@ export function Nav() {
   const profile = useLiveQuery(async () => (await db.profile.get("profile")) ?? null, []);
   const router = useRouter();
   // first login: every page leads into the setup wizard until it is completed (legal pages stay reachable)
-  const open = path.startsWith("/einrichtung") || path === "/impressum" || path === "/datenschutz";
+  const setup = path.startsWith("/einrichtung");
+  const open = setup || path === "/impressum" || path === "/datenschutz" || path === "/hilfe";
   useEffect(() => {
     if (profile !== undefined && !profile?.setupComplete && !open) router.replace("/einrichtung");
   }, [profile, open, router]);
-  if (path.startsWith("/einrichtung")) return null;
+  const help = (
+    <a href="/hilfe" target={setup ? "_blank" : undefined} rel={setup ? "noopener" : undefined}
+      className="flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+      aria-label={setup ? "Hilfe (öffnet einen neuen Tab)" : undefined}>
+      Hilfe
+    </a>
+  );
+  if (setup) return <header className="print:hidden flex justify-end px-4 pt-2">{help}</header>;
   const journey = hints && counts?.done === 0;
   return (
     <header className="print:hidden md:sticky md:top-0 md:z-40 md:border-b md:bg-background/85 md:backdrop-blur-md">
@@ -61,6 +69,7 @@ export function Nav() {
         })}
       </ul>
     </nav>
+        <div className="ml-auto md:ml-0 md:justify-self-end">{help}</div>
       </div>
     </header>
   );
