@@ -21,12 +21,12 @@ test("shows all ZfsL locations by district and only allows Dortmund", async ({ p
     const group = page.getByRole("group", { name: `Regierungsbezirk ${district}` });
     await expect(group.getByRole("option")).toHaveCount(locations.length);
     for (const location of locations) {
-      const option = group.getByRole("option", { name: location === "Dortmund" ? location : `${location} Wird demnächst unterstützt`, exact: true });
+      const option = group.getByRole("option", { name: location === "Dortmund" ? location : `${location} Noch nicht unterstützt`, exact: true });
       if (location === "Dortmund") await expect(option).toBeEnabled();
       else await expect(option).toBeDisabled();
     }
   }
-  const longOption = page.getByRole("option", { name: "Mönchengladbach Wird demnächst unterstützt" });
+  const longOption = page.getByRole("option", { name: "Mönchengladbach Noch nicht unterstützt" });
   expect(await longOption.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");

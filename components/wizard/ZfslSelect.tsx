@@ -22,7 +22,7 @@ export function ZfslSelect() {
                   className="[&>div:first-child]:min-w-0 [&>div:first-child]:shrink [&>div:first-child]:flex-wrap [&>div:first-child]:whitespace-normal"
                 >
                   {location}
-                  {location !== SUPPORTED_ZFSL && <Badge variant="secondary">Wird demnächst unterstützt</Badge>}
+                  {location !== SUPPORTED_ZFSL && <Badge variant="secondary">Noch nicht unterstützt</Badge>}
                 </SelectItem>
               ))}
             </SelectGroup>
