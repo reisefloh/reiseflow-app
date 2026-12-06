@@ -4,8 +4,6 @@ import path from "node:path";
 import { requestSchema } from "@/lib/schemas/request";
 import { retentionDays, uploadDir, uploadLimit } from "@/lib/request-storage";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") {
     return Response.json({ error: "Ungültige Anfrage." }, { status: 403 });
@@ -61,7 +59,8 @@ export async function POST(request: Request) {
   try {
     if (attachment) {
       const accessToken = randomUUID();
-      const base = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+      const env = process.env;
+      const base = env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
       const url = new URL(`/api/templates/${id}/download`, base);
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid app URL");
       url.searchParams.set("token", accessToken);

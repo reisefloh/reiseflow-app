@@ -9,6 +9,7 @@ Ingress: Cloudflare Tunnel only (`cloudflared` container → `http://app:3000`).
 1. **Host**
    ```bash
    sudo install -d -o <deploy-user> -g <deploy-user> /opt/reisefloh
+   sudo install -d -o 1000 -g 1000 -m 700 /opt/reisefloh/uploads
    echo 'CLOUDFLARE_TUNNEL_TOKEN=<token>' > /opt/reisefloh/.env && chmod 600 /opt/reisefloh/.env
    ```
 2. **Cloudflare Zero Trust → Networks → Tunnels**: new tunnel (Docker), copy token.
@@ -18,6 +19,23 @@ Ingress: Cloudflare Tunnel only (`cloudflared` container → `http://app:3000`).
    - `HETZNER_APP_ENV` = runtime app `.env` (`ORS_API_KEY`), **without** the tunnel token.
    **Variables**: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (public, baked into the image at build time).
 4. Push to `main`.
+
+## User requests and uploads
+
+For local development copy `.env.example` to `.env.local`; the default upload directory is `./uploads/templates` and is ignored by Git. For production add the following lines to `HETZNER_APP_ENV` (alongside the existing settings):
+
+```dotenv
+UPLOAD_DIR=/opt/reisefloh/uploads/templates
+UPLOAD_MAX_SIZE=5242880
+UPLOAD_RETENTION_DAYS=30
+NEXT_PUBLIC_APP_URL=https://reisefloh.maydoz.com
+```
+
+Set `NEXT_PUBLIC_APP_URL` to the actual public origin, without a path. It is read by the server at runtime. The app runs as UID 1000 and needs write access to the mounted host directory. Keep the directory private and include it in server backups as appropriate. The limits can be reduced, but cannot exceed 5 MiB or 30 days.
+
+Each submitted request is saved as `/opt/reisefloh/uploads/requests/<id>.json` on the host. The operator must review these files on the server; there is no automatic notification or GitHub issue creation. If a file was attached, the request record contains its private download URL. Users may optionally prepare a GitHub issue themselves; GitHub issues and any links published in them are public. No GitHub token is required.
+
+Attachment access expires after the configured retention period. Expiration blocks downloads but does **not** automatically delete files or request records. The operator must periodically delete expired upload directories and handled request records according to the applicable retention policy; protect backups and logs containing private links as well.
 
 ## Verify
 

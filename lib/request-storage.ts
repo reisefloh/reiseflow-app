@@ -1,7 +1,7 @@
 import path from "node:path";
 
 export function uploadDir() {
-  return path.resolve(process.env.UPLOAD_DIR || "/opt/reisefloh/uploads/templates");
+  return path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "/opt/reisefloh/uploads/templates");
 }
 
 export function uploadLimit() {
