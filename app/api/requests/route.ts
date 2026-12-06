@@ -60,6 +60,9 @@ export async function POST(request: Request) {
     if (attachment) {
       const accessToken = randomUUID();
       const env = process.env;
+      if (!env.NEXT_PUBLIC_APP_URL && env.NODE_ENV === "production") {
+        throw new Error("Missing public app URL");
+      }
       const base = env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
       const url = new URL(`/api/templates/${id}/download`, base);
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid app URL");

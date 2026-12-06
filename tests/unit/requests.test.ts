@@ -2,7 +2,7 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/requests/route";
 import { GET } from "@/app/api/templates/[id]/download/route";
 
@@ -19,6 +19,7 @@ afterEach(async () => {
   delete process.env.NEXT_PUBLIC_APP_URL;
   delete process.env.UPLOAD_MAX_SIZE;
   delete process.env.UPLOAD_RETENTION_DAYS;
+  vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -77,5 +78,12 @@ describe("user requests", () => {
     expect((await POST(crossSite)).status).toBe(403);
     process.env.UPLOAD_MAX_SIZE = "2";
     expect((await POST(request(new File(["abc"], "test.pdf", { type: "application/pdf" })))).status).toBe(400);
+  });
+
+  it("does not create localhost download links in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    expect((await POST(request(new File(["pdf"], "test.pdf", { type: "application/pdf" })))).status).toBe(500);
+    expect((await readdir(root)).length).toBe(0);
   });
 });
