@@ -71,6 +71,11 @@ const guides = [
 
 const benefits = [
   {
+    title: "Besuche schneller eintragen",
+    icon: CalendarDays,
+    description: "Der Import erstellt zunächst Besuchsvorschläge aus passenden Kalendereinträgen und speichert nichts automatisch. Erkannte Termine und Zeiten müssen Sie so nicht einzeln neu eintragen; prüfen Sie die Vorschläge und übernehmen Sie nur die gewünschten Besuche.",
+  },
+  {
     title: "Weniger Rechenarbeit",
       icon: Calculator,
       description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
