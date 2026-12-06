@@ -1,12 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import {
+  BadgeHelp,
+  Calculator,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
+  ClipboardList,
+  FileCheck2,
+  FileQuestion,
+  LockKeyhole,
+  Settings,
+  ShieldCheck,
+  Users,
+  Wifi,
+  type LucideIcon,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const guides = [
   {
     title: "Einrichtung",
+    icon: Settings,
     steps: [
       "Wählen Sie „Los geht’s“ und geben Sie Ihre persönlichen Daten und Ihre Bankverbindung ein.",
       "Legen Sie Ihre Startorte fest und wählen Sie den Zeitraum Ihres Durchgangs.",
@@ -15,6 +32,7 @@ const guides = [
   },
   {
     title: "Durchgänge und Lehramtsanwärter(innen)",
+    icon: Users,
     steps: [
       "Öffnen Sie „Durchgang“ und fügen Sie Ihre Lehramtsanwärter(innen) mit ihren Schulen hinzu.",
       "Für einen weiteren Durchgang wählen Sie „Neuen Durchgang starten“. Der bisherige Durchgang wird archiviert; der neue beginnt ohne Lehramtsanwärter(innen).",
@@ -23,6 +41,7 @@ const guides = [
   },
   {
     title: "Besuche eintragen",
+    icon: CalendarCheck,
     steps: [
       "Wählen Sie im Durchgang bei der gewünschten Person „Besuch“.",
       "Geben Sie Datum und Zeiten ein und wählen Sie den Abfahrtsort. Ergänzen Sie bei Bedarf Fahrzeug und weitere Kosten.",
@@ -31,6 +50,7 @@ const guides = [
   },
   {
     title: "Kalenderimport",
+    icon: CalendarDays,
     steps: [
       "Legen Sie im Durchgang zunächst mindestens eine Person an. Wenn Sie noch keinen Besuch eingetragen haben, wählen Sie „Alle angelegt, weiter“ und anschließend „Kalendertermine importieren“.",
       "Wählen Sie eine .ics-Datei, eine HTTPS-Kalender-URL oder Google Kalender, wenn der Zugriff dafür eingerichtet wurde. Andernfalls nutzen Sie eine .ics-Datei.",
@@ -40,6 +60,7 @@ const guides = [
   },
   {
     title: "Abrechnung",
+    icon: ClipboardList,
     steps: [
       "Öffnen Sie „Abrechnung“ und wählen Sie gegebenenfalls den gewünschten Durchgang.",
       "Prüfen Sie die Angaben und ergänzen Sie fehlende Kilometer. Drucken Sie die Abrechnung oder laden Sie sie als Excel-Datei herunter.",
@@ -51,47 +72,57 @@ const guides = [
 const benefits = [
   {
     title: "Weniger Rechenarbeit",
-    description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
+      icon: Calculator,
+      description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
+    },
+    {
+      title: "Fertige Abrechnung",
+      icon: FileCheck2,
+      description: "Die App füllt das offizielle NRW-Formular aus. Sie können es drucken oder als Excel-Datei herunterladen.",
+    },
+    {
+      title: "Besuche vorausplanen",
+      icon: CalendarClock,
+      description: "Lassen Sie offene Besuche vorschlagen und prüfen Sie den Plan, bevor Sie ihn speichern.",
+    },
+    {
+      title: "Ihre Daten bleiben bei Ihnen",
+      icon: ShieldCheck,
+      description: "Ihre persönlichen Daten liegen in diesem Browser. Mit einer Sicherung können Sie sie auf ein anderes Gerät übertragen.",
   },
-  {
-    title: "Fertige Abrechnung",
-    description: "Die App füllt das offizielle NRW-Formular aus. Sie können es drucken oder als Excel-Datei herunterladen.",
-  },
-  {
-    title: "Besuche vorausplanen",
-    description: "Lassen Sie offene Besuche vorschlagen und prüfen Sie den Plan, bevor Sie ihn speichern.",
-  },
-  {
-    title: "Ihre Daten bleiben bei Ihnen",
-    description: "Ihre persönlichen Daten liegen in diesem Browser. Mit einer Sicherung können Sie sie auf ein anderes Gerät übertragen.",
-  },
-  {
-    title: "Auch offline nutzbar",
-    description: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten offline nutzen. Neue Entfernungen benötigen Internet; alternativ tragen Sie die Kilometer selbst ein.",
-  },
+    {
+      title: "Auch offline nutzbar",
+      icon: Wifi,
+      description: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten offline nutzen. Neue Entfernungen benötigen Internet; alternativ tragen Sie die Kilometer selbst ein.",
+    },
 ];
 
 const questions = [
-  {
-    question: "Warum erscheint mein Besuch nicht in der Abrechnung?",
-    answer: "Die Abrechnung zeigt durchgeführte, noch nicht abgerechnete Besuche des gewählten Durchgangs. Geplante Besuche zählen, sobald ihr Termin vorbei ist. Bereits abgerechnete Besuche finden Sie unter „Bereits abgerechnet“.",
+    {
+      question: "Warum erscheint mein Besuch nicht in der Abrechnung?",
+      icon: FileQuestion,
+      answer: "Die Abrechnung zeigt durchgeführte, noch nicht abgerechnete Besuche des gewählten Durchgangs. Geplante Besuche zählen, sobald ihr Termin vorbei ist. Bereits abgerechnete Besuche finden Sie unter „Bereits abgerechnet“.",
+    },
+    {
+      question: "Warum kann ich nicht drucken oder die Excel-Datei herunterladen?",
+      icon: FileQuestion,
+      answer: "Für alle angezeigten Besuche müssen Kilometer eingetragen sein. Ergänzen Sie fehlende Angaben über die in der Abrechnung verlinkten Besuche.",
+    },
+    {
+      question: "Wie sichere ich meine Daten oder übertrage sie auf ein anderes Gerät?",
+      icon: LockKeyhole,
+    answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Sicherung speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät beim Start der Einrichtung oder unter „Einstellungen“ mit „Sicherung laden“. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
   },
-  {
-    question: "Warum kann ich nicht drucken oder die Excel-Datei herunterladen?",
-    answer: "Für alle angezeigten Besuche müssen Kilometer eingetragen sein. Ergänzen Sie fehlende Angaben über die in der Abrechnung verlinkten Besuche.",
-  },
-  {
-    question: "Wie sichere ich meine Daten oder übertrage sie auf ein anderes Gerät?",
-  answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Sicherung speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät beim Start der Einrichtung oder unter „Einstellungen“ mit „Sicherung laden“. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
-  },
-  {
-    question: "Was kann ich ohne Internet tun?",
-  answer: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten auch offline nutzen. Für eine neue Entfernungsberechnung benötigen Sie Internet; Sie können Kilometer stattdessen selbst eintragen. Der Import einer .ics-Datei benötigt keine Google-Anmeldung.",
-  },
-  {
-    question: "Was kann ich tun, wenn mein Kalender nicht geladen wird?",
+    {
+      question: "Was kann ich ohne Internet tun?",
+      icon: Wifi,
+    answer: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten auch offline nutzen. Für eine neue Entfernungsberechnung benötigen Sie Internet; Sie können Kilometer stattdessen selbst eintragen. Der Import einer .ics-Datei benötigt keine Google-Anmeldung.",
+    },
+    {
+      question: "Was kann ich tun, wenn mein Kalender nicht geladen wird?",
+      icon: CalendarDays,
     answer: "Prüfen Sie die gewählte Quelle und Ihre Internetverbindung. Falls eine Kalender-URL im Browser blockiert wird oder Google Kalender nicht verfügbar ist, exportieren Sie Ihren Kalender als .ics-Datei und importieren Sie diese.",
-  },
+    },
 ];
 
 function matches(query: string, text: string) {
@@ -124,9 +155,12 @@ export function HelpContent() {
         <section className="grid gap-4" aria-labelledby="benefits-heading">
           <h2 id="benefits-heading" className="text-xl font-semibold">Ihre Vorteile</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {visibleBenefits.map((benefit) => (
+            {visibleBenefits.map(({ icon: Icon, ...benefit }) => (
               <article key={benefit.title} className="grid content-start gap-1 rounded-lg border p-4">
-                <h3 className="font-medium">{benefit.title}</h3>
+                <h3 className="flex items-center gap-2 font-medium">
+                  <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+                  {benefit.title}
+                </h3>
                 <p className="text-sm text-muted-foreground">{benefit.description}</p>
               </article>
             ))}
@@ -136,9 +170,12 @@ export function HelpContent() {
       {visibleGuides.length > 0 && (
         <section className="grid gap-4" aria-labelledby="guides-heading">
           <h2 id="guides-heading" className="text-xl font-semibold">Anleitungen</h2>
-          {visibleGuides.map((guide) => (
+          {visibleGuides.map(({ icon: Icon, ...guide }) => (
             <article key={guide.title} className="grid gap-2 rounded-lg border p-4">
-              <h3 className="font-medium">{guide.title}</h3>
+              <h3 className="flex items-center gap-2 font-medium">
+                <Icon className="size-5 shrink-0 text-primary" aria-hidden />
+                {guide.title}
+              </h3>
               <ol className="list-decimal space-y-1 pl-5 text-sm">
                 {guide.steps.map((step) => <li key={step}>{step}</li>)}
               </ol>
@@ -148,10 +185,16 @@ export function HelpContent() {
       )}
       {visibleQuestions.length > 0 && (
         <section className="grid gap-4" aria-labelledby="questions-heading">
-          <h2 id="questions-heading" className="text-xl font-semibold">Häufige Fragen</h2>
-          {visibleQuestions.map((item) => (
+          <h2 id="questions-heading" className="flex items-center gap-2 text-xl font-semibold">
+            <BadgeHelp className="size-5 text-primary" aria-hidden />
+            Häufige Fragen
+          </h2>
+          {visibleQuestions.map(({ icon: Icon, ...item }) => (
             <details key={item.question} className="rounded-lg border p-4 text-sm">
-              <summary className="cursor-pointer font-medium">{item.question}</summary>
+              <summary className="flex cursor-pointer items-center gap-2 font-medium">
+                <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                {item.question}
+              </summary>
               <p className="mt-2">{item.answer}</p>
             </details>
           ))}
