@@ -32,9 +32,9 @@ const guides = [
   {
     title: "Kalenderimport",
     steps: [
-      "Öffnen Sie im Durchgang „Kalendertermine importieren“. Legen Sie zunächst mindestens eine Person an.",
+      "Legen Sie im Durchgang zunächst mindestens eine Person an. Wenn Sie noch keinen Besuch eingetragen haben, wählen Sie „Alle angelegt, weiter“ und anschließend „Kalendertermine importieren“.",
       "Wählen Sie eine .ics-Datei, eine HTTPS-Kalender-URL oder, falls eingerichtet, Google Kalender.",
-      "Prüfen Sie die erkannten Personen und Termine, ergänzen Sie die benötigten Zeiten und wählen Sie die gewünschten Termine aus.",
+      "Prüfen Sie die erkannten Personen und Termine, ergänzen Sie die benötigten Zeiten und wählen Sie „Abfahrtszeiten berechnen“. Wählen Sie anschließend die gewünschten Termine aus.",
       "Übernehmen Sie die Besuche erst, wenn Sie die Angaben geprüft haben.",
     ],
   },
