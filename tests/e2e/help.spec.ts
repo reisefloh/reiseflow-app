@@ -26,7 +26,7 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   const search = page.getByLabel("Hilfe durchsuchen");
   await search.fill("ExCeL");
   await expect(page.getByRole("heading", { name: "Abrechnung", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Fertige Abrechnung" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Abrechnung im Handumdrehen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toHaveCount(0);
   await page.getByText("Warum kann ich nicht drucken oder die Excel-Datei herunterladen?").click();
   await expect(page.getByText("Für alle angezeigten Besuche müssen Kilometer eingetragen sein.")).toBeVisible();
