@@ -33,7 +33,7 @@ const guides = [
     title: "Kalenderimport",
     steps: [
       "Legen Sie im Durchgang zunächst mindestens eine Person an. Wenn Sie noch keinen Besuch eingetragen haben, wählen Sie „Alle angelegt, weiter“ und anschließend „Kalendertermine importieren“.",
-      "Wählen Sie eine .ics-Datei, eine HTTPS-Kalender-URL oder, falls eingerichtet, Google Kalender.",
+      "Wählen Sie eine .ics-Datei, eine HTTPS-Kalender-URL oder Google Kalender, wenn der Zugriff dafür eingerichtet wurde. Andernfalls nutzen Sie eine .ics-Datei.",
       "Prüfen Sie die erkannten Personen und Termine, ergänzen Sie die benötigten Zeiten und wählen Sie „Abfahrtszeiten berechnen“. Wählen Sie anschließend die gewünschten Termine aus.",
       "Übernehmen Sie die Besuche erst, wenn Sie die Angaben geprüft haben.",
     ],
@@ -48,6 +48,29 @@ const guides = [
   },
 ];
 
+const benefits = [
+  {
+    title: "Weniger Rechenarbeit",
+    description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
+  },
+  {
+    title: "Fertige Abrechnung",
+    description: "Die App füllt das offizielle NRW-Formular aus. Sie können es drucken oder als Excel-Datei herunterladen.",
+  },
+  {
+    title: "Besuche vorausplanen",
+    description: "Lassen Sie offene Besuche vorschlagen und prüfen Sie den Plan, bevor Sie ihn speichern.",
+  },
+  {
+    title: "Ihre Daten bleiben bei Ihnen",
+    description: "Ihre persönlichen Daten liegen in diesem Browser. Mit einer Sicherung können Sie sie auf ein anderes Gerät übertragen.",
+  },
+  {
+    title: "Auch offline nutzbar",
+    description: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten offline nutzen. Neue Entfernungen benötigen Internet; alternativ tragen Sie die Kilometer selbst ein.",
+  },
+];
+
 const questions = [
   {
     question: "Warum erscheint mein Besuch nicht in der Abrechnung?",
@@ -59,11 +82,11 @@ const questions = [
   },
   {
     question: "Wie sichere ich meine Daten oder übertrage sie auf ein anderes Gerät?",
-    answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Sicherung speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät bei der Einrichtung oder unter „Einstellungen“ mit „Sicherung laden“. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
+  answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Sicherung speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät beim Start der Einrichtung oder unter „Einstellungen“ mit „Sicherung laden“. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
   },
   {
     question: "Was kann ich ohne Internet tun?",
-    answer: "Nach dem Laden der App können Sie Ihre lokal gespeicherten Daten auch offline nutzen. Für eine neue Entfernungsberechnung benötigen Sie eine Verbindung; Sie können Kilometer stattdessen selbst eintragen. Der Import einer .ics-Datei benötigt keine Google-Anmeldung.",
+  answer: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten auch offline nutzen. Für eine neue Entfernungsberechnung benötigen Sie Internet; Sie können Kilometer stattdessen selbst eintragen. Der Import einer .ics-Datei benötigt keine Google-Anmeldung.",
   },
   {
     question: "Was kann ich tun, wenn mein Kalender nicht geladen wird?",
@@ -79,8 +102,10 @@ function matches(query: string, text: string) {
 
 export function HelpContent() {
   const [query, setQuery] = useState("");
+  const visibleBenefits = benefits.filter((benefit) => matches(query, `${benefit.title} ${benefit.description}`));
   const visibleGuides = guides.filter((guide) => matches(query, [guide.title, ...guide.steps].join(" ")));
   const visibleQuestions = questions.filter((item) => matches(query, `${item.question} ${item.answer}`));
+  const resultCount = visibleBenefits.length + visibleGuides.length + visibleQuestions.length;
 
   return (
     <div className="mx-auto grid max-w-3xl gap-8">
@@ -93,8 +118,21 @@ export function HelpContent() {
         <Input id="help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Zum Beispiel: Kalender oder Abrechnung" />
       </div>
       <p className="text-sm text-muted-foreground" role="status">
-        {visibleGuides.length + visibleQuestions.length === 0 ? "Keine passenden Ergebnisse. Versuchen Sie einen anderen Suchbegriff." : `${visibleGuides.length + visibleQuestions.length} Themen gefunden.`}
+        {resultCount === 0 ? "Keine passenden Ergebnisse. Versuchen Sie einen anderen Suchbegriff." : `${resultCount} Themen gefunden.`}
       </p>
+      {visibleBenefits.length > 0 && (
+        <section className="grid gap-4" aria-labelledby="benefits-heading">
+          <h2 id="benefits-heading" className="text-xl font-semibold">Ihre Vorteile</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {visibleBenefits.map((benefit) => (
+              <article key={benefit.title} className="grid content-start gap-1 rounded-lg border p-4">
+                <h3 className="font-medium">{benefit.title}</h3>
+                <p className="text-sm text-muted-foreground">{benefit.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       {visibleGuides.length > 0 && (
         <section className="grid gap-4" aria-labelledby="guides-heading">
           <h2 id="guides-heading" className="text-xl font-semibold">Anleitungen</h2>
