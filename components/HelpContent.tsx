@@ -76,9 +76,9 @@ const benefits = [
       description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
     },
     {
-      title: "Fertige Abrechnung",
+      title: "Abrechnung im Handumdrehen",
       icon: FileCheck2,
-      description: "Die App füllt das offizielle NRW-Formular aus. Sie können es drucken oder als Excel-Datei herunterladen.",
+      description: "Was früher viel Zeit gekostet hat, geht jetzt schnell und einfach: Reisefloh berechnet die Reisekosten und füllt das offizielle NRW-Formular aus. Drucken Sie es oder laden Sie es als Excel-Datei herunter.",
     },
     {
       title: "Den Kurs mehrfach abrechnen",
