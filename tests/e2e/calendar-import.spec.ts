@@ -21,6 +21,7 @@ test("imports a new person and visit into an empty cycle", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("heading", { name: "Lehramtsanwärter(innen) (0)" })).toBeVisible();
   await page.getByRole("button", { name: "Kalendertermine importieren" }).click();
+  await page.getByRole("button", { name: ".ics-Datei" }).click();
   await page.locator('input[type="file"]').setInputFiles({
     name: "visit.ics",
     mimeType: "text/calendar",
