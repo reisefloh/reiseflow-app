@@ -1,7 +1,7 @@
 // App-shell cache. Never touches IndexedDB. Bump VERSION to drop old caches.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `rka-${VERSION}`;
-const ROUTES = ["/", "/zyklus", "/abrechnung", "/einstellungen"];
+const ROUTES = ["/", "/zyklus", "/abrechnung", "/einstellungen", "/hilfe"];
 const FILES = ["/template/rka.xlsx", "/data/schulen-nrw.json", "/sheet/nrw-logo.jpg", "/sheet/zfsl-logo.png", "/icon-192.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
