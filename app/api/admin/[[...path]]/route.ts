@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { readFile, readdir } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { GET as download } from "@/app/api/templates/[id]/download/route";
 import { uploadDir } from "@/lib/request-storage";
@@ -17,7 +17,7 @@ const headers = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, nofollow",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
 };
 
 function hash(value: string) {
@@ -44,22 +44,12 @@ function authorized(request: Request) {
   return true;
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+function json(body: unknown, status = 200, setCookie?: string) {
+  return Response.json(body, { status, headers: { ...headers, ...(setCookie ? { "Set-Cookie": setCookie } : {}) } });
 }
 
-function page(title: string, content: string, status = 200, extra?: HeadersInit) {
-  return new Response(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font:1rem system-ui;max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}li{margin:1rem 0}input,button{font:inherit;padding:.5rem}a{overflow-wrap:anywhere}</style></head><body><main>${content}</main></body></html>`, {
-    status, headers: { ...headers, "Content-Type": "text/html; charset=utf-8", ...extra },
-  });
-}
-
-function login(message = "", status = 200) {
-  return page("Admin-Anmeldung", `<h1>Admin-Anmeldung</h1>${message ? `<p role="alert">${escapeHtml(message)}</p>` : ""}<form method="post" action="/api/admin/login"><label>Passwort <input type="password" name="password" autocomplete="current-password" required maxlength="1024"></label> <button type="submit">Anmelden</button></form>`, status);
-}
-
-function redirect(location: string, setCookie?: string) {
-  return new Response(null, { status: 303, headers: { ...headers, Location: location, ...(setCookie ? { "Set-Cookie": setCookie } : {}) } });
+function redirect(location: string) {
+  return new Response(null, { status: 303, headers: { ...headers, Location: location } });
 }
 
 function cookie(value: string, age: number) {
@@ -81,11 +71,24 @@ function sameOrigin(request: Request) {
 }
 
 type StoredRequest = { type: string; message: string; email: string; submittedAt: string; downloadUrl?: string };
+type Review = { read: boolean; done: boolean };
+
+const requestsDir = () => path.join(path.dirname(uploadDir()), "requests");
+const reviewDir = () => path.join(path.dirname(uploadDir()), "admin-state");
+
+async function readReview(id: string): Promise<Review> {
+  try {
+    const data = JSON.parse(await readFile(path.join(reviewDir(), `${id}.json`), "utf8")) as Partial<Review>;
+    return { read: data.read === true, done: data.done === true };
+  } catch {
+    return { read: false, done: false };
+  }
+}
 
 async function readRequest(id: string): Promise<StoredRequest | null> {
   if (!uuid.test(id)) return null;
   try {
-    const data: unknown = JSON.parse(await readFile(path.join(path.dirname(uploadDir()), "requests", `${id}.json`), "utf8"));
+    const data: unknown = JSON.parse(await readFile(path.join(requestsDir(), `${id}.json`), "utf8"));
     if (!data || typeof data !== "object") return null;
     const item = data as Record<string, unknown>;
     if (typeof item.type !== "string" || typeof item.message !== "string" ||
@@ -108,83 +111,111 @@ function attachmentToken(item: StoredRequest, id: string) {
   }
 }
 
-const toolbar = `<p><a href="/api/admin">Alle Anfragen</a></p><form method="post" action="/api/admin/logout"><button type="submit">Abmelden</button></form>`;
+async function view(id: string) {
+  const item = await readRequest(id);
+  if (!item) return null;
+  return {
+    id, type: item.type, message: item.message, email: item.email, submittedAt: item.submittedAt,
+    hasAttachment: attachmentToken(item, id) !== null, ...(await readReview(id)),
+  };
+}
+
 type Context = { params: Promise<{ path?: string[] }> };
 
 export async function GET(request: Request, { params }: Context) {
   // Reading request headers makes this a request-time handler with Cache Components enabled.
-  if (!configuredPassword()) return page("Admin deaktiviert", "<h1>Admin ist nicht konfiguriert.</h1>", 503);
-  if (!authorized(request)) return login();
   const parts = (await params).path ?? [];
+  // Old bookmarks: send browsers to the React admin page.
+  if (parts.length === 0 && request.headers.get("accept")?.includes("text/html")) return redirect("/admin");
+  if (!configuredPassword()) return json({ error: "Admin ist nicht konfiguriert." }, 503);
+  if (!authorized(request)) return json({ error: "Nicht angemeldet." }, 401);
   if (parts.length === 0) {
     let files: string[];
     try {
-      files = await readdir(path.join(path.dirname(uploadDir()), "requests"));
+      files = await readdir(requestsDir());
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") files = [];
-      else return page("Fehler", `${toolbar}<p>Anfragen konnten nicht gelesen werden.</p>`, 500);
+      else return json({ error: "Anfragen konnten nicht gelesen werden." }, 500);
     }
     const ids = files.filter((file) => file.endsWith(".json") && uuid.test(file.slice(0, -5))).map((file) => file.slice(0, -5));
-    const records = await Promise.all(ids.map(async (id) => ({ id, item: await readRequest(id) })));
-    records.sort((a, b) => (b.item?.submittedAt ?? "").localeCompare(a.item?.submittedAt ?? ""));
-    const list = records.filter((record) => record.item).map(({ id, item }) =>
-      `<li><a href="/api/admin/${id}">${escapeHtml(item!.type)} – ${escapeHtml(item!.submittedAt)}</a><br>${escapeHtml(item!.message.slice(0, 100))}</li>`).join("");
-    const invalid = records.length - records.filter((record) => record.item).length;
-    return page("Anfragen", `<h1>Anfragen</h1>${toolbar}${invalid ? `<p>${invalid} ungültige Anfrage(n) übersprungen.</p>` : ""}${list ? `<ul>${list}</ul>` : "<p>Keine Anfragen vorhanden.</p>"}`);
+    const records = await Promise.all(ids.map((id) => view(id)));
+    const requests = records.filter((r) => r !== null).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+    return json({ requests, invalid: records.length - requests.length });
   }
   const id = parts[0];
-  if (!uuid.test(id) || parts.length > 2 || (parts.length === 2 && parts[1] !== "attachment")) return page("Nicht gefunden", "<h1>Nicht gefunden</h1>", 404);
+  if (!uuid.test(id) || parts.length > 2 || (parts.length === 2 && parts[1] !== "attachment")) return json({ error: "Nicht gefunden." }, 404);
   const item = await readRequest(id);
-  if (!item) return page("Nicht gefunden", `${toolbar}<h1>Anfrage nicht gefunden oder ungültig</h1>`, 404);
+  if (!item) return json({ error: "Anfrage nicht gefunden oder ungültig." }, 404);
+  if (parts.length === 1) return json(await view(id));
   const token = attachmentToken(item, id);
-  if (parts.length === 2) {
-    if (!token) return page("Nicht gefunden", "<h1>Anhang nicht verfügbar</h1>", 404);
-    const url = new URL(`http://localhost/api/templates/${id}/download`);
-    url.searchParams.set("token", token);
-    const response = await download(new Request(url), { params: Promise.resolve({ id }) });
-    const responseHeaders = new Headers(response.headers);
-    for (const [key, value] of Object.entries(headers)) responseHeaders.set(key, value);
-    return new Response(response.body, { status: response.status, headers: responseHeaders });
-  }
-  return page("Anfrage", `<h1>Anfrage</h1>${toolbar}<dl><dt>Typ</dt><dd>${escapeHtml(item.type)}</dd><dt>Eingegangen</dt><dd>${escapeHtml(item.submittedAt)}</dd><dt>E-Mail</dt><dd>${escapeHtml(item.email || "Keine Angabe")}</dd><dt>Nachricht</dt><dd><pre>${escapeHtml(item.message)}</pre></dd></dl>${token ? `<p><a href="/api/admin/${id}/attachment">Anhang herunterladen</a> (ggf. abgelaufen)</p>` : "<p>Kein gültiger Anhang verfügbar.</p>"}`);
+  if (!token) return json({ error: "Anhang nicht verfügbar." }, 404);
+  const url = new URL(`http://localhost/api/templates/${id}/download`);
+  url.searchParams.set("token", token);
+  const response = await download(new Request(url), { params: Promise.resolve({ id }) });
+  const responseHeaders = new Headers(response.headers);
+  for (const [key, value] of Object.entries(headers)) responseHeaders.set(key, value);
+  return new Response(response.body, { status: response.status, headers: responseHeaders });
 }
 
-export async function POST(request: Request, { params }: Context) {
-  if (!configuredPassword()) return page("Admin deaktiviert", "<h1>Admin ist nicht konfiguriert.</h1>", 503);
-  if (!sameOrigin(request)) return page("Ungültige Anfrage", "<h1>Ungültige Anfrage</h1>", 403);
-  const parts = (await params).path ?? [];
-  if (parts.length !== 1) return page("Nicht gefunden", "<h1>Nicht gefunden</h1>", 404);
-  if (parts[0] === "logout") {
-    const token = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
-    if (token) state.sessions.delete(token);
-    return redirect("/api/admin", cookie("", 0));
-  }
-  if (parts[0] !== "login") return page("Nicht gefunden", "<h1>Nicht gefunden</h1>", 404);
-  if (state.lockedUntil > Date.now()) return login("Zu viele Fehlversuche. Bitte später erneut versuchen.", 429);
-  if (state.lockedUntil) { state.failures = 0; state.lockedUntil = 0; }
-  if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return login("Ungültige Anfrage.", 400);
+async function readBody(request: Request, limit: number) {
   const reader = request.body?.getReader();
-  if (!reader) return login("Ungültige Anfrage.", 400);
+  if (!reader) return null;
   const chunks: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 4096) { await reader.cancel(); return login("Ungültige Anfrage.", 400); }
+    if (size > limit) { await reader.cancel(); return null; }
     chunks.push(value);
   }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+export async function POST(request: Request, { params }: Context) {
+  if (!configuredPassword()) return json({ error: "Admin ist nicht konfiguriert." }, 503);
+  if (!sameOrigin(request)) return json({ error: "Ungültige Anfrage." }, 403);
+  const parts = (await params).path ?? [];
+  if (parts.length === 1 && parts[0] === "logout") {
+    const token = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
+    if (token) state.sessions.delete(token);
+    return json({ ok: true }, 200, cookie("", 0));
+  }
+  if (parts.length === 2 && parts[1] === "review" && uuid.test(parts[0])) {
+    if (!authorized(request)) return json({ error: "Nicht angemeldet." }, 401);
+    if (!(await readRequest(parts[0]))) return json({ error: "Anfrage nicht gefunden." }, 404);
+    let patch: Partial<Review>;
+    try {
+      patch = JSON.parse((await readBody(request, 1024)) ?? "");
+    } catch {
+      return json({ error: "Ungültige Anfrage." }, 400);
+    }
+    const next = { ...(await readReview(parts[0])) };
+    if (typeof patch.read === "boolean") next.read = patch.read;
+    if (typeof patch.done === "boolean") next.done = patch.done;
+    await mkdir(reviewDir(), { recursive: true });
+    await writeFile(path.join(reviewDir(), `${parts[0]}.json`), JSON.stringify(next));
+    return json(next);
+  }
+  if (parts.length !== 1 || parts[0] !== "login") return json({ error: "Nicht gefunden." }, 404);
+  if (state.lockedUntil > Date.now()) return json({ error: "Zu viele Fehlversuche. Bitte später erneut versuchen." }, 429);
+  if (state.lockedUntil) { state.failures = 0; state.lockedUntil = 0; }
+  if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded")) return json({ error: "Ungültige Anfrage." }, 400);
+  const body = await readBody(request, 4096);
+  if (body === null) return json({ error: "Ungültige Anfrage." }, 400);
   // Other requests may have reached the limit while this body was being read.
-  if (state.lockedUntil > Date.now()) return login("Zu viele Fehlversuche. Bitte später erneut versuchen.", 429);
-  const password = new URLSearchParams(Buffer.concat(chunks).toString("utf8")).get("password") ?? "";
+  if (state.lockedUntil > Date.now()) return json({ error: "Zu viele Fehlversuche. Bitte später erneut versuchen." }, 429);
+  const password = new URLSearchParams(body).get("password") ?? "";
   if (!timingSafeEqual(hash(password), hash(configuredPassword()!))) {
     if (++state.failures >= maxFailures) state.lockedUntil = Date.now() + lockDuration;
-    return login(state.lockedUntil ? "Zu viele Fehlversuche. Bitte später erneut versuchen." : "Anmeldung fehlgeschlagen.", state.lockedUntil ? 429 : 401);
+    return state.lockedUntil
+      ? json({ error: "Zu viele Fehlversuche. Bitte später erneut versuchen." }, 429)
+      : json({ error: "Anmeldung fehlgeschlagen." }, 401);
   }
   state.failures = 0;
   for (const [token, session] of state.sessions) if (session.expires <= Date.now()) state.sessions.delete(token);
   if (state.sessions.size >= 100) state.sessions.delete(state.sessions.keys().next().value!);
   const token = randomBytes(32).toString("hex");
   state.sessions.set(token, { expires: Date.now() + lifetime, passwordHash: hash(configuredPassword()!).toString("hex") });
-  return redirect("/api/admin", cookie(token, lifetime / 1000));
+  return json({ ok: true }, 200, cookie(token, lifetime / 1000));
 }

@@ -41,9 +41,10 @@ describe("private request admin", () => {
       const response = await admin.GET(get(), context(parts));
       const body = await response.text();
       expect(body).not.toContain("private");
-      expect(body).toContain('action="/api/admin/login"');
+      expect(response.status).toBe(401);
       expect(response.headers.get("cache-control")).toContain("no-store");
     }
+    expect((await admin.GET(get("/api/admin", "", { accept: "text/html" }), context())).headers.get("location")).toBe("/admin");
     vi.stubEnv("ADMIN_PASSWORD", "");
     expect((await admin.GET(get(), context())).status).toBe(503);
     expect((await signIn()).status).toBe(503);
@@ -56,9 +57,9 @@ describe("private request admin", () => {
     for (const candidate of ["1234567890", password, "x".repeat(1024)]) {
       vi.stubEnv("ADMIN_PASSWORD", candidate);
       const signed = await admin.POST(post("login", new URLSearchParams({ password: candidate }).toString()), context(["login"]));
-      expect(signed.status).toBe(303);
+      expect(signed.status).toBe(200);
       const cookie = signed.headers.get("set-cookie")!;
-      expect(await (await admin.GET(get("/api/admin", cookie), context())).text()).toContain("Keine Anfragen vorhanden");
+      expect((await (await admin.GET(get("/api/admin", cookie), context())).json()).requests).toEqual([]);
     }
   });
 
@@ -74,18 +75,20 @@ describe("private request admin", () => {
     const signed = await signIn();
     const cookie = signed.headers.get("set-cookie")!;
     expect(cookie).toContain("Path=/api/admin;");
-    expect(signed.headers.get("location")).toBe("/api/admin");
+    expect(signed.status).toBe(200);
     expect(cookie).toMatch(/HttpOnly; SameSite=Strict; Max-Age=28800/);
-    const list = await admin.GET(get("/api/admin", cookie), context());
-    const listText = await list.text();
-    expect(listText).toContain("ungültige Anfrage");
-    expect(listText).toContain(`href="/api/admin/${id}"`);
-    expect(listText).toContain('action="/api/admin/logout"');
-    const detail = await admin.GET(get(`/api/admin/${id}`, cookie), context([id]));
-    const text = await detail.text();
-    expect(text).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
-    expect(text).not.toContain("token=");
-    expect(text).toContain(`/api/admin/${id}/attachment`);
+    const list = await (await admin.GET(get("/api/admin", cookie), context())).json();
+    expect(list.invalid).toBe(1);
+    expect(list.requests).toHaveLength(1);
+    expect(list.requests[0]).toMatchObject({ id, hasAttachment: true, read: false, done: false });
+    expect(JSON.stringify(list)).not.toContain("token=");
+    const detail = await (await admin.GET(get(`/api/admin/${id}`, cookie), context([id]))).json();
+    expect(detail.message).toBe("<script>alert(1)</script>");
+    const unauth = await admin.POST(post(`${id}/review`, JSON.stringify({ read: true })), context([id, "review"]));
+    expect(unauth.status).toBe(401);
+    const reviewed = await admin.POST(post(`${id}/review`, JSON.stringify({ read: true, done: true }), cookie), context([id, "review"]));
+    expect(await reviewed.json()).toEqual({ read: true, done: true });
+    expect((await (await admin.GET(get("/api/admin", cookie), context())).json()).requests[0]).toMatchObject({ read: true, done: true });
     const attachment = await admin.GET(get(`/api/admin/${id}/attachment`, cookie), context([id, "attachment"]));
     expect(await attachment.text()).toBe("pdf");
     expect(attachment.headers.get("cache-control")).toContain("no-store");
@@ -100,17 +103,17 @@ describe("private request admin", () => {
     const cookie = signed.headers.get("set-cookie")!;
     expect(cookie).toContain("; Secure");
     vi.stubEnv("ADMIN_PASSWORD", `${password}changed`);
-    expect(await (await admin.GET(get("/api/admin", cookie), context())).text()).toContain("Admin-Anmeldung");
+    expect((await admin.GET(get("/api/admin", cookie), context())).status).toBe(401);
     vi.stubEnv("ADMIN_PASSWORD", password);
     const nextCookie = (await signIn()).headers.get("set-cookie")!;
     const logout = await admin.POST(post("logout", "", nextCookie), context(["logout"]));
-    expect(logout.headers.get("location")).toBe("/api/admin");
+    expect(logout.status).toBe(200);
     expect(logout.headers.get("set-cookie")).toContain("Path=/api/admin;");
-    expect(await (await admin.GET(get("/api/admin", nextCookie), context())).text()).toContain("Admin-Anmeldung");
+    expect((await admin.GET(get("/api/admin", nextCookie), context())).status).toBe(401);
     vi.useFakeTimers();
     const expiring = (await signIn()).headers.get("set-cookie")!;
     vi.advanceTimersByTime(8 * 60 * 60 * 1000);
-    expect(await (await admin.GET(get("/api/admin", expiring), context())).text()).toContain("Admin-Anmeldung");
+    expect((await admin.GET(get("/api/admin", expiring), context())).status).toBe(401);
   });
 
   it("does not render untrusted attachment URLs or allow expired downloads", async () => {
@@ -127,9 +130,9 @@ describe("private request admin", () => {
     expect((await admin.GET(get(`/api/admin/${id}/attachment`, cookie), context([id, "attachment"]))).status).toBe(410);
     record.downloadUrl = `https://attacker.test/collect?token=${token}`;
     await writeFile(file, JSON.stringify(record));
-    const text = await (await admin.GET(get(`/api/admin/${id}`, cookie), context([id]))).text();
-    expect(text).not.toContain("attacker.test");
-    expect(text).not.toContain(token);
+    const detail = await (await admin.GET(get(`/api/admin/${id}`, cookie), context([id]))).text();
+    expect(detail).not.toContain("attacker.test");
+    expect(detail).not.toContain(token);
     expect((await admin.GET(get(`/api/admin/${id}/attachment`, cookie), context([id, "attachment"]))).status).toBe(404);
   });
 
@@ -144,6 +147,6 @@ describe("private request admin", () => {
     }
     expect((await signIn()).status).toBe(429);
     vi.advanceTimersByTime(15 * 60 * 1000);
-    expect((await signIn()).status).toBe(303);
+    expect((await signIn()).status).toBe(200);
   });
 });

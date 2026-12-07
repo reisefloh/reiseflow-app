@@ -24,10 +24,12 @@ export function Nav() {
   const router = useRouter();
   // first login: every page leads into the setup wizard until it is completed (legal pages stay reachable)
   const setup = path.startsWith("/einrichtung");
-  const open = setup || path === "/impressum" || path === "/datenschutz" || path === "/hilfe";
+  const admin = path.startsWith("/admin");
+  const open = setup || admin || path === "/impressum" || path === "/datenschutz" || path === "/hilfe";
   useEffect(() => {
     if (profile !== undefined && !profile?.setupComplete && !open) router.replace("/einrichtung");
   }, [profile, open, router]);
+  if (admin) return null;
   const help = (
     <a href="/hilfe" target={setup ? "_blank" : undefined} rel={setup ? "noopener" : undefined}
       className="flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
