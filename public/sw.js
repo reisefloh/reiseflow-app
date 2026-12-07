@@ -1,5 +1,5 @@
 // App-shell cache. Never touches IndexedDB. Bump VERSION to drop old caches.
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `rka-${VERSION}`;
 const ROUTES = ["/", "/zyklus", "/abrechnung", "/einstellungen", "/hilfe"];
 const FILES = ["/template/rka.xlsx", "/data/schulen-nrw.json", "/sheet/nrw-logo.jpg", "/sheet/zfsl-logo.png", "/icon-192.png", "/manifest.webmanifest"];
@@ -41,7 +41,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.includes("hmr")) return;
 
-  if (url.pathname.startsWith("/api/")) {
+  // Protected pages and their Next.js RSC/prefetch variants must never use the cache.
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { pathname = "/admin"; }
+  if (/^\/admin(?:\/|$|\.rsc$|\.segments(?:\/|$))/i.test(pathname) || pathname.startsWith("/api/")) {
     event.respondWith(
       fetch(req).catch(() => new Response(JSON.stringify({ error: "offline" }), { status: 503, headers: { "Content-Type": "application/json" } })),
     );
@@ -53,7 +56,9 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       try {
         const res = await fetch(req);
-        if (res.ok) (await caches.open(CACHE)).put(req, res.clone());
+        if (res.ok && !/\bno-store\b/i.test(res.headers.get("Cache-Control") ?? "")) {
+          (await caches.open(CACHE)).put(req, res.clone());
+        }
         return res;
       } catch (err) {
         const cached = await caches.match(req);

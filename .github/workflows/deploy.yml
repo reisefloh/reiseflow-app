@@ -51,13 +51,25 @@ jobs:
       APP_IMAGE: ${{ needs.build.outputs.image }}
     steps:
       - uses: actions/checkout@v5
+      - name: Prepare admin secret
+        shell: bash
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          set -e
+          case "$ADMIN_PASSWORD" in
+            *$'\n'*|*$'\r'*) echo "ADMIN_PASSWORD must not contain CR or LF" >&2; exit 1 ;;
+          esac
+          encoded="$(printf '%s' "$ADMIN_PASSWORD" | base64 -w 0)"
+          [ -z "$encoded" ] || echo "::add-mask::$encoded"
+          printf 'ADMIN_PASSWORD_BASE64=x%s\n' "$encoded" >> "$GITHUB_ENV"
       - name: Copy compose file
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
           key: ${{ secrets.HETZNER_SSH_KEY }}
-          source: docker-compose.yml
+          source: docker-compose.yml,deploy/write-env.sh
           target: ${{ env.DEPLOY_PATH }}
       - name: Write server .env and deploy
         uses: appleboy/ssh-action@v1.2.0
@@ -65,22 +77,10 @@ jobs:
           host: ${{ secrets.HETZNER_HOST }}
           username: ${{ secrets.HETZNER_USER }}
           key: ${{ secrets.HETZNER_SSH_KEY }}
-          envs: GITHUB_TOKEN,GITHUB_ACTOR,APP_ENV,DEPLOY_PATH,APP_IMAGE,GOOGLE_CLIENT_ID,IMPRESSUM_NAME,IMPRESSUM_ADDRESS,IMPRESSUM_EMAIL
+          envs: GITHUB_TOKEN,GITHUB_ACTOR,APP_ENV,DEPLOY_PATH,APP_IMAGE,GOOGLE_CLIENT_ID,IMPRESSUM_NAME,IMPRESSUM_ADDRESS,IMPRESSUM_EMAIL,ADMIN_PASSWORD_BASE64
           script: |
             set -e
-            if [ ! -f "$DEPLOY_PATH/.env" ] || ! grep -q '^CLOUDFLARE_TUNNEL_TOKEN=.' "$DEPLOY_PATH/.env"; then
-              echo "Missing CLOUDFLARE_TUNNEL_TOKEN in $DEPLOY_PATH/.env" >&2; exit 1
-            fi
-            tunnel_token_line="$(grep -m1 '^CLOUDFLARE_TUNNEL_TOKEN=.' "$DEPLOY_PATH/.env")"
-            umask 077
-            printf '%s\n' "$APP_ENV" | sed -e '/^CLOUDFLARE_TUNNEL_TOKEN=/d' -e '/^GOOGLE_CLIENT_ID=/d' -e '/^IMPRESSUM_/d' > "$DEPLOY_PATH/.env"
-            printf '%s\n' "$tunnel_token_line" >> "$DEPLOY_PATH/.env"
-            printf 'APP_IMAGE=%s\n' "$APP_IMAGE" >> "$DEPLOY_PATH/.env"
-            [ -z "$GOOGLE_CLIENT_ID" ] || printf 'GOOGLE_CLIENT_ID=%s\n' "$GOOGLE_CLIENT_ID" >> "$DEPLOY_PATH/.env"
-            [ -z "$IMPRESSUM_NAME" ] || printf 'IMPRESSUM_NAME=%s\n' "$IMPRESSUM_NAME" >> "$DEPLOY_PATH/.env"
-            [ -z "$IMPRESSUM_ADDRESS" ] || printf 'IMPRESSUM_ADDRESS=%s\n' "$IMPRESSUM_ADDRESS" >> "$DEPLOY_PATH/.env"
-            [ -z "$IMPRESSUM_EMAIL" ] || printf 'IMPRESSUM_EMAIL=%s\n' "$IMPRESSUM_EMAIL" >> "$DEPLOY_PATH/.env"
-            umask 022
+            sh "$DEPLOY_PATH/deploy/write-env.sh"
             cd "$DEPLOY_PATH"
             printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
             docker compose pull app

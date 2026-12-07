@@ -15,7 +15,8 @@ Ingress: Cloudflare Tunnel only (`cloudflared` container → `http://app:3000`).
    Public hostname `reisefloh.maydoz.com` (temporary; later `reisefloh.nrw` once its zone is active in Cloudflare) → URL `http://app:3000`. Remove any old A/AAAA/CNAME record for the hostname first.
 3. **GitHub → Settings → Environments**: create `production`. **Secrets**:
    - `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_SSH_KEY`
-   - `HETZNER_APP_ENV` = runtime app `.env` (`ORS_API_KEY`), **without** the tunnel token.
+   - `HETZNER_APP_ENV` = runtime app `.env` (`ORS_API_KEY`), **without** the tunnel token or admin password.
+   - `ADMIN_PASSWORD` = separate production admin password secret (see below).
    **Variables**: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (public, baked into the image at build time).
 4. Push to `main`.
 
@@ -32,7 +33,17 @@ NEXT_PUBLIC_APP_URL=https://reisefloh.maydoz.com
 
 Set `NEXT_PUBLIC_APP_URL` to the actual public origin, without a path. It is read by the server at runtime; uploads fail in production if it is missing. The Compose `storage-init` service prepares the persistent `/opt/reisefloh/uploads` bind mount with owner `1000:1000` and mode `700` before the app starts. The app itself remains non-root. Keep this directory private and include it in server backups as appropriate. Existing `requests` and `templates` subdirectories must also be writable by UID 1000. Do not set `UPLOAD_DIR` outside this bind mount unless that location is separately mounted and writable. The limits can be reduced, but cannot exceed 5 MiB or 30 days.
 
-Each submitted request is saved as `/opt/reisefloh/uploads/requests/<id>.json` on the host. The operator must review these files on the server; there is no automatic notification or GitHub issue creation. If a file was attached, the request record contains its private download URL. Users may optionally prepare a GitHub issue themselves; GitHub issues and any links published in them are public. No GitHub token is required.
+Each submitted request is saved as `/opt/reisefloh/uploads/requests/<id>.json` on the host. There is no automatic notification or GitHub issue creation. If a file was attached, the request record contains its private download URL. Users may optionally prepare a GitHub issue themselves; GitHub issues and any links published in them are public. No GitHub token is required.
+
+### Private admin
+
+Set the GitHub `production` environment secret `ADMIN_PASSWORD` separately from `HETZNER_APP_ENV` (or set it in `.env.local` locally). Use a unique random password of at least 10 characters; 32 or more random characters are recommended, for example using `openssl rand -hex 32`. The app supports up to 1024 characters. Production secrets must be single-line: CR, LF and NUL are not supported. Quotes, spaces, backslashes, dollar signs, `#` and `=` are supported. Locally, follow Next.js `.env` escaping rules, including escaping dollar signs.
+
+For migration, set the separate secret before redeploying and remove any old `ADMIN_PASSWORD` entry from `HETZNER_APP_ENV`. Deployment removes legacy single-line entries and writes exactly one value from the separate secret, even when it is absent or empty. In that case the newly deployed app has admin disabled, rather than falling back to an old password. A CR/LF prevents deployment before the server configuration is replaced; the existing deployment remains running. The app also disables admin if its configured password is shorter than 10 characters. Never commit the secret, put it in a URL, or share it in logs. Redeploy after changing it. Open `https://<your-host>/api/admin` directly; it is deliberately not linked from the app. Sign in to list requests, open details and download available attachments, then sign out. Invalid request files are skipped. Attachment downloads still expire as configured above; admin links do not expose the private attachment token.
+
+Admin sessions are HttpOnly, SameSite=Strict, Secure in production and expire after eight hours; restarting the app or changing the password invalidates them. Five failed logins lock **all** admin login attempts for 15 minutes. This conservative process-wide limit does not trust forwarded IP headers, but allows denial of service and resets on restart; it assumes the documented single app instance, not multiple replicas. Restrict access further with Cloudflare Access/rate limiting if possible. Ensure HTTPS and configure Cloudflare to bypass caching for `/api/admin` and its subpaths; do not override the `no-store` headers. The old v3 service worker uses network-only for `/api/` paths, including this admin, even before it updates. The previous `/admin` server endpoint has been removed.
+
+An older v3 worker may already have cached sensitive pages or attachments under the former `/admin` paths. Moving the endpoint cannot erase those copies while the old worker is active: it can still serve them offline after logout. On each browser that used the old admin, close all app tabs and reopen the app to activate the updated worker, or clear this site's service-worker cache/storage in browser settings; verify the old `rka-v3` cache is gone. Also delete any files previously downloaded to the device as appropriate. Avoid logging query strings or private download URLs at Cloudflare, proxies, and on the server.
 
 Attachment access expires after the configured retention period. Expiration blocks downloads but does **not** automatically delete files or request records. The operator must periodically delete expired upload directories and handled request records according to the applicable retention policy; protect backups and logs containing private links as well.
 
