@@ -213,8 +213,11 @@ export function HelpContent() {
       )}
       <section className="grid justify-items-start gap-2" aria-labelledby="request-heading">
         <h2 id="request-heading" className="text-xl font-semibold">Anfrage senden</h2>
-        <p className="text-sm text-muted-foreground">Sie haben eine Frage, einen Hinweis oder möchten eine Vorlage bereitstellen?</p>
-        <RequestDialog />
+        <p className="text-sm text-muted-foreground">Sie haben eine Frage, einen Hinweis oder möchten die Abrechnungs-Excel Ihres ZfsL hochladen?</p>
+        <div className="flex flex-wrap gap-2">
+          <RequestDialog defaultType="template-request" label="Abrechnungs-Excel für mein ZfsL hochladen" />
+          <RequestDialog />
+        </div>
       </section>
     </div>
   );
