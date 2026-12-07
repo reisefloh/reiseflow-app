@@ -37,7 +37,7 @@ export function GrossTimesButton({ cycleId }: { cycleId: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" />}>
-        <Route className="size-4" aria-hidden />Brutto-Zeiten berechnen
+        <Route className="size-4" aria-hidden />Brutto berechnen
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
