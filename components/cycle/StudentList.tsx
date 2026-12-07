@@ -180,7 +180,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("docx")}><FileText className="size-4" aria-hidden />Word</Button>
               </PopoverContent>
             </Popover>
-            <Button variant="outline" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button>
+            <Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
           </div>
         )}
       </div>
