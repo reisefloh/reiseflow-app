@@ -56,8 +56,10 @@ export async function POST(request: Request) {
   const dir = path.join(uploadDir(), id);
   const requestsDir = path.join(path.dirname(uploadDir()), "requests");
   let downloadUrl: string | undefined;
+  let phase = "request storage";
   try {
     if (attachment) {
+      phase = "attachment configuration";
       const accessToken = randomUUID();
       const env = process.env;
       if (!env.NEXT_PUBLIC_APP_URL && env.NODE_ENV === "production") {
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid app URL");
       url.searchParams.set("token", accessToken);
       downloadUrl = url.toString();
+      phase = "attachment storage";
       await mkdir(dir, { recursive: true, mode: 0o700 });
       await writeFile(path.join(dir, "attachment"), Buffer.from(await attachment.arrayBuffer()), { mode: 0o600 });
       await writeFile(path.join(dir, "metadata.json"), JSON.stringify({
@@ -84,12 +87,17 @@ export async function POST(request: Request) {
         expiresAt: new Date(createdAt.getTime() + retentionDays() * 86400000).toISOString(),
       }), { mode: 0o600 });
     }
+    phase = "request storage";
     await mkdir(requestsDir, { recursive: true, mode: 0o700 });
     await writeFile(path.join(requestsDir, `${id}.json`), JSON.stringify({
       type, message, email, submittedAt: createdAt.toISOString(), downloadUrl,
     }), { mode: 0o600, flag: "wx" });
     return Response.json({ success: true, downloadUrl }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    const code = error instanceof Error && "code" in error &&
+      typeof error.code === "string" && /^[A-Z0-9_]+$/.test(error.code)
+      ? error.code : "UNKNOWN";
+    console.error("[api/requests] Save failed:", phase, code);
     if (attachment) await rm(dir, { recursive: true, force: true }).catch(() => {});
     return Response.json({ error: "Die Anfrage konnte nicht gespeichert werden." }, { status: 500 });
   }

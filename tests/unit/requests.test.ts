@@ -83,7 +83,18 @@ describe("user requests", () => {
   it("does not create localhost download links in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
     delete process.env.NEXT_PUBLIC_APP_URL;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await POST(request(new File(["pdf"], "test.pdf", { type: "application/pdf" })))).status).toBe(500);
+    expect(log).toHaveBeenCalledWith("[api/requests] Save failed:", "attachment configuration", "UNKNOWN");
+    log.mockRestore();
     expect((await readdir(root)).length).toBe(0);
+  });
+
+  it("logs storage failures without including request data", async () => {
+    await writeFile(path.join(root, "requests"), "not a directory");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await POST(request())).status).toBe(500);
+    expect(log).toHaveBeenCalledWith("[api/requests] Save failed:", "request storage", "EEXIST");
+    log.mockRestore();
   });
 });
