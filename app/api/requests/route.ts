@@ -61,15 +61,7 @@ export async function POST(request: Request) {
     if (attachment) {
       phase = "attachment configuration";
       const accessToken = randomUUID();
-      const env = process.env;
-      if (!env.NEXT_PUBLIC_APP_URL && env.NODE_ENV === "production") {
-        throw new Error("Missing public app URL");
-      }
-      const base = env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-      const url = new URL(`/api/templates/${id}/download`, base);
-      if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid app URL");
-      url.searchParams.set("token", accessToken);
-      downloadUrl = url.toString();
+      downloadUrl = `/api/templates/${id}/download?token=${accessToken}`;
       phase = "attachment storage";
       await mkdir(dir, { recursive: true, mode: 0o700 });
       await writeFile(path.join(dir, "attachment"), Buffer.from(await attachment.arrayBuffer()), { mode: 0o600 });

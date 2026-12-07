@@ -69,10 +69,9 @@ function cookie(value: string, age: number) {
 function sameOrigin(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return false;
   try {
-    const env = process.env;
-    const origin = new URL(env.NEXT_PUBLIC_APP_URL || (env.NODE_ENV === "production" ? "" : request.url));
-    return (process.env.NODE_ENV !== "production" || origin.protocol === "https:") &&
-      request.headers.get("origin") === origin.origin;
+    const origin = new URL(request.headers.get("origin") ?? "");
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+    return (process.env.NODE_ENV !== "production" || origin.protocol === "https:") && origin.host === host;
   } catch {
     return false;
   }
@@ -98,7 +97,7 @@ async function readRequest(id: string): Promise<StoredRequest | null> {
 function attachmentToken(item: StoredRequest, id: string) {
   if (!item.downloadUrl) return null;
   try {
-    const url = new URL(item.downloadUrl);
+    const url = new URL(item.downloadUrl, "http://localhost");
     const token = url.searchParams.get("token");
     return url.pathname === `/api/templates/${id}/download` && token && uuid.test(token) ? token : null;
   } catch {

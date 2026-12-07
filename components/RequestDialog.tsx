@@ -61,7 +61,7 @@ export function RequestDialog({ footer = false }: { footer?: boolean }) {
         `**Kategorie:** ${labels[type]}`,
         "",
         result.data.message,
-        ...(body.downloadUrl ? ["", `**Anhang:** ${body.downloadUrl}`] : []),
+        ...(body.downloadUrl ? ["", `**Anhang:** ${new URL(body.downloadUrl, window.location.origin)}`] : []),
       ].join("\n"));
       setIssueUrl(issue.toString());
       toast.success("Ihre Anfrage wurde gespeichert.");

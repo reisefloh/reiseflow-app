@@ -11,12 +11,10 @@ let root: string;
 beforeEach(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), "reisefloh-requests-"));
   process.env.UPLOAD_DIR = path.join(root, "templates");
-  process.env.NEXT_PUBLIC_APP_URL = "https://example.test";
 });
 
 afterEach(async () => {
   delete process.env.UPLOAD_DIR;
-  delete process.env.NEXT_PUBLIC_APP_URL;
   delete process.env.UPLOAD_MAX_SIZE;
   delete process.env.UPLOAD_RETENTION_DAYS;
   vi.unstubAllEnvs();
@@ -46,7 +44,7 @@ describe("user requests", () => {
     const response = await POST(request(new File(["%PDF-1.4"], "Vorlage ä.pdf", { type: "application/pdf" })));
     expect(response.status).toBe(200);
     const { downloadUrl } = await response.json();
-    const url = new URL(downloadUrl);
+    const url = new URL(downloadUrl, "https://example.test");
     const id = url.pathname.split("/")[3];
     const context = { params: Promise.resolve({ id }) };
     const metadataPath = path.join(root, "templates", id, "metadata.json");
@@ -78,16 +76,6 @@ describe("user requests", () => {
     expect((await POST(crossSite)).status).toBe(403);
     process.env.UPLOAD_MAX_SIZE = "2";
     expect((await POST(request(new File(["abc"], "test.pdf", { type: "application/pdf" })))).status).toBe(400);
-  });
-
-  it("does not create localhost download links in production", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    delete process.env.NEXT_PUBLIC_APP_URL;
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect((await POST(request(new File(["pdf"], "test.pdf", { type: "application/pdf" })))).status).toBe(500);
-    expect(log).toHaveBeenCalledWith("[api/requests] Save failed:", "attachment configuration", "UNKNOWN");
-    log.mockRestore();
-    expect((await readdir(root)).length).toBe(0);
   });
 
   it("logs storage failures without including request data", async () => {

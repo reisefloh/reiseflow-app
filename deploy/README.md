@@ -28,10 +28,9 @@ For local development copy `.env.example` to `.env.local`; the default upload di
 UPLOAD_DIR=/opt/reisefloh/uploads/templates
 UPLOAD_MAX_SIZE=5242880
 UPLOAD_RETENTION_DAYS=30
-NEXT_PUBLIC_APP_URL=https://reisefloh.maydoz.com
 ```
 
-Set `NEXT_PUBLIC_APP_URL` to the actual public origin, without a path. It is read by the server at runtime; uploads fail in production if it is missing. The Compose `storage-init` service prepares the persistent `/opt/reisefloh/uploads` bind mount with owner `1000:1000` and mode `700` before the app starts. The app itself remains non-root. Keep this directory private and include it in server backups as appropriate. Existing `requests` and `templates` subdirectories must also be writable by UID 1000. Do not set `UPLOAD_DIR` outside this bind mount unless that location is separately mounted and writable. The limits can be reduced, but cannot exceed 5 MiB or 30 days.
+The app derives its public origin from the request, so no public URL variable is needed. The Compose `storage-init` service prepares the persistent `/opt/reisefloh/uploads` bind mount with owner `1000:1000` and mode `700` before the app starts. The app itself remains non-root. Keep this directory private and include it in server backups as appropriate. Existing `requests` and `templates` subdirectories must also be writable by UID 1000. Do not set `UPLOAD_DIR` outside this bind mount unless that location is separately mounted and writable. The limits can be reduced, but cannot exceed 5 MiB or 30 days.
 
 Each submitted request is saved as `/opt/reisefloh/uploads/requests/<id>.json` on the host. There is no automatic notification or GitHub issue creation. If a file was attached, the request record contains its private download URL. Users may optionally prepare a GitHub issue themselves; GitHub issues and any links published in them are public. No GitHub token is required.
 
@@ -49,7 +48,7 @@ Attachment access expires after the configured retention period. Expiration bloc
 
 The endpoint is public and does not provide an application-level rate limit or storage quota. Configure rate limiting at Cloudflare for `POST /api/requests`, monitor disk usage, and arrange regular cleanup to limit abuse and avoid filling the server disk.
 
-If saving fails, check `docker compose logs app --tail 100` for `[api/requests] Save failed`. The log reports the failing phase and, when available, a filesystem error code without request contents or private links. Check `docker compose logs storage-init` for initialization errors, and verify directory ownership, disk space, `UPLOAD_DIR`, and `NEXT_PUBLIC_APP_URL` as applicable.
+If saving fails, check `docker compose logs app --tail 100` for `[api/requests] Save failed`. The log reports the failing phase and, when available, a filesystem error code without request contents or private links. Check `docker compose logs storage-init` for initialization errors, and verify directory ownership, disk space, `UPLOAD_DIR`, and ownership as applicable.
 
 ## Verify
 

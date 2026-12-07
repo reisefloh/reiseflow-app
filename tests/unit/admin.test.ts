@@ -22,7 +22,6 @@ beforeEach(async () => {
   root = path.join(process.cwd(), `.admin-test-${randomUUID()}`);
   await mkdir(root);
   vi.stubEnv("UPLOAD_DIR", path.join(root, "templates"));
-  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://example.test");
   vi.stubEnv("ADMIN_PASSWORD", password);
   admin = await import("@/app/api/admin/[[...path]]/route");
 });
@@ -70,7 +69,7 @@ describe("private request admin", () => {
     form.set("attachment", new File(["pdf"], "test.pdf", { type: "application/pdf" }));
     const submitted = await submit(new Request("https://example.test/api/requests", { method: "POST", body: form }));
     const { downloadUrl } = await submitted.json();
-    const id = new URL(downloadUrl).pathname.split("/")[3];
+    const id = new URL(downloadUrl, "https://example.test").pathname.split("/")[3];
     await writeFile(path.join(root, "requests", `${randomUUID()}.json`), "{broken");
     const signed = await signIn();
     const cookie = signed.headers.get("set-cookie")!;
