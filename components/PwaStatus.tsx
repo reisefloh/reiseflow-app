@@ -33,12 +33,12 @@ export function PwaStatus() {
       e.preventDefault();
       const ev = e as InstallEvent;
       setInstall(ev);
-      // a toast that stays until it is closed by hand; the offer always remains on the settings page
+      // fades out after 25 s; the offer always remains on the settings page
       if (localStorage.getItem(DISMISS_KEY)) return;
       toast("Als App installieren", {
         id: "install",
         description: "Eigenes Symbol, funktioniert auch ohne Internet. Später finden Sie das unter Einstellungen.",
-        duration: Infinity,
+        duration: 25000,
         closeButton: true,
         action: { label: "Installieren", onClick: () => ev.prompt() },
         onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
@@ -55,7 +55,7 @@ export function PwaStatus() {
       toast("Als App installieren", {
         id: "install",
         description: "Tippen Sie auf Teilen und dann auf „Zum Home-Bildschirm“.",
-        duration: Infinity,
+        duration: 25000,
         closeButton: true,
         onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
       });
@@ -99,7 +99,7 @@ export function PwaStatus() {
   if (online && !offer) return null;
   if (online && install) {
     return (
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground print:hidden">
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-foreground print:hidden">
         <Download className="size-4" aria-hidden />
         Als App installieren: funktioniert auch ohne Internet.
         <Button size="sm" variant="outline" onClick={() => install.prompt()}>Installieren</Button>
