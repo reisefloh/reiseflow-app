@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Lock } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ReceiveDialog } from "@/components/SyncDialogs";
 import { getProfile, saveProfile } from "@/lib/db/profile";
 import { requestPersistentStorage } from "@/lib/db/persist";
 import type { TeacherProfile } from "@/lib/db/types";
@@ -36,6 +37,7 @@ export function WizardShell() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [started, setStarted] = useState(false);
+  const [receiveOpen, setReceiveOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -46,16 +48,20 @@ export function WizardShell() {
   if (!profile) return <p>Lädt …</p>;
   const { title, Component } = STEPS[step];
 
+  async function afterImport() {
+    const next = await getProfile();
+    if (next.setupComplete) router.replace("/zyklus");
+    else {
+      setProfile(next);
+      setStarted(true);
+    }
+  }
+
   async function restore(f: File) {
     try {
       await importAll(await f.text());
-      const next = await getProfile();
       toast.success("Sicherung wiederhergestellt.");
-      if (next.setupComplete) router.replace("/zyklus");
-      else {
-        setProfile(next);
-        setStarted(true);
-      }
+      await afterImport();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Wiederherstellen fehlgeschlagen.");
     }
@@ -89,6 +95,8 @@ export function WizardShell() {
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
           <button type="button" className="-mt-3 min-h-11 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => file.current?.click()}>Bereits eine Sicherung? Jetzt laden</button>
+          <button type="button" className="-mt-3 min-h-11 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => setReceiveOpen(true)}>Von anderem Gerät übertragen</button>
+          <ReceiveDialog open={receiveOpen} onOpenChange={setReceiveOpen} onImported={afterImport} />
           <p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
             <Lock className="size-4 shrink-0" aria-hidden />
             <span>Ihre Daten bleiben nur auf Ihrem Gerät.</span>

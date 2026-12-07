@@ -122,7 +122,7 @@ const questions = [
     {
       question: "Wie sichere ich meine Daten oder übertrage sie auf ein anderes Gerät?",
       icon: LockKeyhole,
-    answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Sicherung speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät beim Start der Einrichtung oder unter „Einstellungen“ mit „Sicherung laden“. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
+    answer: "Wählen Sie unter „Einstellungen“ im Bereich „Daten“ den gewünschten Umfang und dann „Datei speichern“. Laden Sie die Sicherungsdatei auf dem anderen Gerät beim Start der Einrichtung oder unter „Einstellungen“ mit „Datei laden“. Alternativ direkt per WLAN: „Senden“ und auf dem anderen Gerät „Empfangen“ (oder den QR-Code scannen) mit dem angezeigten Code. Die Daten gehen dabei direkt zwischen den Geräten; klappt das im Netzwerk nicht, nutzen Sie die Sicherungsdatei. Die Datei enthält persönliche Daten und sollte sicher aufbewahrt werden.",
   },
     {
       question: "Was kann ich ohne Internet tun?",

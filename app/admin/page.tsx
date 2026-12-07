@@ -171,9 +171,9 @@ export default function AdminPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
           <TabsList>
-            <TabsTrigger value="new">Neu ({counts.new})</TabsTrigger>
-            <TabsTrigger value="open">Offen ({counts.open})</TabsTrigger>
-            <TabsTrigger value="all">Alle ({counts.all})</TabsTrigger>
+            <TabsTrigger value="new"><Mail aria-hidden />Neu ({counts.new})</TabsTrigger>
+            <TabsTrigger value="open"><MailOpen aria-hidden />Offen ({counts.open})</TabsTrigger>
+            <TabsTrigger value="all"><Inbox aria-hidden />Alle ({counts.all})</TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="relative w-full sm:w-72">

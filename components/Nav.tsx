@@ -9,6 +9,7 @@ import { db } from "@/lib/db/db";
 import { useHintsOn } from "@/lib/hints";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemePicker";
 
 const LINKS = [
   { href: "/zyklus", label: "Durchgang", Icon: CalendarRange, also: "/besuche" },
@@ -25,7 +26,7 @@ export function Nav() {
   // first login: every page leads into the setup wizard until it is completed (legal pages stay reachable)
   const setup = path.startsWith("/einrichtung");
   const admin = path.startsWith("/admin");
-  const open = setup || admin || path === "/impressum" || path === "/datenschutz" || path === "/hilfe";
+  const open = setup || admin || path === "/uebertragen" || path === "/impressum" || path === "/datenschutz" || path === "/hilfe";
   useEffect(() => {
     if (profile !== undefined && !profile?.setupComplete && !open) router.replace("/einrichtung");
   }, [profile, open, router]);
@@ -37,7 +38,7 @@ export function Nav() {
       Hilfe
     </a>
   );
-  if (setup) return <header className="print:hidden flex justify-end px-4 pt-2">{help}</header>;
+  if (setup) return <header className="print:hidden flex items-center justify-end px-4 pt-2"><ThemeToggle className="size-11" />{help}</header>;
   const journey = hints && counts?.done === 0;
   return (
     <header className="print:hidden md:sticky md:top-0 md:z-40 md:border-b md:bg-background/85 md:backdrop-blur-md">
@@ -71,7 +72,7 @@ export function Nav() {
         })}
       </ul>
     </nav>
-        <div className="ml-auto md:ml-0 md:justify-self-end">{help}</div>
+        <div className="ml-auto flex items-center md:ml-0 md:justify-self-end"><ThemeToggle className="size-11 md:size-9" />{help}</div>
       </div>
     </header>
   );

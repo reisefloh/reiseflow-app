@@ -5,14 +5,19 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Download, FileJson, Send, Smartphone, Trash2, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EXPORT_DEPTHS, exportAll, importAll, resetToVanilla, type ExportDepth } from "@/lib/backup/backup";
 import { applyTheme } from "@/components/ThemePicker";
+import { ReceiveDialog, SendDialog } from "@/components/SyncDialogs";
 
 export function DataPanel() {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [confirm, setConfirm] = useState(false);
+  const [send, setSend] = useState(false);
+  const [receive, setReceive] = useState(false);
   const [depth, setDepth] = useState<ExportDepth>("all");
 
   async function doExport() {
@@ -42,21 +47,57 @@ export function DataPanel() {
           Wenn Sie die Browserdaten löschen, sind alle Eingaben weg. Speichern Sie deshalb ab und zu eine Sicherung.
         </AlertDescription>
       </Alert>
-      <fieldset className="grid gap-1.5">
-        <legend className="mb-1 text-sm font-medium">Umfang der Sicherung</legend>
-        {(Object.keys(EXPORT_DEPTHS) as ExportDepth[]).map((key) => (
-          <label key={key} className="flex items-start gap-2 text-sm">
-            <input type="radio" name="export-depth" className="mt-1" checked={depth === key} onChange={() => setDepth(key)} />
-            <span><span className="font-medium">{EXPORT_DEPTHS[key].label}</span> <span className="text-muted-foreground">– {EXPORT_DEPTHS[key].hint}</span></span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={doExport}>Sicherung speichern</Button>
-        <Button variant="outline" onClick={() => file.current?.click()}>Sicherung laden</Button>
-        <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
-        <Button variant="destructive" onClick={() => setConfirm(true)}>Auf Werkszustand zurücksetzen</Button>
+      <Card>
+        <CardHeader>
+          <CardTitle>Umfang</CardTitle>
+          <CardDescription>Gilt für „Datei speichern“ und „Senden“.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <fieldset className="grid gap-2">
+            <legend className="sr-only">Umfang</legend>
+            {(Object.keys(EXPORT_DEPTHS) as ExportDepth[]).map((key) => (
+              <label key={key} className="flex items-start gap-2 text-sm">
+                <input type="radio" name="export-depth" className="mt-1" checked={depth === key} onChange={() => setDepth(key)} />
+                <span><span className="font-medium">{EXPORT_DEPTHS[key].label}</span> <span className="text-muted-foreground">– {EXPORT_DEPTHS[key].hint}</span></span>
+              </label>
+            ))}
+          </fieldset>
+        </CardContent>
+      </Card>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><FileJson className="size-5" aria-hidden />Sicherungsdatei</CardTitle>
+            <CardDescription>Als Datei sichern oder wiederherstellen.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button onClick={doExport}><Download aria-hidden />Datei speichern</Button>
+            <Button variant="outline" onClick={() => file.current?.click()}><Upload aria-hidden />Datei laden</Button>
+            <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && doImport(e.target.files[0])} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Smartphone className="size-5" aria-hidden />Anderes Gerät</CardTitle>
+            <CardDescription>Direkt per WLAN übertragen, per Code oder QR.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button onClick={() => setSend(true)}><Send aria-hidden />Senden</Button>
+            <Button variant="outline" onClick={() => setReceive(true)}><Download aria-hidden />Empfangen</Button>
+          </CardContent>
+        </Card>
       </div>
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-destructive"><Trash2 className="size-5" aria-hidden />Zurücksetzen</CardTitle>
+          <CardDescription>Entfernt alle Daten und Einstellungen von diesem Gerät.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="destructive" onClick={() => setConfirm(true)}><Trash2 aria-hidden />Auf Werkszustand zurücksetzen</Button>
+        </CardContent>
+      </Card>
+      <SendDialog open={send} onOpenChange={setSend} depth={depth} />
+      <ReceiveDialog open={receive} onOpenChange={setReceive} onImported={() => router.refresh()} />
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
