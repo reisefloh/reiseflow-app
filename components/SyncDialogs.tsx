@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Smartphone } from "lucide-react";
+import { ScanLine, Smartphone } from "lucide-react";
+import { QrScanner } from "@/components/QrScanner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -85,24 +86,33 @@ export function ReceiveDialog({ open, onOpenChange, onImported, initialCode = ""
   const [phase, setPhase] = useState<Phase>();
   const [error, setError] = useState("");
   const [payload, setPayload] = useState<string>();
+  const [scanning, setScanning] = useState(false);
   const abort = useAbort();
   const code = normalizeCode(input);
 
   function close(o: boolean) {
-    if (!o) { abort(); setPhase(undefined); setPayload(undefined); setError(""); setInput(""); }
+    if (!o) { abort(); setPhase(undefined); setPayload(undefined); setError(""); setInput(""); setScanning(false); }
     onOpenChange(o);
   }
 
-  async function connect() {
+  async function connect(c = code) {
     const signal = abort();
     setError("");
+    setScanning(false);
     setPhase("connecting");
     try {
-      setPayload(await receiveData(code!, setPhase, signal));
+      setPayload(await receiveData(c!, setPhase, signal));
     } catch (e) {
       if (!signal.aborted) setError(e instanceof Error ? e.message : "Übertragung fehlgeschlagen.");
       setPhase(undefined);
     }
+  }
+
+  function scanned(text: string) {
+    const c = normalizeCode(text.includes("#") ? text.slice(text.indexOf("#") + 1) : text);
+    if (!c) return setError("Das ist kein Reisefloh-Code.");
+    setInput(c);
+    connect(c);
   }
 
   async function apply() {
@@ -125,14 +135,19 @@ export function ReceiveDialog({ open, onOpenChange, onImported, initialCode = ""
         </DialogHeader>
         {payload ? (
           <Alert><AlertDescription>Daten empfangen. Beim Übernehmen werden die entsprechenden Daten auf diesem Gerät ersetzt.</AlertDescription></Alert>
+        ) : scanning ? (
+          <QrScanner onScan={scanned} />
         ) : (
-          <Input aria-label="Code" className="text-center font-mono text-xl tracking-widest" placeholder="XXXXX-XXXXX" autoCapitalize="characters" autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} disabled={!!phase} />
+          <div className="flex gap-2">
+            <Input aria-label="Code" className="text-center font-mono text-xl tracking-widest" placeholder="XXXXX-XXXXX" autoCapitalize="characters" autoComplete="off" value={input} onChange={(e) => setInput(e.target.value)} disabled={!!phase} />
+            <Button variant="outline" size="icon" className="size-9 shrink-0 self-center" aria-label="QR-Code scannen" title="QR-Code scannen" disabled={!!phase} onClick={() => setScanning(true)}><ScanLine aria-hidden /></Button>
+          </div>
         )}
         {phase && !payload && <p className="text-center text-sm text-muted-foreground">{phaseText[phase]}</p>}
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
         <DialogFooter>
-          <Button variant="outline" onClick={() => close(false)}>Abbrechen</Button>
-          {payload ? <Button onClick={apply}>Übernehmen</Button> : <Button disabled={!code || !!phase} onClick={connect}><Smartphone className="size-4" aria-hidden />Verbinden</Button>}
+          <Button variant="outline" onClick={() => (scanning ? setScanning(false) : close(false))}>{scanning ? "Zurück" : "Abbrechen"}</Button>
+          {payload ? <Button onClick={apply}>Übernehmen</Button> : !scanning && <Button disabled={!code || !!phase} onClick={() => connect()}><Smartphone className="size-4" aria-hidden />Verbinden</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

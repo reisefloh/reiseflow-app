@@ -20,6 +20,7 @@
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "ical.js": "^2.2.1",
+    "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.85.0",

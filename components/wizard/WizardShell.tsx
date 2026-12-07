@@ -7,7 +7,7 @@ import { importAll } from "@/lib/backup/backup";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Lock } from "lucide-react";
+import { FileJson, History, Lock, Smartphone } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ReceiveDialog } from "@/components/SyncDialogs";
 import { getProfile, saveProfile } from "@/lib/db/profile";
@@ -38,6 +38,7 @@ export function WizardShell() {
   const [step, setStep] = useState(0);
   const [started, setStarted] = useState(false);
   const [receiveOpen, setReceiveOpen] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -94,8 +95,18 @@ export function WizardShell() {
           </h1>
           <Button size="lg" className="w-full sm:w-auto sm:px-10" onClick={() => setStarted(true)}>Los geht’s</Button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
-          <button type="button" className="-mt-3 min-h-11 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => file.current?.click()}>Bereits eine Sicherung? Jetzt laden</button>
-          <button type="button" className="-mt-3 min-h-11 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => setReceiveOpen(true)}>Von anderem Gerät übertragen</button>
+          <button type="button" className="-mt-3 flex min-h-11 items-center gap-1.5 text-sm underline underline-offset-2 text-muted-foreground hover:text-foreground" onClick={() => setRestoreOpen(true)}><History className="size-4" aria-hidden />Bereits Daten? Wiederherstellen</button>
+          <Dialog open={restoreOpen} onOpenChange={setRestoreOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Daten wiederherstellen</DialogTitle>
+              </DialogHeader>
+              <div className="grid gap-2">
+                <Button variant="outline" onClick={() => { setRestoreOpen(false); file.current?.click(); }}><FileJson aria-hidden />Aus Sicherungsdatei</Button>
+                <Button variant="outline" onClick={() => { setRestoreOpen(false); setReceiveOpen(true); }}><Smartphone aria-hidden />Von anderem Gerät (WLAN)</Button>
+              </div>
+            </DialogContent>
+          </Dialog>
           <ReceiveDialog open={receiveOpen} onOpenChange={setReceiveOpen} onImported={afterImport} />
           <p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
             <Lock className="size-4 shrink-0" aria-hidden />
