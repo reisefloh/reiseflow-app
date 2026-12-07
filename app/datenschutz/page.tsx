@@ -32,8 +32,8 @@ export default function DatenschutzPage() {
       </section>
 
       <section className="grid gap-1">
-        <h2 className="font-medium">Anfragen und Anhänge</h2>
-        <p>Wenn Sie eine Anfrage senden, speichern wir deren Kategorie und Nachricht, Ihre freiwillig angegebene E-Mail-Adresse sowie einen eventuellen Anhang auf dem Server zur Bearbeitung. Ein Anhang ist über einen zufälligen Download-Link höchstens 30 Tage abrufbar. Wer den Link kennt, kann die Datei herunterladen; geben Sie ihn daher nur an vertrauenswürdige Personen weiter. Anfragen und Dateien werden vom Betreiber nach der Bearbeitung beziehungsweise gemäß der Aufbewahrungsregelung gelöscht. Ein optional von Ihnen erstelltes GitHub-Issue und darin veröffentlichte Angaben oder Links sind öffentlich.</p>
+        <h2 className="font-medium">Support-Anfragen (optional)</h2>
+        <p>Reisefloh funktioniert ohne Konto und ohne Übermittlung Ihrer App-Daten. Unabhängig davon können Sie uns optional eine Rückmeldung senden (z. B. Fehler, Frage oder Wunsch). Nur dann speichern wir Kategorie, Nachricht, eine freiwillig angegebene E-Mail-Adresse und einen eventuellen Anhang für die Dauer der Bearbeitung auf dem Server. Daten aus der App (Profil, Durchgang, Lehramtsanwärter, Besuche) werden dabei nicht übertragen; bitte senden Sie auch keine Namen oder Adressen von Lehramtsanwärtern mit. Ein Anhang ist über einen zufälligen Download-Link höchstens 30 Tage abrufbar. Geben Sie den Link nur an vertrauenswürdige Personen weiter. Nach der Bearbeitung bzw. gemäß der Aufbewahrungsregelung werden die Daten gelöscht. Eine Veröffentlichung oder Weitergabe an Dritte findet nicht statt.</p>
       </section>
 
       <section className="grid gap-1">
