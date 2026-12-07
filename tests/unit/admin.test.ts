@@ -48,8 +48,19 @@ describe("private request admin", () => {
     vi.stubEnv("ADMIN_PASSWORD", "");
     expect((await admin.GET(get(), context())).status).toBe(503);
     expect((await signIn()).status).toBe(503);
-    vi.stubEnv("ADMIN_PASSWORD", "short");
+    vi.stubEnv("ADMIN_PASSWORD", "123456789");
     expect((await admin.GET(get(), context())).status).toBe(503);
+    expect((await signIn()).status).toBe(503);
+  });
+
+  it("accepts a 10-character password and existing longer passwords for login", async () => {
+    for (const candidate of ["1234567890", password, "x".repeat(1024)]) {
+      vi.stubEnv("ADMIN_PASSWORD", candidate);
+      const signed = await admin.POST(post("login", new URLSearchParams({ password: candidate }).toString()), context(["login"]));
+      expect(signed.status).toBe(303);
+      const cookie = signed.headers.get("set-cookie")!;
+      expect(await (await admin.GET(get("/api/admin", cookie), context())).text()).toContain("Keine Anfragen vorhanden");
+    }
   });
 
   it("lists and safely renders valid records, skips corrupt records and proxies attachments", async () => {

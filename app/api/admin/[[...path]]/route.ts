@@ -26,7 +26,7 @@ function hash(value: string) {
 
 function configuredPassword() {
   const password = process.env.ADMIN_PASSWORD;
-  return password && password.length >= 32 && password.length <= 1024 ? password : undefined;
+  return password && password.length >= 10 && password.length <= 1024 ? password : undefined;
 }
 
 function authorized(request: Request) {

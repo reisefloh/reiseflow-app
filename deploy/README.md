@@ -15,7 +15,8 @@ Ingress: Cloudflare Tunnel only (`cloudflared` container → `http://app:3000`).
    Public hostname `reisefloh.maydoz.com` (temporary; later `reisefloh.nrw` once its zone is active in Cloudflare) → URL `http://app:3000`. Remove any old A/AAAA/CNAME record for the hostname first.
 3. **GitHub → Settings → Environments**: create `production`. **Secrets**:
    - `HETZNER_HOST`, `HETZNER_USER`, `HETZNER_SSH_KEY`
-   - `HETZNER_APP_ENV` = runtime app `.env` (`ORS_API_KEY`), **without** the tunnel token.
+   - `HETZNER_APP_ENV` = runtime app `.env` (`ORS_API_KEY`), **without** the tunnel token or admin password.
+   - `ADMIN_PASSWORD` = separate production admin password secret (see below).
    **Variables**: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (public, baked into the image at build time).
 4. Push to `main`.
 
@@ -36,7 +37,9 @@ Each submitted request is saved as `/opt/reisefloh/uploads/requests/<id>.json` o
 
 ### Private admin
 
-Set `ADMIN_PASSWORD` in the server's `HETZNER_APP_ENV` (or `.env.local` locally) to a unique, randomly generated secret of at least 32 characters, for example generated with `openssl rand -hex 32`. Never commit it, put it in a URL, or share it in logs. Restart/redeploy the app after changing it. The admin is disabled if the password is missing or shorter than 32 characters. Open `https://<your-host>/api/admin` directly; it is deliberately not linked from the app. Sign in to list requests, open details and download available attachments, then sign out. Invalid request files are skipped. Attachment downloads still expire as configured above; admin links do not expose the private attachment token.
+Set the GitHub `production` environment secret `ADMIN_PASSWORD` separately from `HETZNER_APP_ENV` (or set it in `.env.local` locally). Use a unique random password of at least 10 characters; 32 or more random characters are recommended, for example using `openssl rand -hex 32`. The app supports up to 1024 characters. Production secrets must be single-line: CR, LF and NUL are not supported. Quotes, spaces, backslashes, dollar signs, `#` and `=` are supported. Locally, follow Next.js `.env` escaping rules, including escaping dollar signs.
+
+For migration, set the separate secret before redeploying and remove any old `ADMIN_PASSWORD` entry from `HETZNER_APP_ENV`. Deployment removes legacy single-line entries and writes exactly one value from the separate secret, even when it is absent or empty. In that case the newly deployed app has admin disabled, rather than falling back to an old password. A CR/LF prevents deployment before the server configuration is replaced; the existing deployment remains running. The app also disables admin if its configured password is shorter than 10 characters. Never commit the secret, put it in a URL, or share it in logs. Redeploy after changing it. Open `https://<your-host>/api/admin` directly; it is deliberately not linked from the app. Sign in to list requests, open details and download available attachments, then sign out. Invalid request files are skipped. Attachment downloads still expire as configured above; admin links do not expose the private attachment token.
 
 Admin sessions are HttpOnly, SameSite=Strict, Secure in production and expire after eight hours; restarting the app or changing the password invalidates them. Five failed logins lock **all** admin login attempts for 15 minutes. This conservative process-wide limit does not trust forwarded IP headers, but allows denial of service and resets on restart; it assumes the documented single app instance, not multiple replicas. Restrict access further with Cloudflare Access/rate limiting if possible. Ensure HTTPS and configure Cloudflare to bypass caching for `/api/admin` and its subpaths; do not override the `no-store` headers. The old v3 service worker uses network-only for `/api/` paths, including this admin, even before it updates. The previous `/admin` server endpoint has been removed.
 
