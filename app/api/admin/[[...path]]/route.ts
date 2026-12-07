@@ -55,7 +55,7 @@ function page(title: string, content: string, status = 200, extra?: HeadersInit)
 }
 
 function login(message = "", status = 200) {
-  return page("Admin-Anmeldung", `<h1>Admin-Anmeldung</h1>${message ? `<p role="alert">${escapeHtml(message)}</p>` : ""}<form method="post" action="/admin/login"><label>Passwort <input type="password" name="password" autocomplete="current-password" required maxlength="1024"></label> <button type="submit">Anmelden</button></form>`, status);
+  return page("Admin-Anmeldung", `<h1>Admin-Anmeldung</h1>${message ? `<p role="alert">${escapeHtml(message)}</p>` : ""}<form method="post" action="/api/admin/login"><label>Passwort <input type="password" name="password" autocomplete="current-password" required maxlength="1024"></label> <button type="submit">Anmelden</button></form>`, status);
 }
 
 function redirect(location: string, setCookie?: string) {
@@ -63,7 +63,7 @@ function redirect(location: string, setCookie?: string) {
 }
 
 function cookie(value: string, age: number) {
-  return `${cookieName}=${value}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+  return `${cookieName}=${value}; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 }
 
 function sameOrigin(request: Request) {
@@ -106,7 +106,7 @@ function attachmentToken(item: StoredRequest, id: string) {
   }
 }
 
-const toolbar = `<p><a href="/admin">Alle Anfragen</a></p><form method="post" action="/admin/logout"><button type="submit">Abmelden</button></form>`;
+const toolbar = `<p><a href="/api/admin">Alle Anfragen</a></p><form method="post" action="/api/admin/logout"><button type="submit">Abmelden</button></form>`;
 type Context = { params: Promise<{ path?: string[] }> };
 
 export async function GET(request: Request, { params }: Context) {
@@ -126,7 +126,7 @@ export async function GET(request: Request, { params }: Context) {
     const records = await Promise.all(ids.map(async (id) => ({ id, item: await readRequest(id) })));
     records.sort((a, b) => (b.item?.submittedAt ?? "").localeCompare(a.item?.submittedAt ?? ""));
     const list = records.filter((record) => record.item).map(({ id, item }) =>
-      `<li><a href="/admin/${id}">${escapeHtml(item!.type)} – ${escapeHtml(item!.submittedAt)}</a><br>${escapeHtml(item!.message.slice(0, 100))}</li>`).join("");
+      `<li><a href="/api/admin/${id}">${escapeHtml(item!.type)} – ${escapeHtml(item!.submittedAt)}</a><br>${escapeHtml(item!.message.slice(0, 100))}</li>`).join("");
     const invalid = records.length - records.filter((record) => record.item).length;
     return page("Anfragen", `<h1>Anfragen</h1>${toolbar}${invalid ? `<p>${invalid} ungültige Anfrage(n) übersprungen.</p>` : ""}${list ? `<ul>${list}</ul>` : "<p>Keine Anfragen vorhanden.</p>"}`);
   }
@@ -144,7 +144,7 @@ export async function GET(request: Request, { params }: Context) {
     for (const [key, value] of Object.entries(headers)) responseHeaders.set(key, value);
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   }
-  return page("Anfrage", `<h1>Anfrage</h1>${toolbar}<dl><dt>Typ</dt><dd>${escapeHtml(item.type)}</dd><dt>Eingegangen</dt><dd>${escapeHtml(item.submittedAt)}</dd><dt>E-Mail</dt><dd>${escapeHtml(item.email || "Keine Angabe")}</dd><dt>Nachricht</dt><dd><pre>${escapeHtml(item.message)}</pre></dd></dl>${token ? `<p><a href="/admin/${id}/attachment">Anhang herunterladen</a> (ggf. abgelaufen)</p>` : "<p>Kein gültiger Anhang verfügbar.</p>"}`);
+  return page("Anfrage", `<h1>Anfrage</h1>${toolbar}<dl><dt>Typ</dt><dd>${escapeHtml(item.type)}</dd><dt>Eingegangen</dt><dd>${escapeHtml(item.submittedAt)}</dd><dt>E-Mail</dt><dd>${escapeHtml(item.email || "Keine Angabe")}</dd><dt>Nachricht</dt><dd><pre>${escapeHtml(item.message)}</pre></dd></dl>${token ? `<p><a href="/api/admin/${id}/attachment">Anhang herunterladen</a> (ggf. abgelaufen)</p>` : "<p>Kein gültiger Anhang verfügbar.</p>"}`);
 }
 
 export async function POST(request: Request, { params }: Context) {
@@ -155,7 +155,7 @@ export async function POST(request: Request, { params }: Context) {
   if (parts[0] === "logout") {
     const token = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
     if (token) state.sessions.delete(token);
-    return redirect("/admin", cookie("", 0));
+    return redirect("/api/admin", cookie("", 0));
   }
   if (parts[0] !== "login") return page("Nicht gefunden", "<h1>Nicht gefunden</h1>", 404);
   if (state.lockedUntil > Date.now()) return login("Zu viele Fehlversuche. Bitte später erneut versuchen.", 429);
@@ -184,5 +184,5 @@ export async function POST(request: Request, { params }: Context) {
   if (state.sessions.size >= 100) state.sessions.delete(state.sessions.keys().next().value!);
   const token = randomBytes(32).toString("hex");
   state.sessions.set(token, { expires: Date.now() + lifetime, passwordHash: hash(configuredPassword()!).toString("hex") });
-  return redirect("/admin", cookie(token, lifetime / 1000));
+  return redirect("/api/admin", cookie(token, lifetime / 1000));
 }
