@@ -173,14 +173,14 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           <div className="flex w-full flex-wrap gap-2 md:w-auto">
             <GrossTimesButton cycleId={cycle.id} />
             <Popover>
-              <PopoverTrigger render={<Button variant="outline" />}><FileDown className="size-4" aria-hidden />Liste exportieren</PopoverTrigger>
+              <PopoverTrigger render={<Button variant="outline" />}><FileDown className="size-4" aria-hidden />Export</PopoverTrigger>
               <PopoverContent align="end" className="grid w-48 gap-1 p-1">
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("print")}><Printer className="size-4" aria-hidden />Drucken (PDF)</Button>
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("xlsx")}><FileSpreadsheet className="size-4" aria-hidden />Excel</Button>
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("docx")}><FileText className="size-4" aria-hidden />Word</Button>
               </PopoverContent>
             </Popover>
-            <Button variant="outline" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />Lehramtsanwärter(in) hinzufügen</Button>
+            <Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
           </div>
         )}
       </div>
