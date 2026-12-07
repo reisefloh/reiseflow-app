@@ -1,4 +1,12 @@
 services:
+  storage-init:
+    image: ${APP_IMAGE:?APP_IMAGE is set by the deploy workflow}
+    user: root
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown 1000:1000 /opt/reisefloh/uploads && chmod 700 /opt/reisefloh/uploads"]
+    volumes:
+      - /opt/reisefloh/uploads:/opt/reisefloh/uploads
+    restart: "no"
   app:
     image: ${APP_IMAGE:?APP_IMAGE is set by the deploy workflow}
     restart: unless-stopped
@@ -10,6 +18,9 @@ services:
       NODE_ENV: production
     volumes:
       - /opt/reisefloh/uploads:/opt/reisefloh/uploads
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
   cloudflared:
     image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:2025.11.1}
     restart: unless-stopped
