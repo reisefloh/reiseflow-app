@@ -9,6 +9,7 @@ import { exportXlsx } from "@/lib/export/fillTemplate";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet } from "@/components/sheet/Sheet";
@@ -49,6 +50,7 @@ export default function AbrechnungPage() {
     return { cycles, profile: await getProfile(), visits: await db.visits.toArray(), places: [...(await db.schools.toArray()), ...(await db.startLocations.toArray()).filter((l) => l.kind === "own-school")] };
   }, []);
   const [picked, setPicked] = useState<string>();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const router = useRouter();
 
   const cycle = data?.cycles.find((c) => c.id === picked) ?? data?.cycles.find((c) => c.active) ?? data?.cycles[0];
@@ -98,12 +100,19 @@ export default function AbrechnungPage() {
       a.download = name;
       a.click();
       URL.revokeObjectURL(url);
+      setConfirmOpen(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Excel-Export fehlgeschlagen");
     }
   }
 
+  function printSheet() {
+    window.print();
+    setConfirmOpen(true);
+  }
+
   async function markSettled() {
+    setConfirmOpen(false);
     const ids = selected.map((v) => v.id);
     await setSettled(ids, todayISO());
     toast.success(`${ids.length} ${ids.length === 1 ? "Besuch" : "Besuche"} als abgerechnet markiert.`, { action: { label: "Rückgängig", onClick: () => setSettled(ids, undefined) } });
@@ -137,7 +146,7 @@ export default function AbrechnungPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button disabled={missing.length > 0} onClick={() => window.print()}>
+              <Button disabled={missing.length > 0} onClick={printSheet}>
                 Drucken
               </Button>
               <Button variant="outline" disabled={missing.length > 0} onClick={downloadXlsx}>
@@ -185,6 +194,22 @@ export default function AbrechnungPage() {
           </AlertDescription>
         </Alert>
       </div>
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="print:hidden">
+          <DialogHeader>
+            <DialogTitle>Als abgerechnet markieren?</DialogTitle>
+            <DialogDescription>
+              Abrechnung ausgegeben. {selected.length} {selected.length === 1 ? "Besuch" : "Besuche"} jetzt als abgerechnet markieren?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Noch nicht</Button>
+            <Button autoFocus onClick={markSettled}>
+              <CheckCheck className="size-4" aria-hidden />Als abgerechnet markieren
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {selected.length > 0 && (
         <FitSheet>
           <Sheet

@@ -67,10 +67,13 @@ function cookie(value: string, age: number) {
 }
 
 function sameOrigin(request: Request) {
-  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "cross-site" || site === "same-site") return false;
+  // Browser-set and not forgeable by page scripts; works even when the tunnel rewrites the Host header.
+  if (site === "same-origin") return true;
   try {
     const origin = new URL(request.headers.get("origin") ?? "");
-    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
+    const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host).split(",")[0].trim();
     return (process.env.NODE_ENV !== "production" || origin.protocol === "https:") && origin.host === host;
   } catch {
     return false;
