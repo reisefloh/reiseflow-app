@@ -1,19 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   BadgeHelp,
-  Calculator,
+  BookOpen,
   CalendarCheck,
-  CalendarClock,
   CalendarDays,
-  CheckCheck,
+  ChevronRight,
+  CircleHelp,
   ClipboardList,
-  FileCheck2,
   FileQuestion,
   LockKeyhole,
+  MessageSquare,
+  Search,
   Settings,
-  ShieldCheck,
+  Sparkles,
   Users,
   Wifi,
 } from "lucide-react";
@@ -70,44 +72,6 @@ const guides = [
   },
 ];
 
-const benefits = [
-  {
-    title: "UBs direkt aus Ihrem persönlichen Kalender übernehmen",
-    icon: CalendarDays,
-    description: "Übernehmen Sie Ihre UBs direkt aus Ihrem persönlichen Kalender, ohne Termine und Zeiten einzeln neu einzutragen. Oder legen Sie einen Besuch mit einem Klick auf „Besuch“ bei der jeweiligen Person bequem von Hand an.",
-  },
-  {
-    title: "Weniger Rechenarbeit",
-      icon: Calculator,
-      description: "Reisefloh berechnet Entfernungen und Reisekosten aus Ihren Besuchsdaten.",
-    },
-    {
-      title: "Abrechnung im Handumdrehen",
-      icon: FileCheck2,
-      description: "Was früher viel Zeit gekostet hat, geht jetzt schnell und einfach: Reisefloh berechnet die Reisekosten und füllt das offizielle NRW-Formular aus. Drucken Sie es oder laden Sie es als Excel-Datei herunter.",
-    },
-    {
-      title: "Den Kurs mehrfach abrechnen",
-      icon: CheckCheck,
-      description: "Sie können im selben Durchgang weitere Besuche abrechnen, ohne den Kurs neu anzulegen. Bereits abgerechnete Besuche bleiben markiert; offene erkennen Sie auf einen Blick.",
-    },
-    {
-      title: "Besuche vorausplanen",
-      icon: CalendarClock,
-      description: "Lassen Sie offene Besuche vorschlagen und prüfen Sie den Plan, bevor Sie ihn speichern.",
-    },
-    {
-      title: "Ihre Daten bleiben bei Ihnen",
-      icon: ShieldCheck,
-      description: "Ihre persönlichen Daten liegen in diesem Browser. Mit einer Sicherung können Sie sie auf ein anderes Gerät übertragen.",
-  },
-    {
-      title: "Auch offline nutzbar",
-      icon: Wifi,
-      description: "Wenn Sie Reisefloh als App installiert und einmal online geöffnet haben, können Sie gespeicherte Daten offline nutzen. Neue Entfernungen benötigen Internet; alternativ tragen Sie die Kilometer selbst ein.",
-    },
-];
-
 const questions = [
     {
       question: "Warum erscheint mein Besuch nicht in der Abrechnung?",
@@ -144,43 +108,37 @@ function matches(query: string, text: string) {
 
 export function HelpContent() {
   const [query, setQuery] = useState("");
-  const visibleBenefits = benefits.filter((benefit) => matches(query, `${benefit.title} ${benefit.description}`));
   const visibleGuides = guides.filter((guide) => matches(query, [guide.title, ...guide.steps].join(" ")));
   const visibleQuestions = questions.filter((item) => matches(query, `${item.question} ${item.answer}`));
-  const resultCount = visibleBenefits.length + visibleGuides.length + visibleQuestions.length;
+  const resultCount = visibleGuides.length + visibleQuestions.length;
 
   return (
     <div className="mx-auto grid max-w-3xl gap-8">
-      <div className="grid gap-2">
-        <h1 className="text-2xl font-semibold">Hilfe</h1>
+      <div className="grid gap-3">
+        <h1 className="flex items-center gap-2 text-2xl font-semibold"><CircleHelp className="size-6 shrink-0 text-primary" aria-hidden />Hilfe</h1>
         <p className="text-muted-foreground">Kurze Anleitungen und Antworten zur Bedienung von Reisefloh.</p>
+        <Link href="/ueber" className="flex w-fit items-center gap-2 rounded-full border bg-muted/30 px-3 py-2 text-sm font-medium hover:bg-muted">
+          <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
+          Neu hier? Was kann Reisefloh?
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="help-search">Hilfe durchsuchen</Label>
-        <Input id="help-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Zum Beispiel: Kalender oder Abrechnung" />
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Input id="help-search" type="search" className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Zum Beispiel: Kalender oder Abrechnung" />
+        </div>
       </div>
       <p className="text-sm text-muted-foreground" role="status">
         {resultCount === 0 ? "Keine passenden Ergebnisse. Versuchen Sie einen anderen Suchbegriff." : `${resultCount} Themen gefunden.`}
       </p>
-      {visibleBenefits.length > 0 && (
-        <section className="grid gap-4" aria-labelledby="benefits-heading">
-          <h2 id="benefits-heading" className="text-xl font-semibold">Ihre Vorteile</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {visibleBenefits.map(({ icon: Icon, ...benefit }) => (
-              <article key={benefit.title} className="grid content-start gap-1 rounded-lg border p-4">
-                <h3 className="flex items-center gap-2 font-medium">
-                  <Icon className="size-5 shrink-0 text-primary" aria-hidden />
-                  {benefit.title}
-                </h3>
-                <p className="text-sm text-muted-foreground">{benefit.description}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
       {visibleGuides.length > 0 && (
         <section className="grid gap-4" aria-labelledby="guides-heading">
-          <h2 id="guides-heading" className="text-xl font-semibold">Anleitungen</h2>
+          <h2 id="guides-heading" className="flex items-center gap-2 text-xl font-semibold">
+            <BookOpen className="size-5 text-primary" aria-hidden />
+            Anleitungen
+          </h2>
           {visibleGuides.map(({ icon: Icon, ...guide }) => (
             <article key={guide.title} className="grid gap-2 rounded-lg border p-4">
               <h3 className="flex items-center gap-2 font-medium">
@@ -212,7 +170,10 @@ export function HelpContent() {
         </section>
       )}
       <section className="grid justify-items-start gap-2" aria-labelledby="request-heading">
-        <h2 id="request-heading" className="text-xl font-semibold">Anfrage senden</h2>
+        <h2 id="request-heading" className="flex items-center gap-2 text-xl font-semibold">
+          <MessageSquare className="size-5 text-primary" aria-hidden />
+          Anfrage senden
+        </h2>
         <p className="text-sm text-muted-foreground">Sie haben eine Frage, einen Hinweis oder möchten die Abrechnungs-Excel Ihres ZfsL hochladen?</p>
         <div className="flex flex-wrap gap-2">
           <RequestDialog defaultType="template-request" label="Abrechnungs-Excel für mein ZfsL hochladen" />

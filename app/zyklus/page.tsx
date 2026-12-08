@@ -78,7 +78,7 @@ export default function ZyklusPage() {
           <p className="flex flex-wrap items-center gap-x-2 text-base font-medium"><CalendarRange className="size-5 shrink-0 text-muted-foreground" aria-hidden />{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>
         </div>
         {cycle && !!visitCount && (
-          <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end">
             <Button className="flex-1 sm:order-last sm:flex-none" nativeButton={false} render={<Link href="/abrechnung" />}>
               Zur Abrechnung<ArrowRight className="size-4" aria-hidden />
             </Button>

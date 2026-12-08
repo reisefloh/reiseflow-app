@@ -17,11 +17,7 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   await seedCalendarApp(page, true);
   await page.getByRole("link", { name: "Hilfe", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hilfe", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ihre Vorteile" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "UBs direkt aus Ihrem persönlichen Kalender übernehmen" })).toBeVisible();
-  await expect(page.getByText(/ohne Termine und Zeiten einzeln neu einzutragen/)).toBeVisible();
-  await expect(page.getByText(/legen Sie einen Besuch mit einem Klick auf „Besuch“/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Besuche vorausplanen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Neu hier\? Was kann Reisefloh\?/ })).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kalenderimport" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Häufige Fragen" })).toBeVisible();
@@ -30,7 +26,6 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   await search.fill("ExCeL");
   await expect(page.getByRole("heading", { name: "Abrechnung", exact: true })).toBeVisible();
   await expect(page.getByText("Prüfen Sie noch einmal die Angaben. Drucken Sie die Abrechnung oder laden Sie sie als Excel-Datei herunter.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Abrechnung im Handumdrehen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toHaveCount(0);
   await page.getByText("Warum kann ich nicht drucken oder die Excel-Datei herunterladen?").click();
   await expect(page.getByText("Für alle angezeigten Besuche müssen Kilometer eingetragen sein.")).toBeVisible();
@@ -39,4 +34,16 @@ test("Hilfe durchsuchen und häufige Fragen lesen", async ({ page }) => {
   await search.clear();
   await expect(page.getByRole("heading", { name: "Einrichtung" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("Über-Seite zeigt Pitch, Vorteile und führt zurück zur Hilfe", async ({ page }) => {
+  await seedCalendarApp(page, true);
+  await page.goto("/hilfe");
+  await page.getByRole("link", { name: /Neu hier\? Was kann Reisefloh\?/ }).click();
+  await expect(page.getByRole("heading", { name: "Was kann Reisefloh?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ihre Vorteile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Abrechnung im Handumdrehen" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Beispiel-Durchgang/ })).toBeVisible();
+  await page.getByRole("link", { name: "Hilfe", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/hilfe$/);
 });

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Database, Smartphone, Landmark, MapPin, Settings, User } from "lucide-react";
+import { Clock, Database, Smartphone, Landmark, MapPin, Settings, Sparkles, User } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { DefaultDurationsEditor } from "@/components/DefaultDurationsEditor";
 import { DataPanel } from "@/components/DataPanel";
@@ -55,8 +56,11 @@ export default function EinstellungenPage() {
         <TabsContent value="data" className="pt-4 max-w-xl">
           <DataPanel />
         </TabsContent>
-        <TabsContent value="app" className="pt-4 max-w-xl">
+        <TabsContent value="app" className="pt-4 max-w-xl grid gap-4">
           <InstallApp />
+          <Link href="/ueber" className="flex w-fit items-center gap-2 text-sm font-medium text-primary underline underline-offset-2">
+            <Sparkles className="size-4" aria-hidden />Was kann Reisefloh?
+          </Link>
         </TabsContent>
       </Tabs>
     </div>
