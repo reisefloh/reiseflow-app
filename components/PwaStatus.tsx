@@ -31,7 +31,7 @@ export function PwaStatus() {
       if (localStorage.getItem(DISMISS_KEY)) return;
       toast("Als App installieren", {
         id: "install",
-        description: "Eigenes Symbol, funktioniert auch ohne Internet. Später finden Sie das unter Einstellungen.",
+        description: "Schützt Ihre Daten vor automatischem Aufräumen und funktioniert auch offline. Später unter Einstellungen → App.",
         duration: 25000,
         closeButton: true,
         action: { label: "Installieren", onClick: () => void promptInstall() },
@@ -43,7 +43,7 @@ export function PwaStatus() {
     if (isIos() && !isStandalone() && !localStorage.getItem(DISMISS_KEY)) {
       toast("Als App installieren", {
         id: "install",
-        description: "Tippen Sie auf Teilen und dann auf „Zum Home-Bildschirm“. Das schützt Ihre Daten vor dem automatischen Löschen durch Safari. Später finden Sie das unter Einstellungen → App.",
+        description: "Nur als App bleiben Ihre Daten dauerhaft erhalten, Safari löscht sie sonst nach 7 Tagen. Teilen → „Zum Home-Bildschirm“.",
         duration: 25000,
         closeButton: true,
         onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),

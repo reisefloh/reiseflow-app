@@ -20,7 +20,7 @@ export function InstallApp() {
         <p className="text-sm text-muted-foreground">Reisefloh ist als App installiert.</p>
       ) : event ? (
         <>
-          <p className="text-sm text-muted-foreground">Eigenes Symbol auf dem Startbildschirm, eigenes Fenster und Nutzung ohne Internet.</p>
+          <p className="text-sm text-muted-foreground">Schützt Ihre Daten vor automatischem Aufräumen, läuft auch ohne Internet und hat ein eigenes Symbol.</p>
           <Button className="justify-self-start" onClick={() => void promptInstall()}><Download className="size-4" aria-hidden />Installieren</Button>
         </>
       ) : isIos() ? (
