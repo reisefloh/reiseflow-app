@@ -53,8 +53,10 @@ function loadSignals(): SignalId[] {
   }
 }
 
-export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
-  const [open, setOpen] = useState(false);
+export function CalendarImportDialog({ cycle, open: openProp, onOpenChange, triggerClassName }: { cycle: CourseCycle; open?: boolean; onOpenChange?: (open: boolean) => void; triggerClassName?: string }) {
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (value: boolean) => { setInnerOpen(value); onOpenChange?.(value); };
   const [proposals, setProposals] = useState<CalendarImportProposal[]>([]);
   const [issues, setIssues] = useState<string[]>([]);
   const [skippedRecurring, setSkippedRecurring] = useState(0);
@@ -346,7 +348,7 @@ export function CalendarImportDialog({ cycle }: { cycle: CourseCycle }) {
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}><CalendarDays className="size-4" aria-hidden />Kalendertermine importieren</Button>
+      <Button type="button" variant="outline" className={triggerClassName} onClick={() => setOpen(true)}><CalendarDays className="size-4" aria-hidden />Kalendertermine importieren</Button>
       <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (!value) reset(); }}>
         <DialogContent className={hasLoaded ? "sm:max-w-5xl" : "sm:max-w-3xl"}>
           <DialogHeader>

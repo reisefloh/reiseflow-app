@@ -7,6 +7,7 @@ import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Printer, Route, School, Trash2, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MoreActions } from "@/components/cycle/MoreActions";
 import { GrossTimesButton } from "@/components/cycle/GrossTimesButton";
 import { grossText } from "@/lib/calendar/travel";
 import { downloadBlob, printStudentList, studentListDocx, studentListXlsx } from "@/lib/export/studentList";
@@ -95,6 +96,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const schools = useLiveQuery(() => db.schools.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const visits = useLiveQuery(() => db.visits.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const [editing, setEditing] = useState<Student | null>(null);
+  const [grossOpen, setGrossOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [showOtherManual, setShowOtherManual] = useState(false);
   const [studentsDone, setStudentsDone] = useState(false);
@@ -170,17 +172,23 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2 text-lg font-medium [overflow-wrap:anywhere]"><Users className="size-5 shrink-0" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
         {students.length > 0 && (
-          <div className="flex w-full flex-wrap gap-2 md:w-auto">
-            <GrossTimesButton cycleId={cycle.id} />
+          <div className="flex w-full items-center gap-2 md:w-auto">
+            <GrossTimesButton cycleId={cycle.id} open={grossOpen} onOpenChange={setGrossOpen} triggerClassName="max-md:hidden" />
             <Popover>
-              <PopoverTrigger render={<Button variant="outline" />}><FileDown className="size-4" aria-hidden />Export</PopoverTrigger>
+              <PopoverTrigger render={<Button variant="outline" className="max-md:hidden" />}><FileDown className="size-4" aria-hidden />Export</PopoverTrigger>
               <PopoverContent align="end" className="grid w-48 gap-1 p-1">
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("print")}><Printer className="size-4" aria-hidden />Drucken (PDF)</Button>
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("xlsx")}><FileSpreadsheet className="size-4" aria-hidden />Excel</Button>
                 <Button variant="ghost" className="justify-start" onClick={() => exportList("docx")}><FileText className="size-4" aria-hidden />Word</Button>
               </PopoverContent>
             </Popover>
-            <Button onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
+            <Button className="max-md:flex-1" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
+            <MoreActions className="md:hidden" actions={[
+              { label: "Brutto berechnen", icon: <Route className="size-4" aria-hidden />, onSelect: () => setGrossOpen(true) },
+              { label: "Drucken (PDF)", icon: <Printer className="size-4" aria-hidden />, onSelect: () => exportList("print") },
+              { label: "Excel", icon: <FileSpreadsheet className="size-4" aria-hidden />, onSelect: () => exportList("xlsx") },
+              { label: "Word", icon: <FileText className="size-4" aria-hidden />, onSelect: () => exportList("docx") },
+            ]} />
           </div>
         )}
       </div>
