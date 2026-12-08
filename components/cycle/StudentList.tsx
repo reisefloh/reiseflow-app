@@ -5,7 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Printer, Route, School, Trash2, UserPlus, Users } from "lucide-react";
+import { Briefcase, CalendarDays, Mail, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Printer, Route, School, Trash2, UserPlus, Users } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { MoreActions } from "@/components/cycle/MoreActions";
 import { GrossTimesButton } from "@/components/cycle/GrossTimesButton";
@@ -25,6 +25,7 @@ import { deleteVisit, sortVisits } from "@/lib/db/visits";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import type { CourseCycle, Student, Visit } from "@/lib/db/types";
 import { MultiDateDialog } from "@/components/visits/MultiDateDialog";
+import { MailDialog } from "@/components/visits/MailDialog";
 import { VisitDialog } from "@/components/visits/VisitDialog";
 import { RecalcDistanceButton } from "@/components/visits/RecalcDistanceButton";
 import { StudentDialog } from "./StudentDialog";
@@ -53,6 +54,7 @@ function StudentVisits({ title, visits, focusId, onEdit, onDelete }: { title: st
 }
 
 function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; focusId?: string; onEdit: (v: Visit) => void; onDelete: (v: Visit) => void }) {
+  const [mailVisit, setMailVisit] = useState<Visit | null>(null);
   return (
     <ul className="grid gap-2">
       {visits.map((v) => (
@@ -82,11 +84,13 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
             {v.gross && <p className="basis-full text-xs text-muted-foreground">{grossText(v.gross)}</p>}
           </div>
           <div className="flex items-center gap-1">
+            <Button size="icon-sm" variant="ghost" aria-label="E-Mail-Vorlage" title="E-Mail-Vorlage" onClick={() => setMailVisit(v)}><Mail className="size-4" aria-hidden /></Button>
             <Button size="icon-sm" variant="ghost" aria-label="Besuch bearbeiten" title="Bearbeiten" onClick={() => onEdit(v)}><Pencil className="size-4" aria-hidden /></Button>
             <Button size="icon-sm" variant="ghost" aria-label="Besuch löschen" title="Löschen (Besuch ist ausgefallen)" onClick={() => onDelete(v)}><Trash2 className="size-4" aria-hidden /></Button>
           </div>
         </li>
       ))}
+      <MailDialog visit={mailVisit} open={!!mailVisit} onOpenChange={(o) => { if (!o) setMailVisit(null); }} />
     </ul>
   );
 }
