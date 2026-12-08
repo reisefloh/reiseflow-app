@@ -4,7 +4,7 @@
 Fachleiter open the app on a visit day or the day before and need: what is coming, where, and how to get there. Today `/zyklus` shows only money, progress and claim deadlines.
 
 ## Goals
-- Show upcoming planned visits (next 7 days) on `/zyklus`.
+- Show upcoming planned visits on `/zyklus`.
 - Warn in the visit form about weekends and NRW public holidays.
 
 ## Non-goals
@@ -27,12 +27,12 @@ Layout variants (compact list / big next visit / collapsed) were compared visual
 
 ## Design
 - New `components/cycle/NextUp.tsx`, rendered in `app/zyklus/page.tsx` after `DeadlineBanner`.
-- Pure helper `upcomingVisits(visits, today, days = 7)` in `lib/calc/` (planned, not settled, date today..today+7, sorted by date then start time, max 3 rows). Unit tested.
+- Pure helper `upcomingVisits(visits, today)` in `lib/calc/` returns all upcoming planned, unsettled visits, sorted by date and start time. Initially three rows are shown; "Mehr" reveals three more at a time and "Weniger" returns to three.
 - Row: weekday/date badge, student name · start time, school name + city, km (when known), "Route" button (external maps link built from `destination`; uses lat/lon when present, else address text). Row links to `/besuche/[id]`.
 - Date warnings: `lib/calc/holidays.ts` computes NRW public holidays (fixed + Easter-based) and weekend check; `visitWarnings` gains "Wochenende" / "gesetzlicher Feiertag (name)" hints. Non-blocking, same style as existing hints.
 
 ## Calls made by me (not discussed)
-- Window is 7 days, max 3 rows; "today" included.
+- All future planned visits are available; "today" is included until the visit ends.
 - Maps link opens the default maps service in a new tab; no new external API call from the app.
 - Card title "Als Nächstes".
 
