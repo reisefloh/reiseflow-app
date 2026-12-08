@@ -5,11 +5,12 @@ import { format, parseISO } from "date-fns";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, CalendarRange, Car, List, Map as MapIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarRange, Car, List, Map as MapIcon, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
 import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { DeadlineBanner } from "@/components/cycle/DeadlineBanner";
+import { MoreActions } from "@/components/cycle/MoreActions";
 import { NextUp } from "@/components/cycle/NextUp";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
@@ -31,6 +32,8 @@ export default function ZyklusPage() {
   const visitCount = useLiveQuery(async () => (cycle ? db.visits.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
   const [map, setMap] = useState(false);
   const [routes, setRoutes] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   // no cycle yet: the first-run guide starts over, even if it was switched off before
   useEffect(() => {
     if (cycle === null) setHintsOn(true);
@@ -73,21 +76,23 @@ export default function ZyklusPage() {
         <div>
           <p className="flex flex-wrap items-center gap-x-2 text-base font-medium"><CalendarRange className="size-5 shrink-0 text-muted-foreground" aria-hidden />{fmt(cycle.startDate)} – {fmt(cycle.endDate)}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {cycle && !!visitCount && (
-            <div className="flex flex-wrap items-center gap-2">
-              <CalendarImportDialog cycle={cycle} />
-              {!!studentCount && (
-                <div className="relative animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
-                  <PlanWizard cycle={cycle} primary={visitCount === 0} />
-                </div>
-              )}
-              <Button nativeButton={false} render={<Link href="/abrechnung" />}>
-                Zur Abrechnung<ArrowRight className="size-4" aria-hidden />
-              </Button>
-            </div>
-          )}
-        </div>
+        {cycle && !!visitCount && (
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <Button className="flex-1 sm:order-last sm:flex-none" nativeButton={false} render={<Link href="/abrechnung" />}>
+              Zur Abrechnung<ArrowRight className="size-4" aria-hidden />
+            </Button>
+            <CalendarImportDialog cycle={cycle} open={importOpen} onOpenChange={setImportOpen} triggerClassName="max-sm:hidden" />
+            {!!studentCount && (
+              <div className="relative max-sm:hidden animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
+                <PlanWizard cycle={cycle} primary={false} open={planOpen} onOpenChange={setPlanOpen} triggerClassName="max-sm:hidden" />
+              </div>
+            )}
+            <MoreActions className="sm:hidden" actions={[
+              { label: "Kalendertermine importieren", icon: <CalendarDays className="size-4" aria-hidden />, onSelect: () => setImportOpen(true) },
+              ...(studentCount ? [{ label: "Besuche planen", icon: <WandSparkles className="size-4" aria-hidden />, onSelect: () => setPlanOpen(true) }] : []),
+            ]} />
+          </div>
+        )}
       </div>
       {cycle && <AutoConfirm cycleId={cycle.id} />}
       {cycle && <DeadlineBanner cycleId={cycle.id} link />}

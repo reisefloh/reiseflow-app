@@ -34,9 +34,11 @@ type Profile = (typeof PROFILES)[number]["value"];
 const CARD = "flex items-start gap-3 rounded-lg border p-3 font-normal has-data-checked:border-primary has-data-checked:bg-primary/5";
 
 /** One screen: pick a profile, see the proposal, confirm. Everything else is derived (period, people, start time). */
-export function PlanWizard({ cycle, primary = true }: { cycle: CourseCycle; primary?: boolean }) {
+export function PlanWizard({ cycle, primary = true, open: openProp, onOpenChange, triggerClassName }: { cycle: CourseCycle; primary?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void; triggerClassName?: string }) {
   const today = todayISO();
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (value: boolean) => { setInnerOpen(value); onOpenChange?.(value); };
   const [ctx, setCtx] = useState<PlanContext | null>(null);
   const [progress, setProgress] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,10 +73,11 @@ export function PlanWizard({ cycle, primary = true }: { cycle: CourseCycle; prim
     };
   }, [open, cycle]);
 
-  function show(v: boolean) {
-    if (busy) return;
-    setOpen(v);
-    if (v) {
+  // Reset on every opening, including when the parent opens the dialog.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
       setCtx(null);
       setProgress("Strecken werden vorbereitet …");
       setMode("add");
@@ -82,6 +85,11 @@ export function PlanWizard({ cycle, primary = true }: { cycle: CourseCycle; prim
       setTo(undefined);
       setSkipped([]);
     }
+  }
+
+  function show(v: boolean) {
+    if (busy) return;
+    setOpen(v);
   }
 
   const end = to ?? cycle.endDate;
@@ -138,7 +146,7 @@ export function PlanWizard({ cycle, primary = true }: { cycle: CourseCycle; prim
   return (
     <>
       <Tooltip>
-        <TooltipTrigger render={<Button variant={primary ? "default" : "outline"} onClick={() => show(true)} />}>
+        <TooltipTrigger render={<Button variant={primary ? "default" : "outline"} className={triggerClassName} onClick={() => show(true)} />}>
           <WandSparkles className="size-4" aria-hidden />Besuche planen
         </TooltipTrigger>
         <TooltipContent>Schlägt Termine für alle offenen Besuche vor. Sie prüfen den Vorschlag, bevor etwas gespeichert wird.</TooltipContent>

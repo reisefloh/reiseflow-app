@@ -9,8 +9,10 @@ import { applyGrossTimes, resetGrossTimes, saveBuffers, storedBuffers } from "@/
 import { BufferFields } from "./BufferFields";
 
 /** One element for the whole Durchgang: net teaching times of open visits become departure-to-return times. */
-export function GrossTimesButton({ cycleId }: { cycleId: string }) {
-  const [open, setOpen] = useState(false);
+export function GrossTimesButton({ cycleId, open: openProp, onOpenChange, triggerClassName }: { cycleId: string; open?: boolean; onOpenChange?: (open: boolean) => void; triggerClassName?: string }) {
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (value: boolean) => { setInnerOpen(value); onOpenChange?.(value); };
   const [busy, setBusy] = useState(false);
   const [buffers, setBuffers] = useState(storedBuffers);
 
@@ -36,7 +38,7 @@ export function GrossTimesButton({ cycleId }: { cycleId: string }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" />}>
+      <DialogTrigger render={<Button variant="outline" className={triggerClassName} />}>
         <Route className="size-4" aria-hidden />Brutto berechnen
       </DialogTrigger>
       <DialogContent>
