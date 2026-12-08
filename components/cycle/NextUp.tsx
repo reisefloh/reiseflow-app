@@ -13,10 +13,10 @@ import { addressKey } from "@/lib/distance/distance";
 import { resolveOneWayMin } from "@/lib/distance/cache";
 import { routeUrl, upcomingVisits, UPCOMING_COLLAPSED } from "@/lib/calc/upcoming";
 
-/** Planned visits of the next 7 days with a route link; renders nothing when none are due. */
+/** Upcoming planned visits with a route link; renders nothing when none are due. */
 export function NextUp({ cycleId }: { cycleId: string }) {
   const [now, setNow] = useState(() => new Date());
-  const [expanded, setExpanded] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(UPCOMING_COLLAPSED);
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(t);
@@ -27,13 +27,13 @@ export function NextUp({ cycleId }: { cycleId: string }) {
     const next = upcomingVisits(visits, new Date(minute * 60_000));
     // outbound leg from the visit's own departure (previous school on multi-visit days)
     const legs = new Map<string, { km?: number; min?: number }>();
-    for (const v of next) {
+    for (const v of next.slice(0, visibleCount)) {
       const c = await db.routeCache.get(`${addressKey(v.departure)}>${addressKey(v.destination)}`);
       legs.set(v.id, { km: c?.oneWayKm ?? (v.distanceKm ? v.distanceKm / 2 : undefined), min: v.gross?.driveMin ?? c?.oneWayMin });
     }
     return { next, legs, names: new Map(students.map((s) => [s.id, s.name])) };
-  }, [cycleId, minute]);
-  const missing = data?.next.filter((v) => data.legs.get(v.id)?.min === undefined && v.departure.street && v.destination.street) ?? [];
+  }, [cycleId, minute, visibleCount]);
+  const missing = data?.next.slice(0, visibleCount).filter((v) => data.legs.get(v.id)?.min === undefined && v.departure.street && v.destination.street) ?? [];
   const missingKey = missing.map((v) => v.id).join(",");
   useEffect(() => {
     // fills the cache once; the live query then re-renders with the minutes
@@ -41,14 +41,14 @@ export function NextUp({ cycleId }: { cycleId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey]);
   if (!data?.next.length) return null;
-  const shown = expanded ? data.next : data.next.slice(0, UPCOMING_COLLAPSED);
-  const hidden = data.next.length - UPCOMING_COLLAPSED;
+  const shown = data.next.slice(0, visibleCount);
+  const hidden = Math.max(0, data.next.length - visibleCount);
   return (
     <section aria-label="Als Nächstes">
       <Card size="sm" className="shadow-md">
         <CardContent className="grid gap-1">
           <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-muted-foreground" aria-hidden />Als Nächstes</h2>
-          <ul className={`grid divide-y ${expanded ? "max-h-80 overflow-y-auto" : ""}`}>
+          <ul className="grid divide-y">
             {shown.map((v) => {
               const d = parseISO(v.date);
               const place = v.destination.label ?? v.destination.city;
@@ -74,11 +74,19 @@ export function NextUp({ cycleId }: { cycleId: string }) {
               );
             })}
           </ul>
-          {hidden > 0 && (
-            <Button variant="ghost" size="sm" className="justify-self-center" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
-              {expanded ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
-              {expanded ? "Weniger" : `Mehr (${hidden})`}
-            </Button>
+          {(hidden > 0 || visibleCount > UPCOMING_COLLAPSED) && (
+            <div className="flex flex-wrap justify-center">
+              {hidden > 0 && (
+                <Button variant="ghost" size="sm" onClick={() => setVisibleCount((count) => count + UPCOMING_COLLAPSED)}>
+                  <ChevronDown className="size-4" aria-hidden />Mehr ({hidden})
+                </Button>
+              )}
+              {visibleCount > UPCOMING_COLLAPSED && (
+                <Button variant="ghost" size="sm" onClick={() => setVisibleCount(UPCOMING_COLLAPSED)}>
+                  <ChevronUp className="size-4" aria-hidden />Weniger
+                </Button>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
