@@ -6,6 +6,7 @@ import {
   CheckCheck,
   CircleHelp,
   FileCheck2,
+  Navigation,
   ShieldCheck,
   Wifi,
 } from "lucide-react";
@@ -33,6 +34,11 @@ const benefits = [
     description: "Sie können im selben Durchgang weitere Besuche abrechnen, ohne den Kurs neu anzulegen. Bereits abgerechnete Besuche bleiben markiert; offene erkennen Sie auf einen Blick.",
   },
   {
+    title: "Als Nächstes: direkt zum UB navigieren",
+    icon: Navigation,
+    description: "Sehen Sie Ihre nächsten geplanten UBs auf einen Blick. Mit „Route“ öffnen Sie Google Maps für den Weg zur Schule – ohne die Adresse erneut suchen zu müssen.",
+  },
+  {
     title: "Besuche vorausplanen",
     icon: CalendarClock,
     description: "Lassen Sie offene Besuche vorschlagen und prüfen Sie den Plan, bevor Sie ihn speichern.",
@@ -54,8 +60,8 @@ const screenshots = [
     src: "/about/durchgang.png",
     mobileSrc: "/about/durchgang-mobil.png",
     title: "Durchgang",
-    alt: "Beispiel-Durchgang mit zwei Lehramtsanwärtern, ihren Schulen und eingetragenen Besuchen",
-    caption: "Ihr Durchgang auf einen Blick: Personen, Schulen und Besuche.",
+    alt: "Beispiel-Durchgang mit anstehenden Besuchen, Route-Buttons und drei Lehramtsanwärtern",
+    caption: "Ihr Durchgang auf einen Blick: anstehende Besuche mit direktem Weg zur Navigation sowie Personen und Schulen.",
   },
   {
     src: "/about/abrechnung.png",

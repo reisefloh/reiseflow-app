@@ -13,6 +13,7 @@ import {
   FileQuestion,
   LockKeyhole,
   MessageSquare,
+  Navigation,
   Search,
   Settings,
   Sparkles,
@@ -49,6 +50,15 @@ const guides = [
       "Wählen Sie im Durchgang bei der gewünschten Person „Besuch“.",
       "Geben Sie Datum und Zeiten ein und wählen Sie den Abfahrtsort. Ergänzen Sie bei Bedarf Fahrzeug und weitere Kosten.",
       "Lassen Sie die Entfernung berechnen oder tragen Sie die Kilometer selbst ein. Speichern Sie anschließend den Besuch.",
+    ],
+  },
+  {
+    title: "Als Nächstes und Navigation",
+    icon: Navigation,
+    steps: [
+      "Öffnen Sie Ihren Durchgang. Unter „Als Nächstes“ sehen Sie Ihre geplanten, noch nicht beendeten Besuche. Gibt es keine, wird der Bereich nicht angezeigt.",
+      "Wählen Sie bei einem Besuch „Route“. Google Maps öffnet sich mit dem Ziel, damit Sie die Navigation zur Schule starten können.",
+      "Sind mehr als drei Besuche geplant, zeigt „Mehr“ jeweils weitere Termine.",
     ],
   },
   {

@@ -1,4 +1,4 @@
-import { Calculator, CalendarCheck, Printer, ShieldCheck } from "lucide-react";
+import { Calculator, CalendarCheck, Navigation, Printer, ShieldCheck } from "lucide-react";
 
 const STEPS = [
   { icon: CalendarCheck, title: "Besuche eintragen" },
@@ -22,6 +22,10 @@ export function AboutApp({ title = "Willkommen bei Reisefloh" }: { title?: strin
           </li>
         ))}
       </ol>
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <Navigation className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Anstehende UBs im Blick und mit „Route“ direkt zur Navigation.
+      </p>
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <ShieldCheck className="size-4 shrink-0" aria-hidden />
         Ihre Daten bleiben auf diesem Gerät.
