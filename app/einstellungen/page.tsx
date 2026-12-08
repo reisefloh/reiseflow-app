@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Database, Landmark, MapPin, Settings, User } from "lucide-react";
+import { Clock, Database, Smartphone, Landmark, MapPin, Settings, User } from "lucide-react";
 import { toast } from "sonner";
 import { DefaultDurationsEditor } from "@/components/DefaultDurationsEditor";
 import { DataPanel } from "@/components/DataPanel";
+import { InstallApp } from "@/components/InstallApp";
 import { HintsToggle } from "@/components/HintsToggle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StepBank } from "@/components/wizard/StepBank";
@@ -36,6 +37,7 @@ export default function EinstellungenPage() {
           <TabsTrigger value="start"><MapPin aria-hidden />Startorte</TabsTrigger>
           <TabsTrigger value="times"><Clock aria-hidden />Standarddauer</TabsTrigger>
           <TabsTrigger value="data"><Database aria-hidden />Daten</TabsTrigger>
+          <TabsTrigger value="app"><Smartphone aria-hidden />App</TabsTrigger>
         </TabsList>
         <TabsContent value="personal" className="pt-4 max-w-xl grid gap-8">
           <StepPersonal profile={profile} onDone={saved} submitLabel="Speichern" />
@@ -52,6 +54,9 @@ export default function EinstellungenPage() {
         </TabsContent>
         <TabsContent value="data" className="pt-4 max-w-xl">
           <DataPanel />
+        </TabsContent>
+        <TabsContent value="app" className="pt-4 max-w-xl">
+          <InstallApp />
         </TabsContent>
       </Tabs>
     </div>
