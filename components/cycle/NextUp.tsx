@@ -1,29 +1,39 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { CalendarClock, Navigation } from "lucide-react";
+import { CalendarClock, ChevronDown, ChevronUp, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { db } from "@/lib/db/db";
-import { routeUrl, upcomingVisits } from "@/lib/calc/upcoming";
+import { routeUrl, upcomingVisits, UPCOMING_COLLAPSED } from "@/lib/calc/upcoming";
 
 /** Planned visits of the next 7 days with a route link; renders nothing when none are due. */
 export function NextUp({ cycleId }: { cycleId: string }) {
+  const [now, setNow] = useState(() => new Date());
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const minute = Math.floor(now.getTime() / 60_000);
   const data = useLiveQuery(async () => {
     const [visits, students] = await Promise.all([db.visits.where("cycleId").equals(cycleId).toArray(), db.students.where("cycleId").equals(cycleId).toArray()]);
-    return { next: upcomingVisits(visits), names: new Map(students.map((s) => [s.id, s.name])) };
-  }, [cycleId]);
+    return { next: upcomingVisits(visits, new Date(minute * 60_000)), names: new Map(students.map((s) => [s.id, s.name])) };
+  }, [cycleId, minute]);
   if (!data?.next.length) return null;
+  const shown = expanded ? data.next : data.next.slice(0, UPCOMING_COLLAPSED);
+  const hidden = data.next.length - UPCOMING_COLLAPSED;
   return (
     <section aria-label="Als Nächstes">
       <Card size="sm" className="shadow-md">
         <CardContent className="grid gap-1">
           <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-muted-foreground" aria-hidden />Als Nächstes</h2>
-          <ul className="grid divide-y">
-            {data.next.map((v) => {
+          <ul className={`grid divide-y ${expanded ? "max-h-80 overflow-y-auto" : ""}`}>
+            {shown.map((v) => {
               const d = parseISO(v.date);
               const place = v.destination.label ?? v.destination.city;
               return (
@@ -45,6 +55,12 @@ export function NextUp({ cycleId }: { cycleId: string }) {
               );
             })}
           </ul>
+          {hidden > 0 && (
+            <Button variant="ghost" size="sm" className="justify-self-center" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
+              {expanded ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
+              {expanded ? "Weniger" : `Mehr (${hidden})`}
+            </Button>
+          )}
         </CardContent>
       </Card>
     </section>
