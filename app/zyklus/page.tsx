@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
 import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { DeadlineBanner } from "@/components/cycle/DeadlineBanner";
+import { NextUp } from "@/components/cycle/NextUp";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
@@ -90,6 +91,7 @@ export default function ZyklusPage() {
       </div>
       {cycle && <AutoConfirm cycleId={cycle.id} />}
       {cycle && <DeadlineBanner cycleId={cycle.id} link />}
+      {cycle && <NextUp cycleId={cycle.id} />}
       {cycle && !!visitCount && <CycleDashboard cycle={cycle} />}
       {cycle && (
         <section className="grid gap-4 border-t pt-6">

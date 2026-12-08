@@ -1,4 +1,5 @@
 import type { Visit } from "@/lib/db/types";
+import { holidayName, isWeekend } from "@/lib/calc/holidays";
 
 const minutes = (t: string) => {
   const [h, m] = t.split(":").map(Number);
@@ -8,6 +9,11 @@ const minutes = (t: string) => {
 /** Non-blocking hints; never prevent saving. expectedKm = cached round trip for the chosen addresses. */
 export function visitWarnings(draft: Partial<Visit>, others: Visit[], expectedKm?: number): string[] {
   const out: string[] = [];
+  if (draft.date) {
+    const holiday = holidayName(draft.date);
+    if (holiday) out.push(`Der ${draft.date.split("-").reverse().join(".")} ist ein gesetzlicher Feiertag in NRW (${holiday}). Stimmt das Datum?`);
+    else if (isWeekend(draft.date)) out.push("Das Datum liegt auf einem Wochenende. Stimmt das Datum?");
+  }
   if (draft.studentId && draft.date && others.some((v) => v.id !== draft.id && v.studentId === draft.studentId && v.date === draft.date)) {
     out.push("Für diese(n) Lehramtsanwärter(in) gibt es an diesem Tag schon einen Besuch.");
   }
