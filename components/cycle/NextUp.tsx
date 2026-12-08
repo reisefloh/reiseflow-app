@@ -9,6 +9,8 @@ import { CalendarClock, ChevronDown, ChevronUp, Navigation } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { db } from "@/lib/db/db";
+import { addressKey } from "@/lib/distance/distance";
+import { resolveOneWayMin } from "@/lib/distance/cache";
 import { routeUrl, upcomingVisits, UPCOMING_COLLAPSED } from "@/lib/calc/upcoming";
 
 /** Planned visits of the next 7 days with a route link; renders nothing when none are due. */
@@ -22,8 +24,22 @@ export function NextUp({ cycleId }: { cycleId: string }) {
   const minute = Math.floor(now.getTime() / 60_000);
   const data = useLiveQuery(async () => {
     const [visits, students] = await Promise.all([db.visits.where("cycleId").equals(cycleId).toArray(), db.students.where("cycleId").equals(cycleId).toArray()]);
-    return { next: upcomingVisits(visits, new Date(minute * 60_000)), names: new Map(students.map((s) => [s.id, s.name])) };
+    const next = upcomingVisits(visits, new Date(minute * 60_000));
+    // outbound leg from the visit's own departure (previous school on multi-visit days)
+    const legs = new Map<string, { km?: number; min?: number }>();
+    for (const v of next) {
+      const c = await db.routeCache.get(`${addressKey(v.departure)}>${addressKey(v.destination)}`);
+      legs.set(v.id, { km: c?.oneWayKm ?? (v.distanceKm ? v.distanceKm / 2 : undefined), min: v.gross?.driveMin ?? c?.oneWayMin });
+    }
+    return { next, legs, names: new Map(students.map((s) => [s.id, s.name])) };
   }, [cycleId, minute]);
+  const missing = data?.next.filter((v) => data.legs.get(v.id)?.min === undefined && v.departure.street && v.destination.street) ?? [];
+  const missingKey = missing.map((v) => v.id).join(",");
+  useEffect(() => {
+    // fills the cache once; the live query then re-renders with the minutes
+    for (const v of missing) void resolveOneWayMin(v.departure, v.destination);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey]);
   if (!data?.next.length) return null;
   const shown = expanded ? data.next : data.next.slice(0, UPCOMING_COLLAPSED);
   const hidden = data.next.length - UPCOMING_COLLAPSED;
@@ -36,6 +52,9 @@ export function NextUp({ cycleId }: { cycleId: string }) {
             {shown.map((v) => {
               const d = parseISO(v.date);
               const place = v.destination.label ?? v.destination.city;
+              const leg = data.legs.get(v.id);
+              const km = leg?.km !== undefined ? Math.round(leg.km * 10) / 10 : undefined;
+              const dur = leg?.min !== undefined ? ` (${Math.round(leg.min)} min)` : "";
               return (
                 <li key={v.id} className="flex items-center gap-3 py-2">
                   <Link href={`/besuche/${v.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md hover:bg-muted/50">
@@ -45,7 +64,7 @@ export function NextUp({ cycleId }: { cycleId: string }) {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{v.studentId ? (data.names.get(v.studentId) ?? "Besuch") : "Besuch"} · {v.startTime}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{place}{v.distanceKm ? ` · ${v.distanceKm} km` : ""}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{place}{km ? ` · ${km.toLocaleString("de-DE")} km${dur}` : ""}</span>
                     </span>
                   </Link>
                   <Button variant="outline" size="sm" nativeButton={false} render={<a href={routeUrl(v.destination)} target="_blank" rel="noopener noreferrer" />}>
