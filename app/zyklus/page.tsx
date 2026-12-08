@@ -5,7 +5,7 @@ import { format, parseISO } from "date-fns";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CalendarRange, Car, List, Map as MapIcon, WandSparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarPlus, CalendarRange, Car, List, Map as MapIcon, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
 import { AutoConfirm } from "@/components/cycle/AutoConfirm";
@@ -16,6 +16,7 @@ import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
 import { StudentList } from "@/components/cycle/StudentList";
+import { ExportIcsButton, exportPlannedVisitsIcs } from "@/components/cycle/ExportIcsButton";
 import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 import { db } from "@/lib/db/db";
 import { setActiveCycle } from "@/lib/db/cycle";
@@ -82,6 +83,7 @@ export default function ZyklusPage() {
               Zur Abrechnung<ArrowRight className="size-4" aria-hidden />
             </Button>
             <CalendarImportDialog cycle={cycle} open={importOpen} onOpenChange={setImportOpen} triggerClassName="max-sm:hidden" />
+            <ExportIcsButton cycle={cycle} className="max-sm:hidden" />
             {!!studentCount && (
               <div className="relative max-sm:hidden animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
                 <PlanWizard cycle={cycle} primary={false} open={planOpen} onOpenChange={setPlanOpen} triggerClassName="max-sm:hidden" />
@@ -89,6 +91,7 @@ export default function ZyklusPage() {
             )}
             <MoreActions className="sm:hidden" actions={[
               { label: "Kalendertermine importieren", icon: <CalendarDays className="size-4" aria-hidden />, onSelect: () => setImportOpen(true) },
+              { label: "Geplante Besuche exportieren", icon: <CalendarPlus className="size-4" aria-hidden />, onSelect: () => void exportPlannedVisitsIcs(cycle) },
               ...(studentCount ? [{ label: "Besuche planen", icon: <WandSparkles className="size-4" aria-hidden />, onSelect: () => setPlanOpen(true) }] : []),
             ]} />
           </div>
