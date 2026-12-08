@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Download, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { isIos, isStandalone, promptInstall, startInstallTracking, useInstall } from "@/lib/pwa/install";
 
 const DISMISS_KEY = "rka-install-toast-closed";
-
-interface InstallEvent extends Event {
-  prompt: () => Promise<void>;
-}
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("online", cb);
@@ -25,14 +22,11 @@ const subscribe = (cb: () => void) => {
 /** Registers the service worker (production only), offers installation, announces updates, and shows an offline banner. */
 export function PwaStatus() {
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
-  const [install, setInstall] = useState<InstallEvent | null>(null);
+  const { event: install } = useInstall();
   const inSettings = usePathname() === "/einstellungen";
 
   useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      const ev = e as InstallEvent;
-      setInstall(ev);
+    const onPrompt = () => {
       // fades out after 25 s; the offer always remains on the settings page
       if (localStorage.getItem(DISMISS_KEY)) return;
       toast("Als App installieren", {
@@ -40,32 +34,26 @@ export function PwaStatus() {
         description: "Eigenes Symbol, funktioniert auch ohne Internet. Später finden Sie das unter Einstellungen.",
         duration: 25000,
         closeButton: true,
-        action: { label: "Installieren", onClick: () => ev.prompt() },
+        action: { label: "Installieren", onClick: () => void promptInstall() },
         onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
       });
     };
-    const onInstalled = () => {
-      setInstall(null);
-      toast.dismiss("install");
-    };
+    const onInstalled = () => toast.dismiss("install");
     // iOS has no install event; show a manual hint instead
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (ios && !standalone && !localStorage.getItem(DISMISS_KEY)) {
+    if (isIos() && !isStandalone() && !localStorage.getItem(DISMISS_KEY)) {
       toast("Als App installieren", {
         id: "install",
-        description: "Tippen Sie auf Teilen und dann auf „Zum Home-Bildschirm“.",
+        description: "Tippen Sie auf Teilen und dann auf „Zum Home-Bildschirm“. Das schützt Ihre Daten vor dem automatischen Löschen durch Safari. Später finden Sie das unter Einstellungen → App.",
         duration: 25000,
         closeButton: true,
         onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
       });
     }
-    window.addEventListener("beforeinstallprompt", onPrompt);
+    startInstallTracking(onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    // asks the browser not to evict the local data when storage runs low
+    void navigator.storage?.persist?.();
+    return () => window.removeEventListener("appinstalled", onInstalled);
   }, []);
 
   useEffect(() => {
@@ -102,7 +90,7 @@ export function PwaStatus() {
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-foreground print:hidden">
         <Download className="size-4" aria-hidden />
         Als App installieren: funktioniert auch ohne Internet.
-        <Button size="sm" variant="outline" onClick={() => install.prompt()}>Installieren</Button>
+        <Button size="sm" variant="outline" onClick={() => void promptInstall()}>Installieren</Button>
       </div>
     );
   }
