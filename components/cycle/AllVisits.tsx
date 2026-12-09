@@ -45,12 +45,16 @@ export function AllVisits({ cycleId, onShowPeople }: { cycleId: string; onShowPe
           const isToday = visit.date === today;
           return (
             <li key={visit.id}>
-              <Link href={`/besuche/${visit.id}`} className={cn("flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-background p-3 hover:bg-muted/50", isToday && "border-primary/30 bg-primary/5")}>
-                <span className="font-medium">{format(parseISO(visit.date), "EEE, dd.MM.yyyy", { locale: de })}</span>
-                {isToday && <Badge variant="outline">Heute</Badge>}
-                {visit.startTime && <span>{visit.startTime} Uhr</span>}
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{visit.studentId ? (data.names.get(visit.studentId) ?? "Besuch") : "Besuch"}</span>
-                <Badge variant="secondary">{visit.settledAt ? "Abgerechnet" : visit.planned ? "Geplant" : "Durchgeführt"}</Badge>
+              <Link href={`/besuche/${visit.id}`} className={cn("flex min-h-11 flex-col gap-2 rounded-lg border bg-background p-3 hover:bg-muted/50 sm:flex-row sm:items-center sm:gap-4", isToday && "border-primary/30 bg-primary/5")}>
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="font-medium">{format(parseISO(visit.date), "EEE, dd.MM.yyyy", { locale: de })}</span>
+                  {isToday && <Badge variant="outline">Heute</Badge>}
+                  {visit.startTime && <span>{visit.startTime} Uhr</span>}
+                </span>
+                <span className="flex min-w-0 items-center gap-3 sm:flex-1">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{visit.studentId ? (data.names.get(visit.studentId) ?? "Besuch") : "Besuch"}</span>
+                  <Badge variant="secondary">{visit.settledAt ? "Abgerechnet" : visit.planned ? "Geplant" : "Durchgeführt"}</Badge>
+                </span>
               </Link>
             </li>
           );
