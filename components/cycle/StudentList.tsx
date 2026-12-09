@@ -24,10 +24,12 @@ import { countVisitsOfStudent, deleteStudent } from "@/lib/db/cycle";
 import { deleteVisit, sortVisits } from "@/lib/db/visits";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import type { CourseCycle, Student, Visit } from "@/lib/db/types";
+import { upcomingPlannedVisits } from "@/lib/export/visitSharing";
 import { MultiDateDialog } from "@/components/visits/MultiDateDialog";
 import { VisitDialog } from "@/components/visits/VisitDialog";
 import { RecalcDistanceButton } from "@/components/visits/RecalcDistanceButton";
 import { StudentDialog } from "./StudentDialog";
+import { ShareVisitsButton } from "./ShareVisitsButton";
 import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 
 /** Zooms briefly when the number changes (not on first render). */
@@ -137,6 +139,10 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const schoolOf = (id: string) => schools.find((s) => s.id === id);
   const schoolName = (id: string) => schoolOf(id)?.name ?? "–";
   const countOf = (id: string) => visits?.filter((v) => v.studentId === id).length ?? 0;
+  const now = new Date();
+  const today = format(now, "yyyy-MM-dd");
+  const time = format(now, "HH:mm");
+  const shareVisits = new Map(students.map((s) => [s.id, upcomingPlannedVisits(visits ?? [], s.id, today, time)]));
   const others = sortVisits((visits ?? []).filter((v) => !v.studentId));
 
   async function exportList(kind: "print" | "xlsx" | "docx") {
@@ -226,8 +232,9 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                 </span>
                 <span className="shrink-0 text-sm tabular-nums"><PopCount n={countOf(s.id)} /></span>
               </button>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Coach show={guideVisit && s.id === students[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
+                {!!shareVisits.get(s.id)?.length && school && <ShareVisitsButton student={s} school={school} visits={shareVisits.get(s.id)!} />}
                 <Button size="icon" variant="outline" aria-label={`${s.name} bearbeiten`} onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                 <Button size="icon" variant="outline" aria-label={`${s.name} entfernen`} onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
               </div>
@@ -287,6 +294,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                   </TableCell>
                   <TableCell><PopCount n={countOf(s.id)} /></TableCell>
                   <TableCell className="space-x-1 text-right" onClick={(e) => e.stopPropagation()}>
+                    {!!shareVisits.get(s.id)?.length && schoolOf(s.schoolId) && <ShareVisitsButton student={s} school={schoolOf(s.schoolId)!} visits={shareVisits.get(s.id)!} />}
                     <Coach show={guideVisit && s.id === students[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} entfernen`} title="Entfernen" onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
