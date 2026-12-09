@@ -59,6 +59,7 @@ const guides = [
       "Öffnen Sie Ihren Durchgang. Unter „Als Nächstes“ sehen Sie Ihre geplanten, noch nicht beendeten Besuche. Gibt es keine, wird der Bereich nicht angezeigt.",
       "Wählen Sie bei einem Besuch „Route“. Google Maps öffnet sich mit dem Ziel, damit Sie die Navigation zur Schule starten können.",
       "Sind mehr als drei Besuche geplant, zeigt „Mehr“ jeweils weitere Termine.",
+      "Mit „Alle Termine“ wechseln Sie zur chronologischen Übersicht aller Besuche des aktiven Durchgangs. Sie erreichen sie auch über „Termine“ neben der Personen- und Kartenansicht.",
     ],
   },
   {
