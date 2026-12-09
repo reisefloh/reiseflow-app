@@ -9,15 +9,15 @@ export function upcomingPlannedVisits(visits: Visit[], studentId: string, today:
     .sort(compareVisits);
 }
 
-export function visitsToShareSummary(student: Student, school: School, visits: Visit[]): string {
-  const address = [school.address.street, [school.address.postcode, school.address.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  const location = [school.name, address].filter(Boolean).join(", ");
+export function visitsToShareSummary(student: Student, school: School | undefined, visits: Visit[]): string {
+  const address = school ? [school.address.street, [school.address.postcode, school.address.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : "";
+  const location = [school?.name, address].filter(Boolean).join(", ");
   const entries = [...visits].sort(compareVisits).map((visit) =>
     [
       `${format(parseISO(visit.date), "EEEE, d. MMMM yyyy", { locale: de })} · ${visit.startTime}–${visit.endTime}`,
       visit.purpose,
       location,
-    ].join("\n"),
+    ].filter(Boolean).join("\n"),
   );
 
   return [`Geplante Besuche für ${student.name}`, "", ...entries.flatMap((entry, index) => index ? ["", entry] : [entry])].join("\n");

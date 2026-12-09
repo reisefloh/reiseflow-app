@@ -10,7 +10,7 @@ import { visitsToIcs } from "@/lib/export/ics";
 import { visitsToShareSummary } from "@/lib/export/visitSharing";
 import type { School, Student, Visit } from "@/lib/db/types";
 
-export function ShareVisitsButton({ student, school, visits }: { student: Student; school: School; visits: Visit[] }) {
+export function ShareVisitsButton({ student, school, visits, compact }: { student: Student; school?: School; visits: Visit[]; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const title = `Geplante Besuche für ${student.name}`;
   const summary = visitsToShareSummary(student, school, visits);
@@ -32,7 +32,7 @@ export function ShareVisitsButton({ student, school, visits }: { student: Studen
   }
 
   async function shareCalendar() {
-    const file = new File([visitsToIcs(visits, [student], [school])], `${base}.ics`, { type: "text/calendar;charset=utf-8" });
+    const file = new File([visitsToIcs(visits, [student], school ? [school] : [])], `${base}.ics`, { type: "text/calendar;charset=utf-8" });
     try {
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ title, text: summary, files: [file] });
@@ -49,8 +49,16 @@ export function ShareVisitsButton({ student, school, visits }: { student: Studen
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        <Share2 className="size-4" aria-hidden />Termine teilen
+      <Button
+        type="button"
+        size={compact ? "icon-sm" : "icon"}
+        variant={compact ? "ghost" : "outline"}
+        aria-label={`Termine von ${student.name} teilen`}
+        title={visits.length ? "Termine teilen" : "Keine anstehenden geplanten Besuche zum Teilen"}
+        disabled={!visits.length}
+        onClick={() => setOpen(true)}
+      >
+        <Share2 className="size-4" aria-hidden />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
