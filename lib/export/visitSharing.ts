@@ -5,7 +5,7 @@ import type { School, Student, Visit } from "@/lib/db/types";
 
 export function upcomingPlannedVisits(visits: Visit[], studentId: string, today: string, time: string): Visit[] {
   return visits
-    .filter((visit) => visit.studentId === studentId && visit.planned && (visit.date > today || (visit.date === today && visit.startTime >= time)))
+    .filter((visit) => visit.studentId === studentId && !visit.settledAt && (visit.date > today || (visit.date === today && visit.startTime >= time)))
     .sort(compareVisits);
 }
 
