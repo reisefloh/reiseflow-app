@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { format } from "date-fns";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextUp } from "@/components/cycle/NextUp";
 import { db } from "@/lib/db/db";
@@ -81,5 +82,20 @@ describe("NextUp", () => {
     await waitFor(() => expect(requestedStarts()).toEqual(["Start 1", "Start 2", "Start 3", "Start 4", "Start 5", "Start 6"]));
     await user.click(screen.getByRole("button", { name: "Mehr (2)" }));
     await waitFor(() => expect(requestedStarts()).toEqual(["Start 1", "Start 2", "Start 3", "Start 4", "Start 5", "Start 6", "Start 7", "Start 8"]));
+  });
+
+  it("highlights today's visit and opens the complete overview", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 8, 0));
+    try {
+      await db.visits.add({ ...visit(1), date: format(new Date(), "yyyy-MM-dd") });
+      const onShowAll = vi.fn();
+      render(<NextUp cycleId="cycle" onShowAll={onShowAll} />);
+      expect(await screen.findByText("Heute")).toBeVisible();
+      await userEvent.click(screen.getByRole("button", { name: "Alle Termine" }));
+      expect(onShowAll).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

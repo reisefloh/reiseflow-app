@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { CalendarClock, ChevronDown, ChevronUp, Navigation } from "lucide-react";
+import { ArrowRight, CalendarClock, ChevronDown, ChevronUp, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { db } from "@/lib/db/db";
@@ -14,7 +14,7 @@ import { resolveOneWayMin } from "@/lib/distance/cache";
 import { routeUrl, upcomingVisits, UPCOMING_COLLAPSED } from "@/lib/calc/upcoming";
 
 /** Upcoming planned visits with a route link; renders nothing when none are due. */
-export function NextUp({ cycleId }: { cycleId: string }) {
+export function NextUp({ cycleId, onShowAll }: { cycleId: string; onShowAll?: () => void }) {
   const [now, setNow] = useState(() => new Date());
   const [visibleCount, setVisibleCount] = useState(UPCOMING_COLLAPSED);
   useEffect(() => {
@@ -47,10 +47,14 @@ export function NextUp({ cycleId }: { cycleId: string }) {
     <section aria-label="Als Nächstes">
       <Card size="sm" className="shadow-md">
         <CardContent className="grid gap-1">
-          <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-muted-foreground" aria-hidden />Als Nächstes</h2>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-muted-foreground" aria-hidden />Als Nächstes</h2>
+            {onShowAll && <Button variant="ghost" size="sm" onClick={onShowAll}>Alle Termine<ArrowRight className="size-4" aria-hidden /></Button>}
+          </div>
           <ul className="grid divide-y">
             {shown.map((v) => {
               const d = parseISO(v.date);
+              const isToday = v.date === format(now, "yyyy-MM-dd");
               const place = v.destination.label ?? v.destination.city;
               const leg = data.legs.get(v.id);
               const km = leg?.km !== undefined ? Math.round(leg.km * 10) / 10 : undefined;
@@ -58,8 +62,8 @@ export function NextUp({ cycleId }: { cycleId: string }) {
               return (
                 <li key={v.id} className="flex items-center gap-3 py-2">
                   <Link href={`/besuche/${v.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md hover:bg-muted/50">
-                    <span className="grid min-w-12 justify-items-center rounded-md bg-primary/10 py-1 leading-tight font-semibold">
-                      {format(d, "EEE", { locale: de })}
+                    <span className={`grid min-w-12 justify-items-center rounded-md py-1 leading-tight font-semibold ${isToday ? "bg-primary/20" : "bg-primary/10"}`}>
+                      {isToday ? "Heute" : format(d, "EEE", { locale: de })}
                       <small className="text-[10px] font-normal text-muted-foreground">{format(d, "dd.MM.")}</small>
                     </span>
                     <span className="min-w-0">

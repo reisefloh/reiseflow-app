@@ -2,10 +2,10 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { format, parseISO } from "date-fns";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CalendarPlus, CalendarRange, Car, List, Map as MapIcon, WandSparkles } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarPlus, CalendarRange, Car, List, Map as MapIcon, Users, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
 import { AutoConfirm } from "@/components/cycle/AutoConfirm";
@@ -16,6 +16,7 @@ import { NewCycleButton } from "@/components/cycle/NewCycleButton";
 import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
 import { StudentList } from "@/components/cycle/StudentList";
+import { AllVisits } from "@/components/cycle/AllVisits";
 import { ExportIcsButton, exportPlannedVisitsIcs } from "@/components/cycle/ExportIcsButton";
 import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 import { db } from "@/lib/db/db";
@@ -31,7 +32,9 @@ export default function ZyklusPage() {
   const allCycles = useLiveQuery(async () => (await db.cycles.toArray()).sort((a, b) => b.startDate.localeCompare(a.startDate)), []);
   const studentCount = useLiveQuery(async () => (cycle ? db.students.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
   const visitCount = useLiveQuery(async () => (cycle ? db.visits.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
-  const [map, setMap] = useState(false);
+  const [view, setView] = useState<"people" | "visits" | "map">("people");
+  const viewsRef = useRef<HTMLElement>(null);
+  const visitsButtonRef = useRef<HTMLButtonElement>(null);
   const [routes, setRoutes] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
@@ -99,24 +102,27 @@ export default function ZyklusPage() {
       </div>
       {cycle && <AutoConfirm cycleId={cycle.id} />}
       {cycle && <DeadlineBanner cycleId={cycle.id} link />}
-      {cycle && <NextUp cycleId={cycle.id} />}
+      {cycle && <NextUp cycleId={cycle.id} onShowAll={() => {
+        setView("visits");
+        viewsRef.current?.scrollIntoView({ block: "start" });
+        visitsButtonRef.current?.focus({ preventScroll: true });
+      }} />}
       {cycle && !!visitCount && <CycleDashboard cycle={cycle} />}
       {cycle && (
-        <section className="grid gap-4 border-t pt-6">
-          {visitCount ? (
+        <section ref={viewsRef} className="grid scroll-mt-24 gap-4 border-t pt-6">
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex w-fit gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Ansicht">
-                <Button variant={map ? "ghost" : "outline"} size="sm" aria-pressed={!map} onClick={() => setMap(false)}><List className="size-4" aria-hidden />Liste</Button>
-                <Button variant={map ? "outline" : "ghost"} size="sm" aria-pressed={map} onClick={() => setMap(true)}><MapIcon className="size-4" aria-hidden />Karte</Button>
+                <Button variant={view === "people" ? "outline" : "ghost"} size="sm" aria-pressed={view === "people"} onClick={() => setView("people")}><Users className="size-4" aria-hidden />Personen</Button>
+                <Button ref={visitsButtonRef} variant={view === "visits" ? "outline" : "ghost"} size="sm" aria-pressed={view === "visits"} onClick={() => setView("visits")}><List className="size-4" aria-hidden />Termine</Button>
+                {!!visitCount && <Button variant={view === "map" ? "outline" : "ghost"} size="sm" aria-pressed={view === "map"} onClick={() => setView("map")}><MapIcon className="size-4" aria-hidden />Karte</Button>}
               </div>
-              {map && (
+              {view === "map" && !!visitCount && (
                 <Button variant={routes ? "secondary" : "outline"} size="sm" aria-pressed={routes} title="Fahrtwege anzeigen" onClick={() => setRoutes((r) => !r)}>
                   <Car className="size-4" aria-hidden />Fahrtwege
                 </Button>
               )}
             </div>
-          ) : null}
-          {map && visitCount ? <VisitMap cycle={cycle} showRoutes={routes} /> : <StudentList cycle={cycle} />}
+          {view === "visits" ? <AllVisits cycleId={cycle.id} onShowPeople={() => setView("people")} /> : view === "map" && visitCount ? <VisitMap cycle={cycle} showRoutes={routes} /> : <StudentList cycle={cycle} />}
         </section>
       )}
       </div>

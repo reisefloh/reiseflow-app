@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useLiveQuery } from "dexie-react-hooks";
+import { format, parseISO } from "date-fns";
+import { de } from "date-fns/locale";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { db } from "@/lib/db/db";
+import { cn } from "@/lib/utils";
+
+export function AllVisits({ cycleId, onShowPeople }: { cycleId: string; onShowPeople: () => void }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const data = useLiveQuery(async () => {
+    const [visits, students] = await Promise.all([
+      db.visits.where("cycleId").equals(cycleId).toArray(),
+      db.students.where("cycleId").equals(cycleId).toArray(),
+    ]);
+    visits.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime || "").localeCompare(b.startTime || "") || a.id.localeCompare(b.id));
+    return { cycleId, visits, names: new Map(students.map((student) => [student.id, student.name])) };
+  }, [cycleId]);
+
+  if (!data || data.cycleId !== cycleId) return <p aria-live="polite">Termine werden geladen …</p>;
+  if (!data.visits.length) {
+    return (
+      <div className="grid justify-items-start gap-2 rounded-lg border border-dashed p-4">
+        <p>Noch keine Termine in diesem Durchgang.</p>
+        <p className="text-sm text-muted-foreground">Legen Sie unter „Personen“ einen Besuch an oder importieren Sie Termine aus Ihrem Kalender.</p>
+        <Button variant="outline" onClick={onShowPeople}>Zu Personen</Button>
+      </div>
+    );
+  }
+
+  const today = format(now, "yyyy-MM-dd");
+  return (
+    <div className="grid gap-3">
+      <h2 className="text-lg font-medium">Alle Termine ({data.visits.length})</h2>
+      <ul className="grid gap-2">
+        {data.visits.map((visit) => {
+          const isToday = visit.date === today;
+          return (
+            <li key={visit.id}>
+              <Link href={`/besuche/${visit.id}`} className={cn("flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-background p-3 hover:bg-muted/50", isToday && "border-primary/30 bg-primary/5")}>
+                <span className="font-medium">{format(parseISO(visit.date), "EEE, dd.MM.yyyy", { locale: de })}</span>
+                {isToday && <Badge variant="outline">Heute</Badge>}
+                {visit.startTime && <span>{visit.startTime} Uhr</span>}
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{visit.studentId ? (data.names.get(visit.studentId) ?? "Besuch") : "Besuch"}</span>
+                <Badge variant="secondary">{visit.settledAt ? "Abgerechnet" : visit.planned ? "Geplant" : "Durchgeführt"}</Badge>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
