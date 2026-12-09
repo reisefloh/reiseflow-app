@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format, subDays } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AddressField, emptyAddress } from "@/components/AddressField";
 import { Field } from "@/components/Field";
@@ -42,11 +43,13 @@ interface Props {
   studentId?: string;
   /** called after save/cancel instead of navigating to /besuche (used inside dialogs) */
   onDone?: () => void;
+  /** shown in the footer when editing; the caller confirms and deletes */
+  onDelete?: (v: Visit) => void;
 }
 
 const num = (s: string) => (s.trim() === "" ? undefined : Number(s.replace(",", ".")));
 
-export function VisitForm({ visit, copyOf, studentId, onDone }: Props) {
+export function VisitForm({ visit, copyOf, studentId, onDone, onDelete }: Props) {
   const data = useLiveQuery(async () => {
     const [profile, locations, cycle] = await Promise.all([
       db.profile.get("profile"),
@@ -66,7 +69,7 @@ export function VisitForm({ visit, copyOf, studentId, onDone }: Props) {
 
   if (!data) return <p>Lädt …</p>;
   if (!data.cycleId) return <p>Bitte legen Sie zuerst Ihren Durchgang an.</p>;
-  return <Inner key={visit?.id ?? copyOf?.id ?? "new"} data={{ ...data, cycleId: data.cycleId }}   visit={visit} copyOf={copyOf} studentId={studentId} onDone={onDone} />;
+  return <Inner key={visit?.id ?? copyOf?.id ?? "new"} data={{ ...data, cycleId: data.cycleId }}   visit={visit} copyOf={copyOf} studentId={studentId} onDone={onDone} onDelete={onDelete} />;
 }
 
 interface Data {
@@ -78,7 +81,7 @@ interface Data {
   cycleId: string;
 }
 
-function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Props) {
+function Inner({ data, visit, copyOf, studentId, onDone, onDelete }: { data: Data } & Props) {
   const router = useRouter();
   const done = onDone ?? (() => router.push("/zyklus"));
   const { profile, locations, students, schools, visits } = data;
@@ -236,19 +239,6 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
         </Select>
       </Field>
       </div>
-      {sid && schoolOf && !customDestination ? (
-        <p className="-mt-3 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-          <span>Ziel: {schoolOf.name}, {schoolOf.address.street}, {schoolOf.address.postcode} {schoolOf.address.city}</span>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setCustomDestination(true)}>Anderer Ort für diesen Besuch</Button>
-        </p>
-      ) : (
-        <div className="grid gap-2">
-          <AddressField legend="Zieladresse" value={ownDestination} onChange={setOwnDestination} errors={errors} errorPrefix="destination" />
-          {sid && schoolOf && (
-            <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setCustomDestination(false)}>Zurück zur Schule ({schoolOf.name})</Button>
-          )}
-        </div>
-      )}
       <Field id="v-date" label="Datum" error={errors.date}>
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-48 flex-1"><DateInput id="v-date" value={date} onChange={setDate} /></div>
@@ -265,7 +255,7 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
         </div>
       </Field>
       <div className="grid gap-2">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Beginn schnell wählen">
+        <div className="flex flex-wrap items-center gap-2 max-sm:hidden" role="group" aria-label="Beginn schnell wählen">
           <span className="w-14 text-sm font-semibold">Beginn</span>
           {START_CHOICES.map((t) => (
             <Button key={t} type="button" size="sm" variant={startTime === t ? "default" : "outline"} onClick={() => { changeStart(t); setTouched(true); }}>
@@ -273,8 +263,16 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
             </Button>
           ))}
         </div>
-        <DurationPicker start={startTime} end={endTime} onPick={(v) => { setEnd(v); setTouched(true); }} />
-        <details open={!!(errors.startTime || errors.endTime) || undefined} className="text-sm">
+        <div className="max-sm:hidden"><DurationPicker start={startTime} end={endTime} onPick={(v) => { setEnd(v); setTouched(true); }} /></div>
+        <div className="grid grid-cols-2 gap-4 sm:hidden">
+          <Field id="v-start-m" label="Beginn" error={errors.startTime}>
+            <TypedInput id="v-start-m" value={startTime} onCommit={(v) => { changeStart(v); setTouched(true); }} parse={parseTime} format={(v) => v} placeholder="HH:MM" inputMode="numeric" />
+          </Field>
+          <Field id="v-end-m" label="Ende" error={errors.endTime}>
+            <TypedInput id="v-end-m" value={endTime} onCommit={(v) => { setEnd(v); setTouched(true); }} parse={parseTime} format={(v) => v} placeholder="HH:MM" inputMode="numeric" />
+          </Field>
+        </div>
+        <details open={!!(errors.startTime || errors.endTime) || undefined} className="text-sm max-sm:hidden">
           <summary className="cursor-pointer text-muted-foreground">Uhrzeit manuell eingeben ({startTime || "–"} – {endTime || "–"})</summary>
           <div className="mt-2 grid grid-cols-2 gap-4">
             <Field id="v-start" label="Beginn" error={errors.startTime}>
@@ -286,16 +284,33 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
           </div>
         </details>
       </div>
-      <div className="grid items-start gap-4 border-t pt-5 sm:grid-cols-2">
-        <DepartureSelect
-          locations={locations}
-          defaultId={profile?.defaultStartLocationId}
-          previous={previous}
-          auto={!visit}
-          value={departure}
-          onChange={setDeparture}
-          errors={errors}
-        />
+      <div className="grid gap-4 border-t pt-5">
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <DepartureSelect
+            locations={locations}
+            defaultId={profile?.defaultStartLocationId}
+            previous={previous}
+            auto={!visit}
+            value={departure}
+            onChange={setDeparture}
+            errors={errors}
+          />
+          {sid && schoolOf && !customDestination ? (
+            <div className="grid gap-1">
+              <span className="text-sm font-medium">Besuchsort</span>
+              <p className="text-sm">{schoolOf.name}</p>
+              <p className="text-sm text-muted-foreground">{schoolOf.address.street}, {schoolOf.address.postcode} {schoolOf.address.city}</p>
+              <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setCustomDestination(true)}>Anderer Ort für diesen Besuch</Button>
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <AddressField legend="Besuchsort" value={ownDestination} onChange={setOwnDestination} errors={errors} errorPrefix="destination" />
+              {sid && schoolOf && (
+                <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={() => setCustomDestination(false)}>Zurück zur Schule ({schoolOf.name})</Button>
+              )}
+            </div>
+          )}
+        </div>
         <DistanceField
           from={departure.address}
           to={destination}
@@ -336,7 +351,12 @@ function Inner({ data, visit, copyOf, studentId, onDone }: { data: Data } & Prop
       {warnings.map((w) => (
         <Alert key={w}><AlertDescription>{w}</AlertDescription></Alert>
       ))}
-      <div className="flex justify-end gap-2 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+        {visit && onDelete && (
+          <Button type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive" title="Besuch löschen, z. B. wenn er ausgefallen ist" onClick={() => onDelete(visit)}>
+            <Trash2 className="size-4" aria-hidden />Löschen
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={done}>Abbrechen</Button>
         <Button type="submit">Speichern</Button>
       </div>

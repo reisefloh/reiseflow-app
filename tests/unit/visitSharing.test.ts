@@ -17,21 +17,21 @@ const visit = (id: string, date: string, studentId = student.id, planned = true)
   vehicle: "car",
   distanceSource: "manual",
   passengers: 0,
-  planned,
+  planned: planned || undefined,
 });
 
 describe("visit sharing", () => {
-  it("selects only this LAA's planned visits from today onward, in date order", () => {
+  it("selects this LAA's visits that have not started yet, in date order", () => {
     const visits = [
       visit("later", "2026-03-10"),
       visit("past", "2026-03-01"),
       visit("other-laa", "2026-03-04", "laa-2"),
-      visit("completed", "2026-03-05", student.id, false),
+      visit("unflagged-today", "2026-03-05", student.id, false),
       { ...visit("earlier-today", "2026-03-05"), startTime: "08:29" },
       visit("today", "2026-03-05"),
     ];
 
-    expect(upcomingPlannedVisits(visits, student.id, "2026-03-05", "08:30").map((v) => v.id)).toEqual(["today", "later"]);
+    expect(upcomingPlannedVisits(visits, student.id, "2026-03-05", "08:30").map((v) => v.id)).toEqual(["unflagged-today", "today", "later"]);
   });
 
   it("creates a summary containing only the selected LAA's visit details", () => {
