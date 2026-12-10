@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import { getOperator } from "@/lib/legal";
 
@@ -20,6 +21,23 @@ export default function DatenschutzPage() {
   return (
     <article className="grid max-w-2xl gap-5 text-sm">
       <h1 className="text-2xl font-semibold">Datenschutzerklärung</h1>
+
+      <section className="grid gap-1">
+        <h2 className="font-medium">Über Reisefloh</h2>
+        <p>Reisefloh ist eine kostenlose Web-App für Fachleiterinnen und Fachleiter in NRW, mit der Reisekosten für Unterrichtsbesuche berechnet und das offizielle Abrechnungsformular ausgefüllt werden. Startseite: <Link className="underline" href="/">reisefloh.nrw</Link>. Diese Erklärung beschreibt, welche Daten Reisefloh verarbeitet, wofür, wie lange und welche Rechte Sie haben.</p>
+      </section>
+
+      <section className="grid gap-1">
+        <h2 className="font-medium">Überblick: Welche Daten wir verarbeiten</h2>
+        <ul className="list-disc pl-5">
+          <li>Eingaben in der App (Profil, Durchgang, Lehramtsanwärter, Schulen, Besuche): nur lokal in Ihrem Browser, Zweck: Reisekostenabrechnung.</li>
+          <li>Optional Google Kalender (nur lesend): Termine zur Übernahme als Besuche, verarbeitet nur im Browser.</li>
+          <li>Start- und Zieladressen für die Entfernungsberechnung: Übermittlung an OpenRouteService auf Ihre Anforderung.</li>
+          <li>Technische Verbindungsdaten (Server-Logs): Betrieb und Sicherheit der Seite.</li>
+          <li>Optionale Support-Anfragen: Nachricht, freiwillige E-Mail-Adresse, Anhang.</li>
+        </ul>
+        <p>Rechtsgrundlagen: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von Ihnen angeforderten Funktionen), lit. f (Betrieb und Sicherheit) und lit. a (Einwilligung bei der optionalen Google-Anmeldung, jederzeit widerrufbar). Es findet kein Verkauf von Daten, keine Werbung und kein Tracking zu Werbezwecken statt.</p>
+      </section>
 
       <section className="grid gap-1">
         <h2 className="font-medium">Verantwortlicher</h2>
