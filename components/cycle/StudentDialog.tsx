@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { AddressField, emptyAddress } from "@/components/AddressField";
 import { Field } from "@/components/Field";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ interface Props {
   schools: School[];
   student?: Student;
   onSaved: (s: Student) => void;
+  /** shown when editing; the caller confirms and deletes */
+  onDelete?: (s: Student) => void;
 }
 
 export function StudentDialog({ open, onOpenChange, ...rest }: Props) {
@@ -37,7 +40,7 @@ export function StudentDialog({ open, onOpenChange, ...rest }: Props) {
   );
 }
 
-function StudentForm({ cycleId, schools, student, onSaved, close }: Omit<Props, "open" | "onOpenChange"> & { close: () => void }) {
+function StudentForm({ cycleId, schools, student, onSaved, onDelete, close }: Omit<Props, "open" | "onOpenChange"> & { close: () => void }) {
   const [name, setName] = useState(student?.name ?? "");
   const [schoolId, setSchoolId] = useState(student?.schoolId ?? NEW);
   const [schoolName, setSchoolName] = useState("");
@@ -91,6 +94,11 @@ function StudentForm({ cycleId, schools, student, onSaved, close }: Omit<Props, 
         </>
       )}
       <div className="flex justify-end gap-2">
+        {student && onDelete && (
+          <Button type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => onDelete(student)}>
+            <Trash2 className="size-4" aria-hidden />Entfernen
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={close}>Abbrechen</Button>
         <Button type="submit">Speichern</Button>
       </div>
