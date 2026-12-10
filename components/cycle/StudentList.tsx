@@ -156,6 +156,10 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
     }
     return byName(a, b);
   });
+  // when sorting by date: first person without an upcoming visit starts the name-sorted rest
+  const restStart = sort === "visit" ? sorted.findIndex((s) => nextVisit(s.id) === undefined) : -1;
+  const restId = restStart > 0 ? sorted[restStart].id : undefined;
+  const restNote = "Keine weiteren anstehenden Termine – der Rest ist nach Name sortiert";
   const others = sortVisits((visits ?? []).filter((v) => !v.studentId));
 
   async function exportList(kind: "print" | "xlsx" | "docx") {
@@ -244,7 +248,9 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         {sorted.map((s) => {
           const school = schoolOf(s.schoolId);
           return (
-            <div key={s.id} className={cn("grid gap-3 rounded-xl border p-3", flash === s.id && "row-flash")}>
+            <Fragment key={s.id}>
+            {s.id === restId && <p role="separator" className="border-t pt-3 text-center text-xs text-muted-foreground">{restNote}</p>}
+            <div className={cn("grid gap-3 rounded-xl border p-3", flash === s.id && "row-flash")}>
               <button type="button" className="flex min-h-11 w-full items-start gap-2 text-left" aria-expanded={open.has(s.id)} onClick={() => toggle(s.id)}>
                 {open.has(s.id) ? <ChevronDown className="mt-0.5 size-6 shrink-0 rounded-full border bg-background p-0.5 text-primary shadow-sm" aria-hidden /> : <ChevronRight className="mt-0.5 size-6 shrink-0 rounded-full border bg-background p-0.5 text-primary shadow-sm" aria-hidden />}
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -262,6 +268,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
               </div>
               {open.has(s.id) && <StudentVisits focusId={focus} title={`Besuche bei ${s.name}`} visits={sortVisits((visits ?? []).filter((v) => v.studentId === s.id))} onEdit={(v) => setVisitDlg({ visit: v })} />}
             </div>
+            </Fragment>
           );
         })}
         {showOther && <div className="grid gap-3 rounded-xl border p-3">
@@ -291,6 +298,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           <TableBody>
             {sorted.map((s) => (
               <Fragment key={s.id}>
+                {s.id === restId && <TableRow className="hover:bg-transparent"><TableCell colSpan={4} className="bg-muted/40 text-center text-xs text-muted-foreground">{restNote}</TableCell></TableRow>}
                 <TableRow className={cn("group/row relative cursor-pointer transition-all duration-150 hover:z-10 hover:bg-background hover:shadow-md motion-reduce:transition-none", open.has(s.id) && "border-b-0 bg-muted/50", flash === s.id && "row-flash")} onClick={() => toggle(s.id)}>
                   <TableCell className="font-medium">
                     <button
