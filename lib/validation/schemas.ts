@@ -80,6 +80,10 @@ export const bankSchema = z.object({
   accountKnown: z.boolean(),
 });
 
+export function isBankComplete(p: { bankName: string; iban: string; bic: string }): boolean {
+  return bankSchema.pick({ bankName: true, iban: true, bic: true }).safeParse(p).success;
+}
+
 export const cycleSchema = z
   .object({
     name: z.string().trim().min(1, "Bitte einen Namen eingeben."),

@@ -9,6 +9,7 @@ import { DataPanel } from "@/components/DataPanel";
 import { InstallApp } from "@/components/InstallApp";
 import { HintsToggle } from "@/components/HintsToggle";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { isBankComplete } from "@/lib/validation/schemas";
 import { StepBank } from "@/components/wizard/StepBank";
 import { StepPersonal } from "@/components/wizard/StepPersonal";
 import { StartLocationsEditor } from "@/components/wizard/StartLocationsEditor";
@@ -45,6 +46,7 @@ export default function EinstellungenPage() {
           <HintsToggle />
         </TabsContent>
         <TabsContent value="bank" className="pt-4 max-w-xl">
+          {!isBankComplete(profile) && <p className="mb-4 text-sm text-muted-foreground">Noch keine Bankverbindung hinterlegt. Sie wird erst für die Abrechnung benötigt.</p>}
           <StepBank profile={profile} onDone={saved} submitLabel="Speichern" />
         </TabsContent>
         <TabsContent value="start" className="pt-4 max-w-xl">

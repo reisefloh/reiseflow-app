@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bicSchema,
+  isBankComplete,
   cycleSchema,
   ibanSchema,
   addressSchema,
@@ -72,5 +73,13 @@ describe("other validation", () => {
     expect(
       cycleSchema.safeParse({ name: "k", startDate: "2026-02-01", endDate: "2026-01-01" }).success,
     ).toBe(false);
+  });
+});
+
+describe("isBankComplete", () => {
+  it("is false for skipped or partial bank data and true for valid data", () => {
+    expect(isBankComplete({ bankName: "", iban: "", bic: "" })).toBe(false);
+    expect(isBankComplete({ bankName: "Bank", iban: "", bic: "" })).toBe(false);
+    expect(isBankComplete({ bankName: "Sparkasse", iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX" })).toBe(true);
   });
 });
