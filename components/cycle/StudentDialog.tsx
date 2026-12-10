@@ -93,9 +93,9 @@ function StudentForm({ cycleId, schools, student, onSaved, onDelete, close }: Om
           <AddressField legend="Adresse der Schule" value={addr} onChange={setAddr} errors={errors} />
         </>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {student && onDelete && (
-          <Button type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive" onClick={() => onDelete(student)}>
+          <Button type="button" variant="ghost" className="text-destructive max-sm:w-full sm:mr-auto hover:text-destructive" onClick={() => onDelete(student)}>
             <Trash2 className="size-4" aria-hidden />Entfernen
           </Button>
         )}
