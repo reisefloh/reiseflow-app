@@ -24,6 +24,7 @@ export interface StepProps {
   onDone: (p: TeacherProfile) => void;
   onBack?: () => void;
   submitLabel?: string;
+  skippable?: boolean;
 }
 
 const STEPS = [
@@ -140,7 +141,7 @@ export function WizardShell() {
       </CardHeader>
       <CardContent className="grid gap-5">
         {step === 0 && <ZfslSelect />}
-        <Component key={step} profile={profile} onDone={done} onBack={() => setStep(Math.max(0, step - 1))} />
+        <Component key={step} skippable profile={profile} onDone={done} onBack={() => setStep(Math.max(0, step - 1))} />
       </CardContent>
     </Card>
       )}

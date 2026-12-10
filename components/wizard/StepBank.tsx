@@ -13,7 +13,7 @@ import { bankSchema } from "@/lib/validation/schemas";
 import { saveProfile } from "@/lib/db/profile";
 import type { StepProps } from "./WizardShell";
 
-export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter" }: StepProps) {
+export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter", skippable }: StepProps) {
   // null = not edited by the user, so the value follows the IBAN
   const [bankName, setBankName] = useState<string | null>(profile.bankName || null);
   const [iban, setIban] = useState(profile.iban);
@@ -38,6 +38,10 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter" }: St
     onDone(await saveProfile({ bankName: nameShown.trim(), iban: iban.replace(/\s+/g, "").toUpperCase(), bic: bicShown.trim().toUpperCase(), accountKnown: known }));
   }
 
+  async function skip() {
+    onDone(await saveProfile({ bankName: "", iban: "", bic: "", accountKnown: known }));
+  }
+
   return (
     <form onSubmit={submit} className="grid gap-5" noValidate>
       <Field id="iban" label="IBAN" error={errors.iban} hint={derived ? `Erkannt: ${derived.name}, ${derived.city}` : "Bei deutschen IBAN ergänzen wir Bank und BIC automatisch."}>
@@ -59,7 +63,9 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter" }: St
       <div className="flex gap-2">
         {onBack && <Button type="button" variant="outline" onClick={onBack}>Zurück</Button>}
         <Button type="submit">{submitLabel}</Button>
+        {skippable && <Button type="button" variant="ghost" onClick={skip}>Später angeben</Button>}
       </div>
+      {skippable && <p className="text-sm text-muted-foreground">Die Bankverbindung brauchen wir erst bei der Abrechnung. Sie können sie jederzeit unter Einstellungen → Bank nachtragen.</p>}
     </form>
   );
 }

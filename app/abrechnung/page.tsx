@@ -19,6 +19,8 @@ import { paginate } from "@/lib/calc/paginate";
 import { isClaimed } from "@/lib/calc/calc";
 import { db } from "@/lib/db/db";
 import type { Address } from "@/lib/db/types";
+import { StepBank } from "@/components/wizard/StepBank";
+import { isBankComplete } from "@/lib/validation/schemas";
 import { getProfile } from "@/lib/db/profile";
 import { setSettled, todayISO } from "@/lib/db/visits";
 import { dateDE, money } from "@/lib/format";
@@ -51,6 +53,7 @@ export default function AbrechnungPage() {
   }, []);
   const [picked, setPicked] = useState<string>();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [bankAsk, setBankAsk] = useState<"print" | "xlsx">();
   const router = useRouter();
 
   const cycle = data?.cycles.find((c) => c.id === picked) ?? data?.cycles.find((c) => c.active) ?? data?.cycles[0];
@@ -90,10 +93,24 @@ export default function AbrechnungPage() {
   const dates = selected.map((v) => v.date).sort();
   const period = dates.length ? { from: dates[0], to: dates[dates.length - 1] } : undefined;
 
-  async function downloadXlsx() {
+  // Bank details may have been skipped during setup; ask for them once the sheet is issued
+  function needBank(kind: "print" | "xlsx") {
+    if (isBankComplete(data!.profile!)) return false;
+    setBankAsk(kind);
+    return true;
+  }
+
+  function proceed(kind: "print" | "xlsx") {
+    setBankAsk(undefined);
+    // let the dialog close and the live profile refresh before printing
+    setTimeout(() => (kind === "print" ? printSheet(true) : downloadXlsx(true)), 150);
+  }
+
+  async function downloadXlsx(skipCheck = false) {
+    if (!skipCheck && needBank("xlsx")) return;
     try {
       const base = `Reisekosten_${cycle!.name}`.replace(/[^\p{L}\p{N}_-]+/gu, "_");
-      const { name, blob } = await exportXlsx(data!.profile!, pages, base);
+      const { name, blob } = await exportXlsx((await getProfile()) ?? data!.profile!, pages, base);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -106,7 +123,8 @@ export default function AbrechnungPage() {
     }
   }
 
-  function printSheet() {
+  function printSheet(skipCheck = false) {
+    if (!skipCheck && needBank("print")) return;
     window.print();
     setConfirmOpen(true);
   }
@@ -146,10 +164,10 @@ export default function AbrechnungPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Button disabled={missing.length > 0} onClick={printSheet}>
+              <Button disabled={missing.length > 0} onClick={() => printSheet()}>
                 Drucken
               </Button>
-              <Button variant="outline" disabled={missing.length > 0} onClick={downloadXlsx}>
+              <Button variant="outline" disabled={missing.length > 0} onClick={() => downloadXlsx()}>
                 <FileSpreadsheet className="size-4" aria-hidden />Excel
               </Button>
               <Button variant="secondary" onClick={markSettled}>
@@ -194,6 +212,18 @@ export default function AbrechnungPage() {
           </AlertDescription>
         </Alert>
       </div>
+      <Dialog open={!!bankAsk} onOpenChange={(o) => !o && setBankAsk(undefined)}>
+        <DialogContent className="print:hidden">
+          <DialogHeader>
+            <DialogTitle>Bankverbindung ergänzen</DialogTitle>
+            <DialogDescription>Für die Abrechnung wird Ihre Bankverbindung benötigt. Sie wird nur in diesem Browser gespeichert.</DialogDescription>
+          </DialogHeader>
+          {data.profile && bankAsk && <StepBank profile={data.profile} onDone={() => proceed(bankAsk)} submitLabel="Speichern und fortfahren" />}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => proceed(bankAsk!)}>Ohne Bankverbindung fortfahren</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="print:hidden">
           <DialogHeader>
