@@ -28,30 +28,18 @@ export default function DatenschutzPage() {
       </section>
 
       <section className="grid gap-1">
-        <h2 className="font-medium">Überblick: Welche Daten wir verarbeiten</h2>
-        <ul className="list-disc pl-5">
-          <li>Eingaben in der App (Profil, Durchgang, Lehramtsanwärter, Schulen, Besuche): nur lokal in Ihrem Browser, Zweck: Reisekostenabrechnung.</li>
-          <li>Optional Google Kalender (nur lesend): Termine zur Übernahme als Besuche, verarbeitet nur im Browser.</li>
-          <li>Start- und Zieladressen für die Entfernungsberechnung: Übermittlung an OpenRouteService auf Ihre Anforderung.</li>
-          <li>Technische Verbindungsdaten (Server-Logs): Betrieb und Sicherheit der Seite.</li>
-          <li>Optionale Support-Anfragen: Nachricht, freiwillige E-Mail-Adresse, Anhang.</li>
-        </ul>
-        <p>Rechtsgrundlagen: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von Ihnen angeforderten Funktionen), lit. f (Betrieb und Sicherheit) und lit. a (Einwilligung bei der optionalen Google-Anmeldung, jederzeit widerrufbar). Es findet kein Verkauf von Daten, keine Werbung und kein Tracking zu Werbezwecken statt.</p>
-      </section>
-
-      <section className="grid gap-1">
         <h2 className="font-medium">Verantwortlicher</h2>
         <Suspense fallback={null}><Controller /></Suspense>
       </section>
 
       <section className="grid gap-1">
         <h2 className="font-medium">Ihre Daten bleiben auf Ihrem Gerät</h2>
-        <p>Profil, Durchgang, Lehramtsanwärter (Namen, Schulen, Adressen), Besuche und Einstellungen speichert Reisefloh ausschließlich im Browser Ihres Geräts (IndexedDB und Local Storage). Es gibt kein Benutzerkonto und keine serverseitige Speicherung dieser Daten. Die Angaben zu Lehramtsanwärtern sind personenbezogene Daten Dritter. Sie sind als Fachleiterin oder Fachleiter dafür verantwortlich, dass Sie diese Daten dienstlich verarbeiten dürfen. Exportierte Sicherungsdateien enthalten diese Daten unverschlüsselt, bewahren Sie sie entsprechend auf. Wenn Sie die Browserdaten löschen oder in den Einstellungen zurücksetzen, sind sie weg.</p>
+        <p>Profil, Durchgang, Lehramtsanwärter (Namen, Schulen, Adressen), Besuche und Einstellungen speichert Reisefloh ausschließlich im Browser Ihres Geräts (IndexedDB und Local Storage). Zweck ist die Reisekostenabrechnung, Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von Ihnen angeforderten Funktionen). Es gibt kein Benutzerkonto und keine serverseitige Speicherung dieser Daten. Es findet kein Verkauf von Daten, keine Werbung und kein Tracking zu Werbezwecken statt. Die Angaben zu Lehramtsanwärtern sind personenbezogene Daten Dritter. Sie sind als Fachleiterin oder Fachleiter dafür verantwortlich, dass Sie diese Daten dienstlich verarbeiten dürfen. Exportierte Sicherungsdateien enthalten diese Daten unverschlüsselt, bewahren Sie sie entsprechend auf. Wenn Sie die Browserdaten löschen oder in den Einstellungen zurücksetzen, sind sie weg.</p>
       </section>
 
       <section className="grid gap-1">
         <h2 className="font-medium">Support-Anfragen (optional)</h2>
-        <p>Reisefloh funktioniert ohne Konto und ohne Übermittlung Ihrer App-Daten. Unabhängig davon können Sie uns optional eine Rückmeldung senden (z. B. Fehler, Frage oder Wunsch). Nur dann speichern wir Kategorie, Nachricht, eine freiwillig angegebene E-Mail-Adresse und einen eventuellen Anhang für die Dauer der Bearbeitung auf dem Server. Daten aus der App (Profil, Durchgang, Lehramtsanwärter, Besuche) werden dabei nicht übertragen; bitte senden Sie auch keine Namen oder Adressen von Lehramtsanwärtern mit. Ein Anhang ist über einen zufälligen Download-Link höchstens 30 Tage abrufbar. Geben Sie den Link nur an vertrauenswürdige Personen weiter. Nach der Bearbeitung bzw. gemäß der Aufbewahrungsregelung werden die Daten gelöscht. Eine Veröffentlichung oder Weitergabe an Dritte findet nicht statt.</p>
+        <p>Reisefloh funktioniert ohne Konto und ohne Übermittlung Ihrer App-Daten. Unabhängig davon können Sie uns optional eine Rückmeldung senden (z. B. Fehler, Frage oder Wunsch). Nur dann speichern wir Kategorie, Nachricht, eine freiwillig angegebene E-Mail-Adresse und einen eventuellen Anhang für die Dauer der Bearbeitung auf dem Server (Art. 6 Abs. 1 lit. b bzw. f DSGVO). Daten aus der App (Profil, Durchgang, Lehramtsanwärter, Besuche) werden dabei nicht übertragen; bitte senden Sie auch keine Namen oder Adressen von Lehramtsanwärtern mit. Ein Anhang ist über einen zufälligen Download-Link höchstens 30 Tage abrufbar. Geben Sie den Link nur an vertrauenswürdige Personen weiter. Nach der Bearbeitung bzw. gemäß der Aufbewahrungsregelung werden die Daten gelöscht. Eine Veröffentlichung oder Weitergabe an Dritte findet nicht statt.</p>
       </section>
 
       <section className="grid gap-1">
@@ -66,7 +54,7 @@ export default function DatenschutzPage() {
 
       <section className="grid gap-2">
         <h2 className="font-medium">Google Kalender (optional)</h2>
-        <p>Die Verbindung zu Google Kalender ist freiwillig. Der Import von .ics-Dateien funktioniert ohne Google. Wenn Sie „Google Kalender“ verwenden, wird das Anmeldeskript von Google (accounts.google.com) geladen und Ihre IP-Adresse an Google übertragen.</p>
+        <p>Die Verbindung zu Google Kalender ist freiwillig und erfolgt auf Grundlage Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie jederzeit widerrufen können. Der Import von .ics-Dateien funktioniert ohne Google. Wenn Sie „Google Kalender“ verwenden, wird das Anmeldeskript von Google (accounts.google.com) geladen und Ihre IP-Adresse an Google übertragen.</p>
         <p className="font-medium">Welche Google-Daten wir abrufen</p>
         <ul className="list-disc pl-5">
           <li>Liste Ihrer Kalender (Name und Kennung), Berechtigung <code>calendar.calendarlist.readonly</code>.</li>
