@@ -15,7 +15,7 @@ export default function Home() {
         </p>
       </section>
       <p className="text-xs text-muted-foreground">
-        Optional: Verbinden Sie Ihren Google Kalender mit einem Klick, und Reisefloh schlägt Ihre Unterrichtsbesuche automatisch zur Übernahme vor, nur lesend und nur auf Ihren Wunsch. Die Daten bleiben in Ihrem Browser, werden nicht weitergegeben, nicht für Werbung oder KI-Training genutzt und nicht zur Erzeugung von Inhalten verwendet. Details in der{" "}
+        Optional: Verbinden Sie Ihren Google Kalender mit einem Klick, und Reisefloh findet Ihre Unterrichtsbesuche bereits in Ihrem Google-Kalender und importiert sie auf Wunsch, nur lesend. Die Daten bleiben in Ihrem Browser, werden nicht weitergegeben, nicht für Werbung oder KI-Training genutzt und nicht zur Erzeugung von Inhalten verwendet. Details in der{" "}
         <Link href="/datenschutz" className="underline">Datenschutzerklärung</Link>.
       </p>
     </div>

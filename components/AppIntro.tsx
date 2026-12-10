@@ -10,8 +10,8 @@ export function AppIntro() {
           Reisefloh ist eine kostenlose Web-App für Fachleiterinnen und Fachleiter in NRW. Sie hilft, Reisekosten für Unterrichtsbesuche zu berechnen und das offizielle Abrechnungsformular auszufüllen.
         </p>
       </section>
-      <GoogleDataNotice />
       <AboutContent />
+      <GoogleDataNotice />
     </div>
   );
 }

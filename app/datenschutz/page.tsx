@@ -74,7 +74,7 @@ export default function DatenschutzPage() {
           <li>Es gibt ausschließlich Leserechte. Reisefloh kann keine Kalendereinträge anlegen, ändern oder löschen.</li>
         </ul>
         <p className="font-medium">Wofür wir die Daten verwenden</p>
-        <p>Nur dafür, Ihnen Unterrichtsbesuche vorzuschlagen, die Sie anschließend für Ihre Reisekostenabrechnung übernehmen können. Die Auswertung geschieht im Browser auf Ihrem Gerät.</p>
+        <p>Nur dafür, Termine aus Ihrem Google-Kalender als Unterrichtsbesuche für Ihre Reisekostenabrechnung zu importieren. Die Auswertung geschieht im Browser auf Ihrem Gerät.</p>
         <p className="font-medium">Speicherung, Weitergabe und Löschung</p>
         <ul className="list-disc pl-5">
           <li>Die Kalenderdaten werden direkt von Google in Ihren Browser geladen. Sie werden <strong>nicht an unseren Server gesendet</strong> und dort nicht gespeichert.</li>
