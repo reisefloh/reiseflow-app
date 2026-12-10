@@ -47,7 +47,7 @@ export function Nav() {
           <Logo plain className="h-6 w-auto text-primary" />
           <span className="text-lg font-semibold tracking-tight">Reisefloh</span>
         </Link>
-    <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 px-3 md:pointer-events-auto md:static md:px-0">
+    {profile?.setupComplete && <nav aria-label="Hauptmenü" className="pointer-events-none fixed inset-x-0 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 px-3 md:pointer-events-auto md:static md:px-0">
       <ul className="pointer-events-auto mx-auto flex w-full max-w-md gap-1 rounded-full border border-white/40 bg-background/60 p-1.5 shadow-lg backdrop-blur-xl supports-[not(backdrop-filter:blur(1px))]:bg-background md:w-fit md:max-w-full md:border-border md:bg-background md:p-1 md:shadow-none md:backdrop-blur-none dark:border-white/10">
         {LINKS.map((l) => {
           const active = path.startsWith(l.href) || (!!l.also && path.startsWith(l.also));
@@ -71,7 +71,7 @@ export function Nav() {
           );
         })}
       </ul>
-    </nav>
+    </nav>}
         <div className="ml-auto flex items-center md:ml-0 md:justify-self-end"><ThemeToggle className="size-11 md:size-9" />{help}</div>
       </div>
     </header>
