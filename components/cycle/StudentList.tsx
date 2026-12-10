@@ -93,7 +93,7 @@ function VisitRows({ visits, focusId, onEdit }: { visits: Visit[]; focusId?: str
 }
 
 export function StudentList({ cycle }: { cycle: CourseCycle }) {
-  const students = useLiveQuery(() => db.students.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
+  const rawStudents = useLiveQuery(() => db.students.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const schools = useLiveQuery(() => db.schools.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const visits = useLiveQuery(() => db.visits.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const [editing, setEditing] = useState<Student | null>(null);
@@ -109,6 +109,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const [visitDlg, setVisitDlg] = useState<{ visit?: Visit; studentId?: string } | null>(null);
   const [delVisit, setDelVisit] = useState<Visit | null>(null);
+  const [sort, setSort] = useState<"name" | "visit">("name");
   // /zyklus?besuch=<id> (from a row of the Abrechnung): that person's visits start open and the visit is marked
   const focus = useSearchParams().get("besuch") ?? undefined;
   const focusRow = visits?.find((v) => v.id === focus);
@@ -134,6 +135,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
       return n;
     });
 
+  const students = rawStudents;
   if (!students || !schools) return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-label="Lädt" />;
   const schoolOf = (id: string) => schools.find((s) => s.id === id);
   const schoolName = (id: string) => schoolOf(id)?.name ?? "–";
@@ -142,6 +144,18 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const today = format(now, "yyyy-MM-dd");
   const time = format(now, "HH:mm");
   const shareVisits = new Map(students.map((s) => [s.id, upcomingPlannedVisits(visits ?? [], s.id, today, time)]));
+  const nextVisit = (id: string) => {
+    const v = shareVisits.get(id)?.[0];
+    return v ? `${v.date} ${v.startTime}` : undefined;
+  };
+  const byName = (a: Student, b: Student) => a.name.localeCompare(b.name, "de", { sensitivity: "base" });
+  const sorted = [...students].sort((a, b) => {
+    if (sort === "visit") {
+      const x = nextVisit(a.id), y = nextVisit(b.id);
+      if (x !== y) return x === undefined ? 1 : y === undefined ? -1 : x < y ? -1 : 1;
+    }
+    return byName(a, b);
+  });
   const others = sortVisits((visits ?? []).filter((v) => !v.studentId));
 
   async function exportList(kind: "print" | "xlsx" | "docx") {
@@ -197,6 +211,15 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           </div>
         )}
       </div>
+      {students.length > 1 && (
+        <label className="flex items-center gap-2 text-sm">
+          Sortieren nach
+          <select className="h-9 rounded-md border bg-background px-2" value={sort} onChange={(e) => setSort(e.target.value as "name" | "visit")}>
+            <option value="name">Name</option>
+            <option value="visit">Nächster Besuchstermin</option>
+          </select>
+        </label>
+      )}
       {progress && <p className="text-sm text-muted-foreground" aria-live="polite">{progress}</p>}
       {(visits ?? []).length === 0 && (
         <ol className="grid gap-2 rounded-lg border bg-muted/30 p-4 text-sm">
@@ -218,7 +241,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         </ol>
       )}
       <div className="grid gap-3 md:hidden">
-        {students.map((s) => {
+        {sorted.map((s) => {
           const school = schoolOf(s.schoolId);
           return (
             <div key={s.id} className={cn("grid gap-3 rounded-xl border p-3", flash === s.id && "row-flash")}>
@@ -232,7 +255,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                 <span className="shrink-0 text-sm tabular-nums"><PopCount n={countOf(s.id)} /></span>
               </button>
               <div className="flex flex-wrap gap-2">
-                <Coach show={guideVisit && s.id === students[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
+                <Coach show={guideVisit && s.id === sorted[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                 <ShareVisitsButton student={s} school={school} visits={shareVisits.get(s.id) ?? []} />
                 <Button size="icon" variant="outline" aria-label={`${s.name} bearbeiten`} onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                 <Button size="icon" variant="outline" aria-label={`${s.name} entfernen`} onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
@@ -266,7 +289,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {students.map((s) => (
+            {sorted.map((s) => (
               <Fragment key={s.id}>
                 <TableRow className={cn("group/row relative cursor-pointer transition-all duration-150 hover:z-10 hover:bg-background hover:shadow-md motion-reduce:transition-none", open.has(s.id) && "border-b-0 bg-muted/50", flash === s.id && "row-flash")} onClick={() => toggle(s.id)}>
                   <TableCell className="font-medium">
@@ -294,7 +317,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                   <TableCell><PopCount n={countOf(s.id)} /></TableCell>
                   <TableCell className="space-x-1 text-right" onClick={(e) => e.stopPropagation()}>
                     <ShareVisitsButton compact student={s} school={schoolOf(s.schoolId)} visits={shareVisits.get(s.id) ?? []} />
-                    <Coach show={guideVisit && s.id === students[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
+                    <Coach show={guideVisit && s.id === sorted[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} entfernen`} title="Entfernen" onClick={() => askDelete(s)}><Trash2 className="size-4" aria-hidden /></Button>
                   </TableCell>
