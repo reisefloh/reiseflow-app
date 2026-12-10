@@ -90,7 +90,7 @@ function StudentForm({ cycleId, schools, student, onSaved, onDelete, close }: Om
           <Field id="scname" label="Name der Schule" error={errors.schoolName} hint="Tippen Sie den Namen, Ort oder die PLZ: Schulen in NRW werden vorgeschlagen und füllen die Adresse aus. Quelle: Ministerium für Schule und Bildung NRW, Datenlizenz Deutschland – Namensnennung 2.0">
             <SchoolSearch value={schoolName} onChange={setSchoolName} onPick={(n, a) => { setSchoolName(n); setAddr(a); }} />
           </Field>
-          <AddressField legend="Adresse der Schule" value={addr} onChange={setAddr} errors={errors} />
+          <AddressField legend="Adresse der Schule" value={addr} onChange={setAddr} errors={errors} disabled={!schoolName.trim() && !addr.street} hint={!schoolName.trim() && !addr.street ? "Erst nach der Schulsuche bearbeitbar. Finden Sie die Schule nicht, geben Sie sie oben ein und ergänzen Sie die Adresse dann hier." : undefined} />
         </>
       )}
       <div className="flex flex-wrap justify-end gap-2">

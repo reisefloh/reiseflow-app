@@ -22,9 +22,12 @@ interface Props {
   onChange: (a: Address) => void;
   errors?: Record<string, string>;
   errorPrefix?: string;
+  /** muted and not editable until the user unlocks it, e.g. after searching a school */
+  disabled?: boolean;
+  hint?: string;
 }
 
-export function AddressField({ legend, value, onChange, errors = {}, errorPrefix = "" }: Props) {
+export function AddressField({ legend, value, onChange, errors = {}, errorPrefix = "", disabled = false, hint }: Props) {
   const id = useId();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -56,8 +59,9 @@ export function AddressField({ legend, value, onChange, errors = {}, errorPrefix
   }
 
   return (
-    <fieldset className="grid gap-3">
+    <fieldset disabled={disabled} className={`grid gap-3 ${disabled ? "opacity-60" : ""}`}>
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       <div className="relative grid gap-1">
         <Label htmlFor={`${id}-street`}>Straße und Hausnummer</Label>
         <Input

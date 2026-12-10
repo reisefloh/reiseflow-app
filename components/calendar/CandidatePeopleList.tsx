@@ -190,7 +190,7 @@ export function CandidatePeopleList({ groups, students, startLocations, schools,
                   <Label>Name der Schule<Required missing={!draft.schoolName.trim()} /></Label>
                   <SchoolSearch value={draft.schoolName} onChange={(schoolName) => onDraft(group, { schoolName })} onPick={(schoolName, address) => onDraft(group, { schoolName, address })} />
                 </div>
-                <AddressField legend="Adresse der Schule *" value={draft.address} onChange={(address) => onDraft(group, { address })} />
+                <AddressField legend="Adresse der Schule *" value={draft.address} onChange={(address) => onDraft(group, { address })} disabled={!draft.schoolName.trim() && !draft.address.street} hint={!draft.schoolName.trim() && !draft.address.street ? "Erst nach der Schulsuche bearbeitbar. Finden Sie die Schule nicht, geben Sie sie oben ein und ergänzen Sie die Adresse dann hier." : undefined} />
                 {!(draft.address.street.trim() && draft.address.postcode.trim() && draft.address.city.trim()) && (
                   <p role="alert" className="text-sm text-destructive">Pflichtangabe fehlt: Straße, PLZ und Ort der Schule.</p>
                 )}
