@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/Logo";
@@ -50,10 +51,10 @@ export function WizardShell() {
 
   return (
     <div className="mx-auto grid max-w-xl gap-4">
-      <div className="flex items-center gap-2">
+      <Link href="/" className="flex w-fit items-center gap-2" aria-label="Reisefloh Startseite">
         <Logo plain className="h-6 w-auto text-primary" />
         <h1 className="text-lg font-semibold tracking-tight">Kurze Einrichtung</h1>
-      </div>
+      </Link>
       <Card>
       <CardHeader>
         <p className="text-sm text-muted-foreground" aria-live="polite">
