@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { seedCalendarApp } from "./helpers/calendar";
 
 test("Hilfe ist während der Einrichtung erreichbar, ohne den Fortschritt zu verlassen", async ({ page }) => {
-  await page.goto("/einrichtung");
-  await page.getByRole("button", { name: "Los geht’s" }).click();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Los geht’s" }).click();
   await expect(page.getByText("Schritt 1 von 4")).toBeVisible();
   const popupPromise = page.waitForEvent("popup");
   await page.getByRole("link", { name: "Hilfe (öffnet einen neuen Tab)" }).click();

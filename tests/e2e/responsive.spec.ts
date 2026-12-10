@@ -7,7 +7,7 @@ async function expectNoPageOverflow(page: Page) {
 
 test("welcome and privacy dialog fit a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/einrichtung");
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: /Reisefloh rechnet ab/ })).toBeVisible();
   await expectNoPageOverflow(page);
   const privacy = page.getByRole("button", { name: "Mehr erfahren" });

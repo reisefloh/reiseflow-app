@@ -112,7 +112,7 @@ export function DataPanel() {
                 await resetToVanilla();
                 applyTheme("light");
                 setConfirm(false);
-                router.replace("/einrichtung");
+                router.replace("/");
               }}
             >
               Ja, alles zurücksetzen

@@ -12,14 +12,14 @@ async function fitsInside(element: Locator, container: Locator) {
 test("setup and cycle controls fit a narrow phone", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/einrichtung");
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: /Reisefloh rechnet ab/ })).toBeVisible();
   await page.getByRole("button", { name: "Mehr erfahren" }).click();
   const privacy = page.getByRole("dialog");
   await expect(privacy).toBeVisible();
   await fitsInside(privacy, page.locator("body"));
   await privacy.getByRole("button", { name: "Close" }).click();
-  await page.getByRole("button", { name: "Los geht’s" }).click();
+  await page.getByRole("link", { name: "Los geht’s" }).click();
 
   await page.getByLabel("Vor- und Nachname").fill("Test Name");
   for (const name of ["Ihre Privatadresse", "Adresse Ihrer Dienststelle"]) {

@@ -90,8 +90,39 @@ export default function DatenschutzPage() {
       </section>
 
       <section className="grid gap-1">
+        <h2 className="font-medium">Speicherdauer und Löschung</h2>
+        <ul className="list-disc pl-5">
+          <li>App-Daten (Profil, Durchgang, Lehramtsanwärter, Besuche): bleiben im Browser, bis Sie sie in den Einstellungen löschen („Auf Werkszustand zurücksetzen“) oder die Browserdaten entfernen.</li>
+          <li>Google-Kalenderdaten: werden nicht gespeichert. Das Zugriffstoken liegt nur im Arbeitsspeicher und verfällt beim Schließen oder Neuladen der Seite. Übernommene Besuche gelten als App-Daten (siehe oben).</li>
+          <li>Support-Anfragen: bis zur Bearbeitung, Anhänge höchstens 30 Tage.</li>
+          <li>Server-Logdaten: nur kurzzeitig und nur für Betrieb und Sicherheit.</li>
+        </ul>
+        <p>Sie können Ihre Daten jederzeit selbst löschen. Zur Löschung von Support-Anfragen schreiben Sie an die oben genannte E-Mail-Adresse.</p>
+      </section>
+
+      <section className="grid gap-1">
+        <h2 className="font-medium">Sicherheit und Drittländer</h2>
+        <p>Die Übertragung erfolgt verschlüsselt über HTTPS. Da App-Daten und Google-Kalenderdaten Ihr Gerät nicht verlassen, gibt es keine serverseitige Datenbank mit diesen Daten. Google (USA) und Cloudflare können Daten in Drittländern verarbeiten; dies geschieht auf Grundlage der EU-Standardvertragsklauseln bzw. des EU-US Data Privacy Framework.</p>
+      </section>
+
+      <section className="grid gap-1">
+        <h2 className="font-medium">Keine KI-Nutzung, keine Weitergabe</h2>
+        <p>Reisefloh nutzt Google-Nutzerdaten ausschließlich für die oben beschriebene Terminübernahme. Wir erzeugen, bearbeiten oder verbreiten damit keine Bilder, Videos oder sonstigen Inhalte, insbesondere keine KI-generierten nicht einvernehmlichen intimen Darstellungen (AI NCII). Google-Daten dienen nicht dem Training von KI- oder Machine-Learning-Modellen, werden nicht verkauft und nicht an Dritte weitergegeben.</p>
+      </section>
+
+      <section className="grid gap-1">
+        <h2 className="font-medium">Kinder</h2>
+        <p>Reisefloh richtet sich an Fachleiterinnen und Fachleiter und nicht an Kinder.</p>
+      </section>
+
+      <section className="grid gap-1">
         <h2 className="font-medium">Ihre Rechte</h2>
-        <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht auf Beschwerde bei einer Datenschutzaufsichtsbehörde.</p>
+        <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht auf Beschwerde bei einer Datenschutzaufsichtsbehörde. Eine erteilte Einwilligung (Google Kalender) können Sie jederzeit mit Wirkung für die Zukunft widerrufen. Für Anfragen nutzen Sie die oben genannte E-Mail-Adresse.</p>
+      </section>
+
+      <section className="grid gap-1">
+        <h2 className="font-medium">Änderungen dieser Erklärung</h2>
+        <p>Wir passen diese Erklärung an, wenn sich die Funktionen von Reisefloh oder die Rechtslage ändern. Es gilt die jeweils hier veröffentlichte Fassung. Stand: Dezember 2026.</p>
       </section>
     </article>
   );
