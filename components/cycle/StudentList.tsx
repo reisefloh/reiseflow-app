@@ -5,7 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Route, School, Trash2, UserPlus, Users } from "lucide-react";
+import { ArrowUpDown, Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Route, School, Trash2, UserPlus, Users } from "lucide-react";
 import { PlanMenu } from "@/components/cycle/PlanMenu";
 import { grossText } from "@/lib/calendar/travel";
 import { downloadBlob, studentListDocx, studentListPdf, studentListXlsx } from "@/lib/export/studentList";
@@ -14,6 +14,7 @@ import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { DeadlineBadge } from "@/components/cycle/DeadlineBanner";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Coach } from "@/components/Coach";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -43,6 +44,7 @@ function PopCount({ n }: { n: number }) {
 }
 
 const OTHER = "__other__";
+const sortItems = [{ value: "name", label: "Name" }, { value: "visit", label: "Nächster Termin" }];
 
 function StudentVisits({ title, visits, focusId, onEdit, onDelete }: { title: string; visits: Visit[]; focusId?: string; onEdit: (v: Visit) => void; onDelete: (v: Visit) => void }) {
   return (
@@ -203,13 +205,15 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         )}
       </div>
       {students.length > 1 && (
-        <label className="flex items-center gap-2 text-sm">
-          Sortieren nach
-          <select className="h-9 rounded-md border bg-background px-2" value={sort} onChange={(e) => setSort(e.target.value as "name" | "visit")}>
-            <option value="name">Name</option>
-            <option value="visit">Nächster Besuchstermin</option>
-          </select>
-        </label>
+        <Select items={sortItems} value={sort} onValueChange={(v) => setSort(v as "name" | "visit")}>
+          <SelectTrigger aria-label="Sortieren nach" size="sm" className="w-fit">
+            <ArrowUpDown className="size-4 text-muted-foreground" aria-hidden />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {sortItems.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       )}
       {progress && <p className="text-sm text-muted-foreground" aria-live="polite">{progress}</p>}
       {(visits ?? []).length === 0 && (
@@ -247,10 +251,10 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                 </span>
                 <span className="shrink-0 text-sm tabular-nums"><PopCount n={countOf(s.id)} /></span>
               </button>
-              <div className="flex flex-wrap gap-2">
-                <Coach show={guideVisit && s.id === sorted[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
-                <ShareVisitsButton student={s} school={school} visits={shareVisits.get(s.id) ?? []} pastVisits={pastVisits.get(s.id)} />
+              <div className="flex items-center justify-end gap-2">
+                <Coach show={guideVisit && s.id === sorted[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                 <Button size="icon" variant="outline" aria-label={`${s.name} bearbeiten`} onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
+                <ShareVisitsButton student={s} school={school} visits={shareVisits.get(s.id) ?? []} pastVisits={pastVisits.get(s.id)} />
               </div>
               {open.has(s.id) && <StudentVisits focusId={focus} title={`Besuche bei ${s.name}`} visits={sortVisits((visits ?? []).filter((v) => v.studentId === s.id))} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />}
             </div>
@@ -355,7 +359,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
       </div>
       {students.length > 0 && (
         <div className="flex flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground">
-          <span className="mr-1">Liste speichern als:</span>
+          <span className="mr-1">Export:</span>
           <Button size="xs" variant="ghost" aria-label="Liste als PDF" onClick={() => exportList("pdf")}><FileDown className="size-3.5" aria-hidden />PDF</Button>
           <Button size="xs" variant="ghost" aria-label="Liste als Excel" onClick={() => exportList("xlsx")}><FileSpreadsheet className="size-3.5" aria-hidden />Excel</Button>
           <Button size="xs" variant="ghost" aria-label="Liste als Word" onClick={() => exportList("docx")}><FileText className="size-3.5" aria-hidden />Word</Button>
