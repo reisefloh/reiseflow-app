@@ -35,7 +35,7 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter", skip
     const r = bankSchema.safeParse({ bankName: nameShown, iban, bic: bicShown, accountKnown: known });
     if (!r.success) return setErrors(fieldErrors(r.error));
     setErrors({});
-    onDone(await saveProfile({ bankName: nameShown.trim(), iban: iban.replace(/\s+/g, "").toUpperCase(), bic: bicShown.trim().toUpperCase(), accountKnown: known }));
+    onDone(await saveProfile({ bankName: nameShown.trim(), iban: iban.replace(/[^A-Za-z0-9]/g, "").toUpperCase(), bic: bicShown.trim().toUpperCase(), accountKnown: known }));
   }
 
   async function skip() {

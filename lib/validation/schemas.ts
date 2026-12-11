@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PURPOSES } from "@/lib/db/types";
 
 export function isValidIban(raw: string): boolean {
-  const iban = raw.replace(/\s+/g, "").toUpperCase();
+  const iban = raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) return false;
   const rearranged = iban.slice(4) + iban.slice(0, 4);
   const digits = rearranged.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
