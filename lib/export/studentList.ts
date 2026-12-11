@@ -46,18 +46,47 @@ export async function studentListDocx(rows: StudentRow[], title: string): Promis
   return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
 }
 
-export function printStudentList(rows: StudentRow[], title: string) {
-  const w = window.open("", "_blank");
-  if (!w) return false;
-  const th = COLS.map((c) => `<th>${c}</th>`).join("");
-  const trs = rows.map((r, i) => `<tr>${cells(r, i).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
-  w.document.write(
-    `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:14px system-ui,sans-serif;margin:24px}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:6px 10px;text-align:left}th{background:#eee}</style></head><body><h1>${esc(title)}</h1><table><tr>${th}</tr>${trs}</table></body></html>`,
-  );
-  w.document.close();
-  w.focus();
-  w.print();
-  return true;
+const WIN: Record<string, number> = { "–": 0x96, "—": 0x97, "„": 0x84, "“": 0x93, "”": 0x94, "€": 0x80 };
+const pdfText = (s: string) =>
+  [...s].map((c) => { const n = WIN[c] ?? c.charCodeAt(0); return String.fromCharCode(n < 256 ? n : 63); }).join("").replace(/[\\()]/g, "\\$&");
+
+/** Minimal dependency-free PDF (A4, Helvetica) so the list downloads directly, without a print dialog. */
+export function studentListPdf(rows: StudentRow[], title: string): Blob {
+  const PAGE_H = 842, TOP = 800, BOTTOM = 50, LINE = 14, X = [40, 80, 250], WRAP = [0, 24, 52];
+  const wrap = (s: string, n: number) => {
+    const out: string[] = [];
+    let cur = "";
+    for (const w of s.split(/\s+/)) {
+      if (cur && (cur + " " + w).length > n) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w;
+    }
+    return [...out, cur];
+  };
+  const pages: string[][] = [[]];
+  let y = TOP;
+  const put = (text: string, x: number, bold = false) => pages[pages.length - 1].push(`BT /${bold ? "F2" : "F1"} ${bold ? 11 : 10} Tf ${x} ${y} Td (${pdfText(text)}) Tj ET`);
+  const newPage = () => { pages.push([]); y = TOP; };
+  put(title, X[0], true);
+  y -= LINE * 2;
+  put(COLS[0], X[0], true); put(COLS[1], X[1], true); put(COLS[2], X[2], true);
+  y -= LINE;
+  rows.forEach((r, i) => {
+    const c = cells(r, i), lines = [[], wrap(c[1], WRAP[1]), wrap(c[2], WRAP[2])] as string[][];
+    const h = Math.max(lines[1].length, lines[2].length);
+    if (y - h * LINE < BOTTOM) newPage();
+    put(c[0], X[0]);
+    for (let l = 0; l < h; l++) { if (lines[1][l]) put(lines[1][l], X[1]); if (lines[2][l]) put(lines[2][l], X[2]); y -= LINE; }
+  });
+  const objs: string[] = ["<< /Type /Catalog /Pages 2 0 R >>", `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
+  pages.forEach((p, i) => {
+    const s = p.join("\n");
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`, `<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+  });
+  let out = "%PDF-1.4\n";
+  const offs = objs.map((o, i) => { const at = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return at; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new Blob([Uint8Array.from(out, (c) => c.charCodeAt(0))], { type: "application/pdf" });
 }
 
 export function downloadBlob(blob: Blob, name: string) {

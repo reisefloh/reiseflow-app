@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
+import { CalendarPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db/db";
 import { cn } from "@/lib/utils";
 
-export function AllVisits({ cycleId, onShowPeople }: { cycleId: string; onShowPeople: () => void }) {
+export function AllVisits({ cycleId, onShowPeople, onExport }: { cycleId: string; onShowPeople: () => void; onExport?: () => void }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
@@ -53,13 +54,19 @@ export function AllVisits({ cycleId, onShowPeople }: { cycleId: string; onShowPe
                 </span>
                 <span className="flex min-w-0 items-center gap-3 sm:flex-1">
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{visit.studentId ? (data.names.get(visit.studentId) ?? "Besuch") : "Besuch"}</span>
-                  <Badge variant="secondary">{visit.settledAt ? "Abgerechnet" : visit.planned ? "Geplant" : "Durchgeführt"}</Badge>
+                  <Badge variant="secondary">{visit.paidAt ? "Bezahlt" : visit.settledAt ? "Abgerechnet" : visit.planned ? "Geplant" : "Durchgeführt"}</Badge>
                 </span>
               </Link>
             </li>
           );
         })}
       </ul>
+      {onExport && (
+        <div className="flex flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground">
+          <span className="mr-1">Termine speichern als:</span>
+          <Button size="xs" variant="ghost" aria-label="Termine als Kalenderdatei exportieren" onClick={onExport}><CalendarPlus className="size-3.5" aria-hidden />Kalender (.ics)</Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -96,6 +96,7 @@ export default function VisitMap({ cycle, showRoutes }: { cycle: CourseCycle; sh
   const bounds = [...spots, ...open, ...bases].map((s) => [s.lat, s.lon] as [number, number]);
   return (
     <div className="grid gap-2">
+      <div className="relative">
       <MapContainer bounds={bounds} boundsOptions={{ padding: [40, 40], maxZoom: 14 }} className="h-[28rem] w-full rounded-md border">
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -132,13 +133,14 @@ export default function VisitMap({ cycle, showRoutes }: { cycle: CourseCycle; sh
           </CircleMarker>
         ))}
       </MapContainer>
-      <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
-        <span><span className="mr-1 inline-block size-2.5 rounded-full bg-[#1d4ed8]" aria-hidden />Schule mit Besuch</span>
-        <span><span className="mr-1 inline-block size-2.5 rounded-full bg-[#d97706]" aria-hidden />Schule ohne Besuch</span>
-        {bases.some((b) => !b.zfsl) && <span><span className="mr-1 inline-block size-2.5 rounded-full" style={{ background: START }} aria-hidden />Startort</span>}
-        {bases.some((b) => b.zfsl) && <span><span className="mr-1 inline-block size-2.5 rounded-full" style={{ background: ZFSL }} aria-hidden />ZfsL</span>}
-        {showRoutes && <span>Linien: Fahrtweg vom Abfahrtsort zur Schule, gestrichelt = nur geplant</span>}
-      </p>
+      <div className="absolute bottom-6 left-2 z-[1000] grid gap-1 rounded-md border bg-background/90 px-2.5 py-2 text-xs text-foreground shadow-sm backdrop-blur-sm">
+        <span><span className="mr-1.5 inline-block size-2.5 rounded-full bg-[#1d4ed8]" aria-hidden />Schule mit Besuch</span>
+        <span><span className="mr-1.5 inline-block size-2.5 rounded-full bg-[#d97706]" aria-hidden />Schule ohne Besuch</span>
+        {bases.some((b) => !b.zfsl) && <span><span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: START }} aria-hidden />Startort</span>}
+        {bases.some((b) => b.zfsl) && <span><span className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: ZFSL }} aria-hidden />ZfsL</span>}
+        {showRoutes && <span className="max-w-44 text-muted-foreground">Linie: Fahrtweg, gestrichelt = nur geplant</span>}
+      </div>
+      </div>
       {straight && <p className="text-sm text-muted-foreground">Einige Fahrtwege konnten nicht geladen werden und sind als dünne gerade Linie gezeichnet.</p>}
       {basesUnlocated > 0 && (
         <p className="text-sm text-muted-foreground">

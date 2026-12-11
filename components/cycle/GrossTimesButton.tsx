@@ -49,7 +49,7 @@ export function GrossTimesButton({ cycleId, open: openProp, onOpenChange, trigge
           </DialogDescription>
         </DialogHeader>
         <BufferFields value={buffers} onChange={setBuffers} />
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
           <Button variant="ghost" className="sm:mr-auto" onClick={() => void reset()}>Auf Netto zurücksetzen</Button>
           <Button variant="outline" onClick={() => setOpen(false)}>Abbrechen</Button>
           <Button disabled={busy} onClick={() => void run()}>{busy ? "Berechne …" : "Berechnen"}</Button>

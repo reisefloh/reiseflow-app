@@ -63,7 +63,7 @@ export function StepBank({ profile, onDone, onBack, submitLabel = "Weiter", skip
       <div className="flex gap-2">
         {onBack && <Button type="button" variant="outline" onClick={onBack}>Zurück</Button>}
         <Button type="submit">{submitLabel}</Button>
-        {skippable && <Button type="button" variant="ghost" onClick={skip}>Später angeben</Button>}
+        {skippable && <Button type="button" variant="secondary" onClick={skip}>Später angeben</Button>}
       </div>
       {skippable && <p className="text-sm text-muted-foreground">Die Bankverbindung brauchen wir erst bei der Abrechnung. Sie können sie jederzeit unter Einstellungen → Bank nachtragen.</p>}
     </form>

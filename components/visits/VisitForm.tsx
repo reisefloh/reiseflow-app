@@ -189,6 +189,7 @@ function Inner({ data, visit, copyOf, studentId, onDone, onDelete }: { data: Dat
       otherCost: r.data.otherCost,
       planned: plannedFlag(date),
       settledAt: visit?.settledAt,
+      paidAt: visit?.paidAt,
     };
     const match = await findPlannedMatch(v.studentId, date, v.id);
     if (match) return setReplace({ v, matchId: match.id });

@@ -5,20 +5,18 @@ import { format, parseISO } from "date-fns";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CalendarPlus, CalendarRange, Car, List, Map as MapIcon, Users, WandSparkles } from "lucide-react";
+import { ArrowRight, CalendarRange, Car, List, Map as MapIcon, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
 import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { DeadlineBanner } from "@/components/cycle/DeadlineBanner";
-import { MoreActions } from "@/components/cycle/MoreActions";
 import { NextUp } from "@/components/cycle/NextUp";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
-import { PlanWizard } from "@/components/plan/PlanWizard";
 import { Coach } from "@/components/Coach";
 import { StudentList } from "@/components/cycle/StudentList";
 import { AllVisits } from "@/components/cycle/AllVisits";
-import { ExportIcsButton, exportPlannedVisitsIcs } from "@/components/cycle/ExportIcsButton";
-import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
+import { PlanMenu } from "@/components/cycle/PlanMenu";
+import { exportPlannedVisitsIcs } from "@/components/cycle/ExportIcsButton";
 import { db } from "@/lib/db/db";
 import { setActiveCycle } from "@/lib/db/cycle";
 import { setHintsOn } from "@/lib/hints";
@@ -30,14 +28,12 @@ const fmt = (d: string) => format(parseISO(d), "dd.MM.yyyy");
 export default function ZyklusPage() {
   const cycle = useLiveQuery(async () => (await db.cycles.filter((c) => c.active).first()) ?? null, []);
   const allCycles = useLiveQuery(async () => (await db.cycles.toArray()).sort((a, b) => b.startDate.localeCompare(a.startDate)), []);
-  const studentCount = useLiveQuery(async () => (cycle ? db.students.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
   const visitCount = useLiveQuery(async () => (cycle ? db.visits.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
+  const studentCount = useLiveQuery(async () => (cycle ? db.students.where("cycleId").equals(cycle.id).count() : 0), [cycle?.id]);
   const [view, setView] = useState<"people" | "visits" | "map">("people");
   const viewsRef = useRef<HTMLElement>(null);
   const visitsButtonRef = useRef<HTMLButtonElement>(null);
   const [routes, setRoutes] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [planOpen, setPlanOpen] = useState(false);
   // no cycle yet: the first-run guide starts over, even if it was switched off before
   useEffect(() => {
     if (cycle === null) setHintsOn(true);
@@ -82,21 +78,9 @@ export default function ZyklusPage() {
         </div>
         {cycle && !!visitCount && (
           <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-            <Button className="flex-1 sm:order-last sm:flex-none" nativeButton={false} render={<Link href="/abrechnung" />}>
+            <Button variant="outline" className="flex-1 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary sm:order-last sm:flex-none" nativeButton={false} render={<Link href="/abrechnung" />}>
               Zur Abrechnung<ArrowRight className="size-4" aria-hidden />
             </Button>
-            <CalendarImportDialog cycle={cycle} open={importOpen} onOpenChange={setImportOpen} triggerClassName="max-sm:hidden" />
-            <ExportIcsButton cycle={cycle} className="max-sm:hidden" />
-            {!!studentCount && (
-              <div className="relative max-sm:hidden animate-in fade-in zoom-in-95 duration-500 motion-reduce:animate-none">
-                <PlanWizard cycle={cycle} primary={false} open={planOpen} onOpenChange={setPlanOpen} triggerClassName="max-sm:hidden" />
-              </div>
-            )}
-            <MoreActions className="sm:hidden" actions={[
-              { label: "Kalendertermine importieren", icon: <CalendarDays className="size-4" aria-hidden />, onSelect: () => setImportOpen(true) },
-              { label: "Geplante Besuche exportieren", icon: <CalendarPlus className="size-4" aria-hidden />, onSelect: () => void exportPlannedVisitsIcs(cycle) },
-              ...(studentCount ? [{ label: "Besuche planen", icon: <WandSparkles className="size-4" aria-hidden />, onSelect: () => setPlanOpen(true) }] : []),
-            ]} />
           </div>
         )}
       </div>
@@ -117,12 +101,13 @@ export default function ZyklusPage() {
                 {!!visitCount && <Button variant={view === "map" ? "outline" : "ghost"} size="sm" aria-pressed={view === "map"} onClick={() => setView("map")}><MapIcon className="size-4" aria-hidden />Karte</Button>}
               </div>
               {view === "map" && !!visitCount && (
-                <Button variant={routes ? "secondary" : "outline"} size="sm" aria-pressed={routes} title="Fahrtwege anzeigen" onClick={() => setRoutes((r) => !r)}>
+                <Button variant={routes ? "default" : "outline"} size="sm" className={routes ? "ml-auto" : "ml-auto border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary"} aria-pressed={routes} title="Fahrtwege anzeigen" onClick={() => setRoutes((r) => !r)}>
                   <Car className="size-4" aria-hidden />Fahrtwege
                 </Button>
               )}
+              {!!studentCount && view === "visits" && <div className="ml-auto"><PlanMenu cycle={cycle} /></div>}
             </div>
-          {view === "visits" ? <AllVisits cycleId={cycle.id} onShowPeople={() => setView("people")} /> : view === "map" && visitCount ? <VisitMap cycle={cycle} showRoutes={routes} /> : <StudentList cycle={cycle} />}
+          {view === "visits" ? <AllVisits cycleId={cycle.id} onShowPeople={() => setView("people")} onExport={() => void exportPlannedVisitsIcs(cycle)} /> : view === "map" && visitCount ? <VisitMap cycle={cycle} showRoutes={routes} /> : <StudentList cycle={cycle} />}
         </section>
       )}
       </div>

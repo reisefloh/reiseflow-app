@@ -140,6 +140,13 @@ export const setSettled = (ids: string[], settledAt: string | undefined) =>
     v.settledAt = settledAt;
   });
 
+/** Marks visits as already paid (date) or, with `undefined`, open again. Paid visits count as reviewed. */
+export const setPaid = (ids: string[], paidAt: string | undefined) =>
+  db.visits.where("id").anyOf(ids).modify((v) => {
+    v.paidAt = paidAt;
+    if (paidAt) v.autoConfirmed = undefined;
+  });
+
 /** The user has reviewed the automatically confirmed visits of the cycle. */
 export const acknowledgeAutoConfirmed = (cycleId: string) =>
   db.visits

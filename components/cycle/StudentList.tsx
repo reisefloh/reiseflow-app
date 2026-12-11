@@ -5,12 +5,10 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Printer, Route, School, Trash2, UserPlus, Users } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { MoreActions } from "@/components/cycle/MoreActions";
-import { GrossTimesButton } from "@/components/cycle/GrossTimesButton";
+import { Briefcase, CalendarDays, ChevronDown, ChevronRight, Clock, FileDown, FileSpreadsheet, FileText, Pencil, Plus, Route, School, Trash2, UserPlus, Users } from "lucide-react";
+import { PlanMenu } from "@/components/cycle/PlanMenu";
 import { grossText } from "@/lib/calendar/travel";
-import { downloadBlob, printStudentList, studentListDocx, studentListXlsx } from "@/lib/export/studentList";
+import { downloadBlob, studentListDocx, studentListPdf, studentListXlsx } from "@/lib/export/studentList";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +75,7 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
                 </>
               )}
             </span>
-            <Badge variant="secondary">{v.purpose}</Badge>
+            {v.purpose !== "Unterrichtsbesuch" && <Badge variant="secondary">{v.purpose}</Badge>}
             {v.planned && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
             {v.autoConfirmed && <Badge variant="outline">automatisch übernommen</Badge>}
             <DeadlineBadge visit={v} />
@@ -98,7 +96,6 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const schools = useLiveQuery(() => db.schools.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const visits = useLiveQuery(() => db.visits.where("cycleId").equals(cycle.id).toArray(), [cycle.id]);
   const [editing, setEditing] = useState<Student | null>(null);
-  const [grossOpen, setGrossOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [showOtherManual, setShowOtherManual] = useState(false);
   const [studentsDone, setStudentsDone] = useState(false);
@@ -163,14 +160,13 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const restNote = "Keine weiteren anstehenden Termine – der Rest ist nach Name sortiert";
   const others = sortVisits((visits ?? []).filter((v) => !v.studentId));
 
-  async function exportList(kind: "print" | "xlsx" | "docx") {
+  async function exportList(kind: "pdf" | "xlsx" | "docx") {
     const rows = students!.map((s) => ({ name: s.name, school: schoolName(s.schoolId) }));
     const title = `Lehramtsanwärter(innen) – ${cycle.name}`;
     const base = `LAA_${cycle.name}`.replace(/[^\p{L}\p{N}_-]+/gu, "_");
     try {
-      if (kind === "print") {
-        if (!printStudentList(rows, title)) toast.error("Das Druckfenster wurde blockiert.");
-      } else if (kind === "xlsx") downloadBlob(await studentListXlsx(rows, title), `${base}.xlsx`);
+      if (kind === "pdf") downloadBlob(studentListPdf(rows, title), `${base}.pdf`);
+      else if (kind === "xlsx") downloadBlob(await studentListXlsx(rows, title), `${base}.xlsx`);
       else downloadBlob(await studentListDocx(rows, title), `${base}.docx`);
     } catch {
       toast.error("Die Liste konnte nicht erstellt werden.");
@@ -197,22 +193,8 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
         <h2 className="flex min-w-0 items-center gap-2 text-lg font-medium [overflow-wrap:anywhere]"><Users className="size-5 shrink-0" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
         {students.length > 0 && (
           <div className="flex w-full items-center gap-2 md:w-auto">
-            <GrossTimesButton cycleId={cycle.id} open={grossOpen} onOpenChange={setGrossOpen} triggerClassName="max-md:hidden" />
-            <Popover>
-              <PopoverTrigger render={<Button variant="outline" className="max-md:hidden" />}><FileDown className="size-4" aria-hidden />Export</PopoverTrigger>
-              <PopoverContent align="end" className="grid w-48 gap-1 p-1">
-                <Button variant="ghost" className="justify-start" onClick={() => exportList("print")}><Printer className="size-4" aria-hidden />Drucken (PDF)</Button>
-                <Button variant="ghost" className="justify-start" onClick={() => exportList("xlsx")}><FileSpreadsheet className="size-4" aria-hidden />Excel</Button>
-                <Button variant="ghost" className="justify-start" onClick={() => exportList("docx")}><FileText className="size-4" aria-hidden />Word</Button>
-              </PopoverContent>
-            </Popover>
-            <Button className="max-md:flex-1" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
-            <MoreActions className="md:hidden" actions={[
-              { label: "Brutto berechnen", icon: <Route className="size-4" aria-hidden />, onSelect: () => setGrossOpen(true) },
-              { label: "Drucken (PDF)", icon: <Printer className="size-4" aria-hidden />, onSelect: () => exportList("print") },
-              { label: "Excel", icon: <FileSpreadsheet className="size-4" aria-hidden />, onSelect: () => exportList("xlsx") },
-              { label: "Word", icon: <FileText className="size-4" aria-hidden />, onSelect: () => exportList("docx") },
-            ]} />
+            <PlanMenu cycle={cycle} />
+            <Button className="flex-1 md:flex-none" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
           </div>
         )}
       </div>
@@ -324,9 +306,9 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                   </TableCell>
                   <TableCell><PopCount n={countOf(s.id)} /></TableCell>
                   <TableCell className="space-x-1 text-right" onClick={(e) => e.stopPropagation()}>
-                    <ShareVisitsButton compact student={s} school={schoolOf(s.schoolId)} visits={shareVisits.get(s.id) ?? []} />
                     <Coach show={guideVisit && s.id === sorted[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
+                    <ShareVisitsButton compact student={s} school={schoolOf(s.schoolId)} visits={shareVisits.get(s.id) ?? []} />
                   </TableCell>
                 </TableRow>
                 {open.has(s.id) && (
@@ -367,6 +349,14 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
           </TableBody>
         </Table>
       </div>
+      {students.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground">
+          <span className="mr-1">Liste speichern als:</span>
+          <Button size="xs" variant="ghost" aria-label="Liste als PDF" onClick={() => exportList("pdf")}><FileDown className="size-3.5" aria-hidden />PDF</Button>
+          <Button size="xs" variant="ghost" aria-label="Liste als Excel" onClick={() => exportList("xlsx")}><FileSpreadsheet className="size-3.5" aria-hidden />Excel</Button>
+          <Button size="xs" variant="ghost" aria-label="Liste als Word" onClick={() => exportList("docx")}><FileText className="size-3.5" aria-hidden />Word</Button>
+        </div>
+      )}
       {!showOther && (
         <button type="button" className="mx-auto flex min-h-11 items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setShowOtherManual(true)}>
           <Briefcase className="size-3" aria-hidden />Sonstige Dienstgeschäfte einblenden
