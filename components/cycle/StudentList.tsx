@@ -249,7 +249,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                   <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground"><School className="mt-0.5 size-4 shrink-0" aria-hidden />{schoolName(s.schoolId)}</span>
                   {school && <span className="ml-5 block text-xs text-muted-foreground">{school.address.street}, {school.address.postcode} {school.address.city}</span>}
                 </span>
-                <span className="shrink-0 text-sm tabular-nums"><PopCount n={countOf(s.id)} /></span>
+                <span className="flex shrink-0 flex-col items-center text-sm tabular-nums"><PopCount n={countOf(s.id)} /><span className="text-xs text-muted-foreground">{countOf(s.id) === 1 ? "Besuch" : "Besuche"}</span></span>
               </button>
               <div className="flex items-center justify-end gap-2">
                 <Coach show={guideVisit && s.id === sorted[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
@@ -281,8 +281,8 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Schule</TableHead>
-              <TableHead>Besuche</TableHead>
-              <TableHead className="text-right">Aktionen</TableHead>
+              <TableHead className="text-center">Besuche</TableHead>
+              <TableHead className="text-center">Aktionen</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -312,8 +312,8 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell><PopCount n={countOf(s.id)} /></TableCell>
-                  <TableCell className="space-x-1 text-right" onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="text-center"><PopCount n={countOf(s.id)} /></TableCell>
+                  <TableCell className="space-x-1 text-center" onClick={(e) => e.stopPropagation()}>
                     <Coach show={guideVisit && s.id === sorted[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
                     <ShareVisitsButton compact student={s} school={schoolOf(s.schoolId)} visits={shareVisits.get(s.id) ?? []} pastVisits={pastVisits.get(s.id)} />

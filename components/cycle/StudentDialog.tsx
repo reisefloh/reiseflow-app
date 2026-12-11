@@ -93,14 +93,14 @@ function StudentForm({ cycleId, schools, student, onSaved, onDelete, close }: Om
           <AddressField legend="Adresse der Schule" value={addr} onChange={setAddr} errors={errors} disabled={!schoolName.trim() && !addr.street} hint={!schoolName.trim() && !addr.street ? "Erst nach der Schulsuche bearbeitbar. Finden Sie die Schule nicht, geben Sie sie oben ein und ergänzen Sie die Adresse dann hier." : undefined} />
         </>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex justify-end gap-2">
         {student && onDelete && (
-          <Button type="button" variant="ghost" className="text-destructive max-sm:w-full sm:mr-auto hover:text-destructive" onClick={() => onDelete(student)}>
-            <Trash2 className="size-4" aria-hidden />Entfernen
+          <Button type="button" variant="ghost" className="mr-auto text-destructive hover:text-destructive max-md:px-2 max-md:[&_svg]:hidden" onClick={() => onDelete(student)}>
+            <Trash2 className="size-4" aria-hidden />Löschen
           </Button>
         )}
-        <Button type="button" variant="outline" onClick={close}>Abbrechen</Button>
-        <Button type="submit">Speichern</Button>
+        <Button type="button" variant="outline" className="max-md:px-3" onClick={close}>Abbrechen</Button>
+        <Button type="submit" className="max-md:px-3">Speichern</Button>
       </div>
     </form>
   );
