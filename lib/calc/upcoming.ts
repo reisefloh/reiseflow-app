@@ -15,8 +15,8 @@ export function upcomingVisits<T extends Pick<Visit, "date" | "startTime" | "pla
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
 }
 
-/** External maps link for the destination; prefers coordinates, falls back to the address text. */
+/** External maps link that starts navigation from the device's current position (no origin set); prefers coordinates, falls back to the address text. */
 export function routeUrl(dest: Visit["destination"]): string {
   const q = dest.lat !== undefined && dest.lon !== undefined ? `${dest.lat},${dest.lon}` : `${dest.street}, ${dest.postcode} ${dest.city}`;
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}&travelmode=driving&dir_action=navigate`;
 }
