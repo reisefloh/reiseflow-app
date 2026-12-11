@@ -142,6 +142,10 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   const today = format(now, "yyyy-MM-dd");
   const time = format(now, "HH:mm");
   const shareVisits = new Map(students.map((s) => [s.id, upcomingPlannedVisits(visits ?? [], s.id, today, time)]));
+  const pastVisits = new Map(students.map((s) => {
+    const upcoming = new Set((shareVisits.get(s.id) ?? []).map((v) => v.id));
+    return [s.id, (visits ?? []).filter((v) => v.studentId === s.id && !upcoming.has(v.id))] as const;
+  }));
   const nextVisit = (id: string) => {
     const v = shareVisits.get(id)?.[0];
     return v ? `${v.date} ${v.startTime}` : undefined;
@@ -245,7 +249,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
               </button>
               <div className="flex flex-wrap gap-2">
                 <Coach show={guideVisit && s.id === sorted[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button className="flex-1" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
-                <ShareVisitsButton student={s} school={school} visits={shareVisits.get(s.id) ?? []} />
+                <ShareVisitsButton student={s} school={school} visits={shareVisits.get(s.id) ?? []} pastVisits={pastVisits.get(s.id)} />
                 <Button size="icon" variant="outline" aria-label={`${s.name} bearbeiten`} onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
               </div>
               {open.has(s.id) && <StudentVisits focusId={focus} title={`Besuche bei ${s.name}`} visits={sortVisits((visits ?? []).filter((v) => v.studentId === s.id))} onEdit={(v) => setVisitDlg({ visit: v })} onDelete={setDelVisit} />}
@@ -308,7 +312,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                   <TableCell className="space-x-1 text-right" onClick={(e) => e.stopPropagation()}>
                     <Coach show={guideVisit && s.id === sorted[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
-                    <ShareVisitsButton compact student={s} school={schoolOf(s.schoolId)} visits={shareVisits.get(s.id) ?? []} />
+                    <ShareVisitsButton compact student={s} school={schoolOf(s.schoolId)} visits={shareVisits.get(s.id) ?? []} pastVisits={pastVisits.get(s.id)} />
                   </TableCell>
                 </TableRow>
                 {open.has(s.id) && (
