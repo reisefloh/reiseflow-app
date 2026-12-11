@@ -98,10 +98,6 @@ export interface Visit {
   passengerKm?: number;
   publicTransportCost?: number;
   otherCost?: number;
-  /** Future plan, not yet carried out: excluded from the sheet, Excel and claimed totals. */
-  planned?: boolean;
-  /** Planned visit whose date passed and that was counted as done without the user confirming it. */
-  autoConfirmed?: boolean;
   /** ISO date the visit was handed in for reimbursement; settled visits are not claimed again. */
   settledAt?: string;
   /** ISO date the user marked the visit as already paid; paid visits are left out of the sheet, like settled ones. */

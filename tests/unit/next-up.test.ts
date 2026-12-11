@@ -3,7 +3,7 @@ import { holidayName, isWeekend } from "@/lib/calc/holidays";
 import { routeUrl, upcomingVisits } from "@/lib/calc/upcoming";
 import { visitWarnings } from "@/lib/validation/warnings";
 
-const v = (date: string, startTime = "08:00", extra = {}) => ({ date, startTime, planned: true, settledAt: undefined, ...extra });
+const v = (date: string, startTime = "08:00", extra = {}) => ({ date, startTime, settledAt: undefined, ...extra });
 
 describe("holidays NRW", () => {
   it("computes Easter-based holidays", () => {
@@ -28,7 +28,7 @@ describe("holidays NRW", () => {
 describe("upcomingVisits", () => {
   const today = new Date(2026, 11, 8);
   it("keeps all upcoming planned unsettled visits, sorted", () => {
-    const list = [v("2026-12-15", "09:00"), v("2026-12-16"), v("2026-12-07"), v("2026-12-09", "10:00"), v("2026-12-09", "08:00"), v("2026-12-10", "08:00", { planned: false }), v("2026-12-11", "08:00", { settledAt: "2026-12-01" }), v("2026-12-08")];
+    const list = [v("2026-12-15", "09:00"), v("2026-12-16"), v("2026-12-07"), v("2026-12-09", "10:00"), v("2026-12-09", "08:00"), v("2026-12-11", "08:00", { settledAt: "2026-12-01" }), v("2026-12-08")];
     expect(upcomingVisits(list, today).map((x) => `${x.date} ${x.startTime}`)).toEqual(["2026-12-08 08:00", "2026-12-09 08:00", "2026-12-09 10:00", "2026-12-15 09:00", "2026-12-16 08:00"]);
   });
   it("drops today's visits that are already over", () => {

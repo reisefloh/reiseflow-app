@@ -3,19 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, CheckCheck, FileSpreadsheet, Printer, Receipt, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Briefcase, CalendarDays, CalendarRange, CheckCheck, CircleCheck, FileSpreadsheet, History, Info, ListChecks, Plus, Printer, Receipt, Route, TriangleAlert, Undo2, User, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { exportXlsx } from "@/lib/export/fillTemplate";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet } from "@/components/sheet/Sheet";
-import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { DeadlineBanner } from "@/components/cycle/DeadlineBanner";
 import { paginate } from "@/lib/calc/paginate";
 import { isClaimed } from "@/lib/calc/calc";
@@ -24,7 +22,7 @@ import type { Address } from "@/lib/db/types";
 import { StepBank } from "@/components/wizard/StepBank";
 import { isBankComplete } from "@/lib/validation/schemas";
 import { getProfile } from "@/lib/db/profile";
-import { acknowledgeAutoConfirmed, setPaid, setSettled, todayISO } from "@/lib/db/visits";
+import { setPaid, setSettled, todayISO } from "@/lib/db/visits";
 import { dateDE, money } from "@/lib/format";
 
 // 277 mm sheet plus a few px for table borders
@@ -72,7 +70,6 @@ export default function AbrechnungPage() {
   const settled = useMemo(() => (data?.visits ?? []).filter((v) => v.cycleId === cycle?.id && isClaimed(v) && (v.settledAt || v.paidAt)).sort((a, b) => a.date.localeCompare(b.date)), [data, cycle]);
   const names = useMemo(() => new Map((data?.students ?? []).map((s) => [s.id, s.name])), [data]);
   const picks = checked.filter((id) => selected.some((v) => v.id === id));
-  const autoCount = selected.filter((v) => v.autoConfirmed).length;
   const pages = useMemo(() => paginate(selected), [selected]);
   const missing = selected.filter((v) => !v.distanceKm);
   const sum = pages.reduce((a, p) => a + p.totals.payout, 0);
@@ -153,13 +150,12 @@ export default function AbrechnungPage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="print:hidden grid gap-4">
         <h1 className="flex items-center gap-2 text-2xl font-semibold"><Receipt className="size-6" aria-hidden />Abrechnung</h1>
-        <AutoConfirm cycleId={cycle.id} />
         <DeadlineBanner cycleId={cycle.id} />
         {selected.length === 0 ? (
           <div className="grid justify-items-start gap-2 rounded-lg border border-dashed p-6 text-sm">
-            <p className="font-medium">{settled.length ? `Alles abgerechnet in „${cycle.name}“.` : `Noch keine durchgeführten Besuche in „${cycle.name}“.`}</p>
+            <p className="flex items-center gap-2 font-medium"><CircleCheck className="size-4 text-muted-foreground" aria-hidden />{settled.length ? `Alles abgerechnet in „${cycle.name}“.` : `Noch keine durchgeführten Besuche in „${cycle.name}“.`}</p>
             <p className="text-muted-foreground">Geplante Besuche zählen, sobald ihr Termin vorbei ist.</p>
-            <Button size="sm" nativeButton={false} render={<Link href="/zyklus" />}>Besuche eintragen</Button>
+            <Button size="sm" nativeButton={false} render={<Link href="/zyklus" />}><Plus className="size-4" aria-hidden />Besuche eintragen</Button>
           </div>
         ) : (
           <>
@@ -176,15 +172,16 @@ export default function AbrechnungPage() {
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="font-medium">{cycle.name}</p>
+                <p className="flex items-center gap-2 font-medium"><CalendarRange className="size-4 text-muted-foreground" aria-hidden />{cycle.name}</p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="grid gap-0.5">
-                  <p className="text-sm text-muted-foreground">
+                  <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+                    <Route className="size-3.5" aria-hidden />
                     {selected.length} {selected.length === 1 ? "Besuch" : "Besuche"} · {km} km
                     {period && ` · ${dateDE(period.from)} – ${dateDE(period.to)}`}
                   </p>
-                  <p className="text-xl font-semibold">{money(sum)} € <span className="text-sm font-normal text-muted-foreground">Auszahlungsbetrag</span></p>
+                  <p className="flex items-center gap-2 text-xl font-semibold"><Wallet className="size-5 text-muted-foreground" aria-hidden />{money(sum)} € <span className="text-sm font-normal text-muted-foreground">Auszahlungsbetrag</span></p>
                 </div>
                 <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                   <Button className="flex-1 sm:flex-none" disabled={missing.length > 0} onClick={() => downloadXlsx()}>
@@ -198,6 +195,7 @@ export default function AbrechnungPage() {
             </section>
             {missing.length > 0 && (
               <Alert variant="destructive">
+                <TriangleAlert aria-hidden />
                 <AlertTitle>Angaben fehlen</AlertTitle>
                 <AlertDescription>
                   {missing.length} Besuch(e) ohne Kilometer.{" "}
@@ -210,8 +208,8 @@ export default function AbrechnungPage() {
           </>
         )}
         {selected.length > 0 && (
-          <details open={autoCount > 0} className="rounded-lg border p-3 text-sm">
-            <summary className="cursor-pointer font-medium">In dieser Abrechnung ({selected.length})</summary>
+          <details className="rounded-lg border p-3 text-sm">
+            <summary className="flex cursor-pointer items-center gap-2 font-medium"><ListChecks className="size-4 text-muted-foreground" aria-hidden />In dieser Abrechnung ({selected.length})</summary>
             <div className="mt-2 grid gap-2">
               <Label className="flex items-center gap-2 font-normal">
                 <Checkbox
@@ -221,17 +219,17 @@ export default function AbrechnungPage() {
                 />
                 Alle auswählen
               </Label>
-              <ul className="grid gap-1">
+              <ul className="grid gap-0.5">
                 {selected.map((v) => (
                   <li key={v.id}>
-                    <Label className="flex flex-wrap items-center gap-x-3 gap-y-1 font-normal">
-                      <Checkbox checked={picks.includes(v.id)} onCheckedChange={(c) => setChecked(picks.filter((id) => id !== v.id).concat(c ? [v.id] : []))} />
-                      <span>{dateDE(v.date)} · {v.purpose}{v.studentId && names.get(v.studentId) ? ` · ${names.get(v.studentId)}` : ""} · {v.distanceKm ?? 0} km</span>
-                      {v.autoConfirmed && (
-                        <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">
-                          <TriangleAlert className="size-3" aria-hidden />automatisch übernommen
-                        </Badge>
-                      )}
+                    <Label className="flex items-start gap-3 rounded-md px-2 py-1.5 font-normal hover:bg-muted/50">
+                      <Checkbox className="mt-0.5 shrink-0" checked={picks.includes(v.id)} onCheckedChange={(c) => setChecked(picks.filter((id) => id !== v.id).concat(c ? [v.id] : []))} />
+                      <span className="grid min-w-0 flex-1 gap-x-4 gap-y-0.5 sm:flex sm:flex-wrap sm:items-center">
+                        <span className="flex items-center gap-1.5 font-medium"><CalendarDays className="size-3.5 text-muted-foreground" aria-hidden />{dateDE(v.date)}</span>
+                        {v.studentId && names.get(v.studentId) && <span className="flex items-center gap-1.5"><User className="size-3.5 text-muted-foreground" aria-hidden />{names.get(v.studentId)}</span>}
+                        <span className="flex items-center gap-1.5 text-muted-foreground"><Briefcase className="size-3.5" aria-hidden />{v.purpose}</span>
+                        <span className="flex items-center gap-1.5 tabular-nums text-muted-foreground sm:ml-auto"><Route className="size-3.5" aria-hidden />{v.distanceKm ?? 0} km</span>
+                      </span>
                     </Label>
                   </li>
                 ))}
@@ -240,13 +238,7 @@ export default function AbrechnungPage() {
                 <Button size="sm" variant="secondary" disabled={picks.length === 0} onClick={markPaid}>
                   <BadgeCheck className="size-4" aria-hidden />Bereits bezahlt{picks.length > 0 && ` (${picks.length})`}
                 </Button>
-                {autoCount > 0 && (
-                  <Button size="sm" variant="outline" onClick={() => acknowledgeAutoConfirmed(cycle.id)}>
-                    <CheckCheck className="size-4" aria-hidden />Alle automatisch übernommenen bestätigen
-                  </Button>
-                )}
               </div>
-              {autoCount > 0 && <p className="text-muted-foreground">Termin vorbei, daher als durchgeführt gezählt. Bitte prüfen, ob alle stattgefunden haben.</p>}
             </div>
           </details>
         )}
@@ -265,18 +257,23 @@ export default function AbrechnungPage() {
       <div className="print:hidden grid gap-4">
         {settled.length > 0 && (
           <details className="rounded-lg border p-3 text-sm">
-            <summary className="cursor-pointer font-medium">Bereits abgerechnet / bezahlt ({settled.length})</summary>
-            <ul className="mt-2 grid gap-1">
+            <summary className="flex cursor-pointer items-center gap-2 font-medium"><History className="size-4 text-muted-foreground" aria-hidden />Bereits abgerechnet / bezahlt ({settled.length})</summary>
+            <ul className="mt-2 grid gap-0.5">
               {settled.map((v) => (
-                <li key={v.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{dateDE(v.date)} · {v.purpose} · {v.paidAt ? `bezahlt am ${dateDE(v.paidAt)}` : `abgerechnet am ${dateDE(v.settledAt!)}`}</span>
-                  <Button size="sm" variant="ghost" onClick={() => (v.paidAt ? setPaid([v.id], undefined) : setSettled([v.id], undefined))}>Rückgängig</Button>
+                <li key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md px-2 py-1 hover:bg-muted/50">
+                  <span className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
+                    <span className="flex items-center gap-1.5 font-medium"><CalendarDays className="size-3.5 text-muted-foreground" aria-hidden />{dateDE(v.date)}</span>
+                    <span className="flex items-center gap-1.5 text-muted-foreground"><Briefcase className="size-3.5" aria-hidden />{v.purpose}</span>
+                    <span className="flex items-center gap-1.5 text-success"><BadgeCheck className="size-3.5" aria-hidden />{v.paidAt ? `bezahlt am ${dateDE(v.paidAt)}` : `abgerechnet am ${dateDE(v.settledAt!)}`}</span>
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => (v.paidAt ? setPaid([v.id], undefined) : setSettled([v.id], undefined))}><Undo2 className="size-4" aria-hidden />Rückgängig</Button>
                 </li>
               ))}
             </ul>
           </details>
         )}
         <Alert>
+          <Info aria-hidden />
           <AlertTitle>Hinweise</AlertTitle>
           <AlertDescription>
             Für Coaching-, Ausbildungs- und Praxissemester-Veranstaltungen sind separate Abrechnungen einzureichen.

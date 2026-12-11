@@ -8,7 +8,6 @@ import Link from "next/link";
 import { ArrowRight, CalendarRange, Car, List, Map as MapIcon, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CycleDashboard } from "@/components/cycle/CycleDashboard";
-import { AutoConfirm } from "@/components/cycle/AutoConfirm";
 import { DeadlineBanner } from "@/components/cycle/DeadlineBanner";
 import { NextUp } from "@/components/cycle/NextUp";
 import { NewCycleButton } from "@/components/cycle/NewCycleButton";
@@ -84,7 +83,6 @@ export default function ZyklusPage() {
           </div>
         )}
       </div>
-      {cycle && <AutoConfirm cycleId={cycle.id} />}
       {cycle && <DeadlineBanner cycleId={cycle.id} link />}
       {cycle && <NextUp cycleId={cycle.id} onShowAll={() => {
         setView("visits");

@@ -4,7 +4,7 @@ import type { School, Student, Visit } from "@/lib/db/types";
 
 const school: School = { id: "school", cycleId: "cycle", name: "Grundschule Nord", address: { street: "Hauptstr. 1", postcode: "50667", city: "Köln" } };
 const student: Student = { id: "laa-1", cycleId: "cycle", name: "Alex Beispiel", schoolId: school.id };
-const visit = (id: string, date: string, studentId = student.id, planned = true): Visit => ({
+const visit = (id: string, date: string, studentId = student.id): Visit => ({
   id,
   cycleId: "cycle",
   studentId,
@@ -17,7 +17,6 @@ const visit = (id: string, date: string, studentId = student.id, planned = true)
   vehicle: "car",
   distanceSource: "manual",
   passengers: 0,
-  planned: planned || undefined,
 });
 
 describe("visit sharing", () => {
@@ -26,12 +25,10 @@ describe("visit sharing", () => {
       visit("later", "2026-03-10"),
       visit("past", "2026-03-01"),
       visit("other-laa", "2026-03-04", "laa-2"),
-      visit("unflagged-today", "2026-03-05", student.id, false),
-      { ...visit("earlier-today", "2026-03-05"), startTime: "08:29" },
       visit("today", "2026-03-05"),
     ];
 
-    expect(upcomingPlannedVisits(visits, student.id, "2026-03-05", "08:30").map((v) => v.id)).toEqual(["unflagged-today", "today", "later"]);
+    expect(upcomingPlannedVisits(visits, student.id, "2026-03-05", "08:30").map((v) => v.id)).toEqual(["today", "later"]);
   });
 
   it("creates a summary containing only the selected LAA's visit details", () => {

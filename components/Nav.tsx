@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { CalendarRange, Receipt, Settings } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db/db";
+import { isPlanned } from "@/lib/calc/calc";
 import { useHintsOn } from "@/lib/hints";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
@@ -20,7 +21,7 @@ const LINKS = [
 export function Nav() {
   const path = usePathname();
   const hints = useHintsOn();
-  const counts = useLiveQuery(async () => ({ students: await db.students.count(), visits: await db.visits.count(), done: await db.visits.filter((v) => !v.planned).count() }), []);
+  const counts = useLiveQuery(async () => ({ students: await db.students.count(), visits: await db.visits.count(), done: await db.visits.filter((v) => !isPlanned(v)).count() }), []);
   const profile = useLiveQuery(async () => (await db.profile.get("profile")) ?? null, []);
   const router = useRouter();
   // first login: every page leads to the welcome page (and from there into the setup wizard) until setup is completed (legal pages stay reachable)

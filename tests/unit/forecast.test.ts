@@ -37,7 +37,7 @@ describe("forecast", () => {
     expect(f.unestimated).toBe(1);
   });
   it("ignores planned visits: not done, not in totals, still remaining", () => {
-    const f = forecast([...visits, { ...v("4", "b", 80), planned: true }], students, 5, { a: 35, b: 20 });
+    const f = forecast([...visits, { ...v("4", "b", 80), date: "2099-01-01" }], students, 5, { a: 35, b: 20 });
     expect(f.perStudent.get("b")).toMatchObject({ visits: 0, km: 0, remaining: 5 });
     expect(f.total.visits).toBe(3);
     expect(f.doneVisits).toBe(2);

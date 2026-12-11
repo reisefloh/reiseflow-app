@@ -1,5 +1,5 @@
 import { addDays, format, isWeekend, parseISO } from "date-fns";
-import { defaultDuration } from "@/lib/calc/calc";
+import { defaultDuration, isPlanned } from "@/lib/calc/calc";
 import { DEFAULT_VISITS_PER_STUDENT } from "@/lib/calc/forecast";
 import { db } from "@/lib/db/db";
 import { getProfile } from "@/lib/db/profile";
@@ -62,7 +62,7 @@ export async function loadPlanContext(cycle: CourseCycle): Promise<PlanContext> 
 export function planStudentsOf(students: Student[], visits: Visit[], target: number): PlanStudent[] {
   return students.map((s) => {
     const own = visits.filter((v) => v.studentId === s.id);
-    const done = own.filter((v) => !v.planned);
+    const done = own.filter((v) => !isPlanned(v));
     return {
       id: s.id,
       schoolId: s.schoolId,
@@ -116,7 +116,6 @@ export async function createPlannedVisits(plan: Plan, ctx: PlanContext, cycle: C
         distanceKm: km,
         distanceSource: km ? "computed" : "manual",
         passengers: 0,
-        planned: true,
       });
       from = school.address;
       fromStart = false;

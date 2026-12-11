@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { RATES } from "./rates";
 import type { Purpose, TeacherProfile, Visit } from "@/lib/db/types";
 
@@ -7,8 +8,14 @@ const minutes = (t: string) => {
   return h * 60 + m;
 };
 
+/** A visit is planned while its end (start if none) is still ahead; anything earlier has happened. Derived, never stored. */
+export const isPlanned = (v: Pick<Visit, "date" | "startTime"> & { endTime?: string }, now = new Date()) => {
+  const today = format(now, "yyyy-MM-dd");
+  return v.date > today || (v.date === today && (v.endTime || v.startTime) > format(now, "HH:mm"));
+};
+
 /** Planned visits are not yet carried out and never reach the sheet or claimed totals. */
-export const isClaimed = (v: Pick<Visit, "planned">) => !v.planned;
+export const isClaimed = (v: Pick<Visit, "date" | "startTime"> & { endTime?: string }, now = new Date()) => !isPlanned(v, now);
 
 export const durationMinutes = (v: Pick<Visit, "startTime" | "endTime">) => minutes(v.endTime) - minutes(v.startTime);
 

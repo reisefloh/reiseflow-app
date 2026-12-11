@@ -94,7 +94,6 @@ function defaultVisit(event: CalendarEvent, student: Student | undefined, school
     vehicle: "car",
     distanceSource: "manual",
     passengers: 0,
-    planned: event.date > format(new Date(), "yyyy-MM-dd") ? true : undefined,
     calendarSourceEventKey: event.sourceEventKey,
   };
 }

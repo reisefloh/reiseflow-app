@@ -20,8 +20,8 @@ export function deadlineState(v: Pick<Visit, "date" | "settledAt" | "paidAt">, t
 }
 
 /** Carried-out, not yet settled visits whose deadline is overdue or within the warning window, oldest first. */
-export function dueVisits<T extends Pick<Visit, "date" | "settledAt" | "paidAt" | "planned">>(visits: T[], today = new Date()) {
+export function dueVisits<T extends Pick<Visit, "date" | "startTime" | "settledAt" | "paidAt"> & { endTime?: string }>(visits: T[], today = new Date()) {
   return visits
-    .filter((v) => isClaimed(v) && ["overdue", "soon"].includes(deadlineState(v, today)))
+    .filter((v) => isClaimed(v, today) && ["overdue", "soon"].includes(deadlineState(v, today)))
     .sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -54,10 +54,10 @@ describe("planVisits", () => {
     });
     expect(p.days[0].date).toBe("2026-03-04");
   });
-  it("planned visits never count for chaining a manual entry", () => {
-    const v = { id: "p", date: "2026-03-02", startTime: "08:00", planned: true } as Visit;
-    expect(sameDayPrevious([v], "2026-03-02", "10:00")).toBeUndefined();
-    expect(sameDayPrevious([{ ...v, planned: false }], "2026-03-02", "10:00")).toBeDefined();
+  it("planned (future) visits never count for chaining a manual entry", () => {
+    const planned = { id: "p", date: "2099-03-02", startTime: "08:00", endTime: "09:00" } as Visit;
+    expect(sameDayPrevious([planned], "2099-03-02", "10:00")).toBeUndefined();
+    expect(sameDayPrevious([{ ...planned, date: "2026-03-02" }], "2026-03-02", "10:00")).toBeDefined();
   });
 });
 

@@ -18,6 +18,7 @@ import { Coach } from "@/components/Coach";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/lib/db/db";
+import { isPlanned } from "@/lib/calc/calc";
 import { countVisitsOfStudent, deleteStudent } from "@/lib/db/cycle";
 import { deleteVisit, sortVisits } from "@/lib/db/visits";
 import { precomputeDistances } from "@/lib/distance/precompute";
@@ -76,8 +77,7 @@ function VisitRows({ visits, focusId, onEdit, onDelete }: { visits: Visit[]; foc
               )}
             </span>
             {v.purpose !== "Unterrichtsbesuch" && <Badge variant="secondary">{v.purpose}</Badge>}
-            {v.planned && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
-            {v.autoConfirmed && <Badge variant="outline">automatisch übernommen</Badge>}
+            {isPlanned(v) && <Badge variant="outline" className="border-warning/40 bg-warning/10 text-warning">geplant</Badge>}
             <DeadlineBadge visit={v} />
             {v.gross && <p className="basis-full text-xs text-muted-foreground">{grossText(v.gross)}</p>}
           </div>
@@ -196,9 +196,9 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2 text-lg font-medium [overflow-wrap:anywhere]"><Users className="size-5 shrink-0" aria-hidden />Lehramtsanwärter(innen) ({students.length})</h2>
         {students.length > 0 && (
-          <div className="flex w-full items-center gap-2 md:w-auto">
+          <div className="flex items-center gap-2">
             <PlanMenu cycle={cycle} />
-            <Button className="flex-1 md:flex-none" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden />LAA hinzufügen</Button>
+            <Button size="sm" onClick={() => setAdding(true)}><UserPlus className="size-4" aria-hidden /><span className="sm:hidden">LAA</span><span className="hidden sm:inline">LAA hinzufügen</span></Button>
           </div>
         )}
       </div>

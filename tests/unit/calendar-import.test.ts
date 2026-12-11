@@ -137,12 +137,12 @@ describe("calendar parser and import", () => {
     expect(proposals[0]).toMatchObject({
       selected: true,
       status: "suggested",
-      visit: { purpose: "Unterrichtsbesuch", planned: true, departure: address("Heim 1"), destination: address("Schulweg 2") },
+      visit: { purpose: "Unterrichtsbesuch", departure: address("Heim 1"), destination: address("Schulweg 2") },
     });
 
     const created = await confirmCalendarProposals(proposals);
     expect(created).toHaveLength(1);
-    expect(await db.visits.toArray()).toMatchObject([{ planned: true, calendarSourceEventKey: "file:local:visit-2027-02-01" }]);
+    expect(await db.visits.toArray()).toMatchObject([{ calendarSourceEventKey: "file:local:visit-2027-02-01" }]);
   });
 
   it("blocks past visits until the teacher explicitly confirms them and detects re-imports", async () => {
@@ -157,7 +157,7 @@ describe("calendar parser and import", () => {
     const proposals = await createCalendarProposals([event("2026-01-20")], context);
     await expect(confirmCalendarProposals(proposals)).rejects.toThrow("vergangene Termine");
     const created = await confirmCalendarProposals(proposals, true);
-    expect(created[0].planned).toBeUndefined();
+    expect(created).toHaveLength(1);
 
     const repeat = await createCalendarProposals([event("2026-01-20")], { ...context, visits: await db.visits.toArray() });
     expect(repeat[0].status).toBe("duplicate");

@@ -23,8 +23,8 @@ export function PlanMenu({ cycle }: { cycle: CourseCycle }) {
   return (
     <>
       <Popover open={menu} onOpenChange={setMenu}>
-        <PopoverTrigger render={<Button variant="outline" />}>
-          <CalendarPlus className="size-4" aria-hidden />Termine planen<ChevronDown className="size-4" aria-hidden />
+        <PopoverTrigger render={<Button variant="outline" size="sm" />}>
+          <CalendarPlus className="size-4" aria-hidden /><span className="sm:hidden">Planen</span><span className="hidden sm:inline">Termine planen</span><ChevronDown className="size-4" aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="end" className="grid w-72 gap-1 p-1">
           {items.map((i) => (

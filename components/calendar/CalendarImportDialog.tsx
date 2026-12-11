@@ -26,7 +26,6 @@ import { useLiveQuery } from "dexie-react-hooks";
 import type { CalendarAlias, CourseCycle } from "@/lib/db/types";
 import type { CalendarEvent, CalendarImportProposal, CalendarParseResult } from "@/lib/calendar/types";
 
-const todayISO = () => new Date().toLocaleDateString("sv-SE");
 
 /** Only Google events carry a calendar id; file and feed events always stay. Optionally limited to a date range. */
 const visibleEvents = (list: CalendarEvent[], active: ReadonlySet<string>, filtered: boolean, range?: DateRange) =>
@@ -238,7 +237,7 @@ export function CalendarImportDialog({ cycle, open: openProp, onOpenChange, trig
     return {
       ...proposal,
       event: { ...proposal.event, date, timeZoneStatus: "resolved" as const },
-      visit: { ...proposal.visit, date, planned: date > todayISO() ? true : undefined },
+      visit: { ...proposal.visit, date },
       status,
       conflictVisitId: conflict?.id,
       conflictConfirmed: false,

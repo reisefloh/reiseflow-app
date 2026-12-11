@@ -37,9 +37,9 @@ describe("AllVisits", () => {
       { id: "sam", cycleId: "cycle", name: "Sam Muster", schoolId: "school" },
     ]);
     await db.visits.bulkAdd([
-      visit("later", { date: today, startTime: "12:00", studentId: "sam", planned: true }),
+      visit("later", { date: today, startTime: "23:00", endTime: "23:59", studentId: "sam" }),
       visit("no-time", { date: today, startTime: "", settledAt: "2026-01-01" }),
-      visit("earlier", { date: today, startTime: "08:00", studentId: "alex" }),
+      visit("earlier", { date: today, startTime: "00:00", endTime: "00:01", studentId: "alex" }),
       visit("other", { cycleId: "another" }),
     ]);
     render(<AllVisits cycleId="cycle" onShowPeople={vi.fn()} />);

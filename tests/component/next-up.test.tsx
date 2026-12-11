@@ -22,7 +22,6 @@ const visit = (n: number): Visit => ({
   vehicle: "car",
   distanceSource: "manual",
   passengers: 0,
-  planned: true,
 });
 
 describe("NextUp", () => {

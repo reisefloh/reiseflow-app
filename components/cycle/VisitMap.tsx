@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { db } from "@/lib/db/db";
+import { isPlanned } from "@/lib/calc/calc";
 import type { Address, CourseCycle } from "@/lib/db/types";
 import { resolveLine } from "@/lib/distance/cache";
 
@@ -41,7 +42,7 @@ export default function VisitMap({ cycle, showRoutes }: { cycle: CourseCycle; sh
       const k = `${a.lat.toFixed(5)},${a.lon.toFixed(5)}>${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
       const r = m.get(k) ?? { a, b, from: [a.lat, a.lon], to: [b.lat, b.lon], n: 0, planned: true };
       r.n++;
-      if (!v.planned) r.planned = false;
+      if (!isPlanned(v)) r.planned = false;
       m.set(k, r);
     }
     return [...m.entries()];

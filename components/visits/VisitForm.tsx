@@ -17,7 +17,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db } from "@/lib/db/db";
 import { newId } from "@/lib/db/repositories";
-import { deleteVisit, findPlannedMatch, plannedFlag, sameDayPrevious, saveVisit, sortVisits } from "@/lib/db/visits";
+import { deleteVisit, findPlannedMatch, sameDayPrevious, saveVisit, sortVisits } from "@/lib/db/visits";
 import { DEFAULT_START, FALLBACK_DURATION, START_CHOICES, defaultDuration, endForNewStart, isClaimed } from "@/lib/calc/calc";
 import { DurationPicker } from "./DurationPicker";
 import { PURPOSES, type Address, type Purpose, type School, type StartLocation, type Student, type TeacherProfile, type Vehicle, type Visit } from "@/lib/db/types";
@@ -64,7 +64,7 @@ export function VisitForm({ visit, copyOf, studentId, onDone, onDelete }: Props)
           db.visits.where("cycleId").equals(cycleId).toArray(),
         ])
       : [[], [], []];
-    return { profile, locations, cycleId, students, schools, visits: visits.filter(isClaimed) };
+    return { profile, locations, cycleId, students, schools, visits: visits.filter((v) => isClaimed(v)) };
   }, [visit?.cycleId]);
 
   if (!data) return <p>Lädt …</p>;
@@ -187,7 +187,6 @@ function Inner({ data, visit, copyOf, studentId, onDone, onDelete }: { data: Dat
       passengerKm: r.data.passengers > 0 ? r.data.passengerKm : undefined,
       publicTransportCost: r.data.publicTransportCost,
       otherCost: r.data.otherCost,
-      planned: plannedFlag(date),
       settledAt: visit?.settledAt,
       paidAt: visit?.paidAt,
     };

@@ -1,17 +1,15 @@
-import { format } from "date-fns";
 import type { Visit } from "@/lib/db/types";
+import { isPlanned } from "./calc";
 
 export const UPCOMING_COLLAPSED = 3;
 
 /** Planned, unsettled visits not yet over (by time of day), soonest first. */
-export function upcomingVisits<T extends Pick<Visit, "date" | "startTime" | "planned" | "settledAt"> & { endTime?: string }>(
+export function upcomingVisits<T extends Pick<Visit, "date" | "startTime" | "settledAt"> & { endTime?: string }>(
   visits: T[],
   today = new Date(),
 ): T[] {
-  const from = format(today, "yyyy-MM-dd");
-  const now = format(today, "HH:mm");
   return visits
-    .filter((v) => v.planned && !v.settledAt && v.date >= from && (v.date > from || (v.endTime || v.startTime) > now))
+    .filter((v) => isPlanned(v, today) && !v.settledAt)
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
 }
 

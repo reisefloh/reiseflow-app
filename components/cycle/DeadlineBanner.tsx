@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db/db";
 import { daysLeft, deadlineOf, deadlineState, dueVisits } from "@/lib/calc/deadline";
+import { isPlanned } from "@/lib/calc/calc";
 import type { Visit } from "@/lib/db/types";
 
 const fmt = (d: string) => format(parseISO(d), "dd.MM.yyyy");
@@ -34,7 +35,7 @@ export function DeadlineBanner({ cycleId, link }: { cycleId: string; link?: bool
 
 /** Per-visit status: settled, overdue, or due within 30 days. Nothing for visits with time left or planned ones. */
 export function DeadlineBadge({ visit }: { visit: Visit }) {
-  if (visit.planned) return null;
+  if (isPlanned(visit)) return null;
   const state = deadlineState(visit);
   if (state === "paid") return <Badge variant="outline" className="border-success/40 bg-success/10 text-success">bezahlt {fmt(visit.paidAt!)}</Badge>;
   if (state === "settled") return <Badge variant="outline" className="border-success/40 bg-success/10 text-success">abgerechnet {fmt(visit.settledAt!)}</Badge>;

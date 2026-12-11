@@ -5,7 +5,7 @@ import type { School, Student, Visit } from "@/lib/db/types";
 const adr = { street: "Hauptstr. 1", postcode: "50667", city: "Köln" };
 const school: School = { id: "sc", cycleId: "c", name: "Schule; Nord", address: adr };
 const student: Student = { id: "st", cycleId: "c", name: "Max Muster", schoolId: "sc" };
-const visit = { id: "v1", cycleId: "c", studentId: "st", date: "2026-03-05", purpose: "Unterrichtsbesuch", destination: adr, startTime: "08:30", endTime: "10:15", planned: true } as Visit;
+const visit = { id: "v1", cycleId: "c", studentId: "st", date: "2026-03-05", purpose: "Unterrichtsbesuch", destination: adr, startTime: "08:30", endTime: "10:15" } as Visit;
 
 describe("visitsToIcs", () => {
   const ics = visitsToIcs([visit], [student], [school], new Date("2026-01-01T00:00:00Z"));

@@ -15,11 +15,10 @@ describe("deadline", () => {
   });
   it("lists only open, carried-out visits that are due, oldest first", () => {
     const list = [
-      { date: "2026-06-20" },
-      { date: "2026-05-01" },
-      { date: "2026-05-02", settledAt: "2026-06-01" },
-      { date: "2026-05-03", planned: true },
-      { date: "2026-10-01" },
+      { date: "2026-06-20", startTime: "08:00" },
+      { date: "2026-05-01", startTime: "08:00" },
+      { date: "2026-05-02", startTime: "08:00", settledAt: "2026-06-01" },
+      { date: "2026-10-01", startTime: "08:00" },
     ];
     expect(dueVisits(list, today).map((v) => v.date)).toEqual(["2026-05-01", "2026-06-20"]);
   });

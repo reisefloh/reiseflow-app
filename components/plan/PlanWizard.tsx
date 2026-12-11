@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Field } from "@/components/Field";
 import { DateInput } from "@/components/visits/DateInput";
 import { RATES } from "@/lib/calc/rates";
+import { isPlanned } from "@/lib/calc/calc";
 import type { CourseCycle } from "@/lib/db/types";
 import { todayISO } from "@/lib/db/visits";
 import { precomputeDistances, precomputeSchoolPairs } from "@/lib/distance/precompute";
@@ -94,7 +95,7 @@ export function PlanWizard({ cycle, primary = true, open: openProp, onOpenChange
 
   const end = to ?? cycle.endDate;
   // planned visits from today on can be replaced; done and past visits always stay
-  const replaceable = useMemo(() => ctx?.visits.filter((v) => v.planned && v.date >= today) ?? [], [ctx, today]);
+  const replaceable = useMemo(() => ctx?.visits.filter((v) => isPlanned(v)) ?? [], [ctx]);
   const kept = useMemo(
     () => (!ctx ? [] : mode === "replace" ? ctx.visits.filter((v) => !replaceable.includes(v)) : ctx.visits),
     [ctx, mode, replaceable],

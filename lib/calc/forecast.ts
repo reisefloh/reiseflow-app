@@ -1,5 +1,5 @@
 import { RATES } from "./rates";
-import { allowance, isClaimed, rowCalc, totals, type Totals } from "./calc";
+import { allowance, isClaimed, isPlanned, rowCalc, totals, type Totals } from "./calc";
 import type { Student, Visit } from "@/lib/db/types";
 
 export const DEFAULT_VISITS_PER_STUDENT = 5;
@@ -42,7 +42,7 @@ export function forecast(
   target: number,
   costPerVisit: Record<string, number | null>,
 ): CycleForecast {
-  const visits = allVisits.filter(isClaimed);
+  const visits = allVisits.filter((v) => isClaimed(v));
   const perStudent = new Map<string, StudentForecast>();
   let doneVisits = 0;
   let remainingVisits = 0;
@@ -63,7 +63,7 @@ export function forecast(
   }
 
   const all = totals(visits.map(rowCalc));
-  const scheduled = allVisits.filter((v) => v.planned && v.studentId);
+  const scheduled = allVisits.filter((v) => isPlanned(v) && v.studentId);
   return {
     perStudent,
     total: { ...all, visits: visits.length, km: all.carKm + all.twoWheelerKm },
