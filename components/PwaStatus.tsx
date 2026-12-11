@@ -43,7 +43,7 @@ export function PwaStatus() {
     if (isIos() && !isStandalone() && !localStorage.getItem(DISMISS_KEY)) {
       toast("Als App installieren", {
         id: "install",
-        description: "Nur als App bleiben Ihre Daten dauerhaft erhalten, Safari löscht sie sonst nach 7 Tagen. Teilen → „Zum Home-Bildschirm“.",
+        description: "Nur als App bleiben Ihre Daten dauerhaft erhalten, Safari löscht sie sonst nach 7 Tagen. Tippen Sie auf Teilen → „Zum Home-Bildschirm“.",
         duration: 25000,
         closeButton: true,
         onDismiss: () => localStorage.setItem(DISMISS_KEY, "1"),
