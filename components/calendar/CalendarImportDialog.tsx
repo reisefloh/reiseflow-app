@@ -367,6 +367,8 @@ export function CalendarImportDialog({ cycle, open: openProp, onOpenChange, trig
               </div>
             ) : <CalendarSourcePicker key={pickerKey} cycle={cycle} onEvents={(result) => void onEvents(result)} />}
 
+            {hasLoaded && (
+            <>
             <details className="rounded-lg border p-3 text-sm" open={!!range || undefined}>
               <summary className="flex cursor-pointer items-center gap-2 font-medium"><CalendarRange className="size-4 text-primary" aria-hidden />Teilzeitraum importieren</summary>
               <div className="mt-3 grid gap-2">
@@ -412,6 +414,8 @@ export function CalendarImportDialog({ cycle, open: openProp, onOpenChange, trig
                 <p className="text-muted-foreground">Unwahrscheinliche Termine werden nicht vorausgewählt. Änderungen laden die Vorschläge neu.</p>
               </div>
             </details>
+            </>
+            )}
             </aside>
 
             <div className="grid min-w-0 gap-5">
