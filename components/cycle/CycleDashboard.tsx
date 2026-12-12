@@ -50,7 +50,6 @@ function Tile({ label, value, hint, progress, accent }: { label: string; value: 
 export function CycleDashboard({ cycle }: { cycle: CourseCycle }) {
   const f = useCycleForecast(cycle);
   if (!f) return null;
-  const expected = f.total.payout + f.remainingPayout;
 
   return (
     <section aria-label="Kostenübersicht" className="grid gap-2">
@@ -64,18 +63,16 @@ export function CycleDashboard({ cycle }: { cycle: CourseCycle }) {
         />
         <Tile
           label="Bisher abgerechnet"
-          value={`${money(f.total.payout)} €`}
-          hint={f.missingKm ? `${f.missingKm} Besuch(e) ohne km` : `${f.total.km} km`}
+          value={`${money(f.settled.payout)} €`}
+          hint={f.missingKm ? `${f.missingKm} Besuch(e) ohne km` : `${f.settled.km} km`}
         />
         <Tile
           label="Noch zu erwarten"
           value={`≈ ${money(f.remainingPayout)} €`}
           hint={
             f.unestimated
-              ? `ohne ${f.unestimated} Lehramtsanwärter(innen) (Strecke noch nicht berechnet)`
-              : f.scheduledVisits
-                ? `davon geplant: ${f.scheduledVisits} ${f.scheduledVisits === 1 ? "Besuch" : "Besuche"}, ${money(f.scheduledPayout)} €`
-                : `gesamt ≈ ${money(expected)} €`
+              ? `≈ ${f.remainingKm} km, ohne ${f.unestimated} Lehramtsanwärter(innen) (Strecke noch nicht berechnet)`
+              : `≈ ${f.remainingKm} km`
           }
         />
       </div>

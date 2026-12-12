@@ -24,10 +24,14 @@ export interface CycleForecast {
   perStudent: Map<string, StudentForecast>;
   /** All visits of the cycle, including those without a student. */
   total: Totals & { visits: number; km: number };
+  /** Visits already settled or paid. */
+  settled: Totals & { visits: number; km: number };
   plannedVisits: number;
   doneVisits: number;
   remainingVisits: number;
   remainingPayout: number;
+  /** Estimated round-trip km of the remaining visits (students with a known route only). */
+  remainingKm: number;
   /** Planned (unconfirmed) visits; already part of the remaining figures, shown as "davon geplant". */
   scheduledVisits: number;
   scheduledPayout: number;
@@ -41,12 +45,14 @@ export function forecast(
   students: Student[],
   target: number,
   costPerVisit: Record<string, number | null>,
+  kmPerVisit: Record<string, number | null> = {},
 ): CycleForecast {
   const visits = allVisits.filter((v) => isClaimed(v));
   const perStudent = new Map<string, StudentForecast>();
   let doneVisits = 0;
   let remainingVisits = 0;
   let remainingPayout = 0;
+  let remainingKm = 0;
   let unestimated = 0;
 
   for (const s of students) {
@@ -59,18 +65,25 @@ export function forecast(
     doneVisits += n;
     remainingVisits += remaining;
     if (rp === null) unestimated += remaining > 0 ? 1 : 0;
-    else remainingPayout += rp;
+    else {
+      remainingPayout += rp;
+      remainingKm += (kmPerVisit[s.id] ?? 0) * remaining;
+    }
   }
 
   const all = totals(visits.map(rowCalc));
+  const settledVisits = visits.filter((v) => v.settledAt || v.paidAt);
+  const settledTotals = totals(settledVisits.map(rowCalc));
   const scheduled = allVisits.filter((v) => isPlanned(v) && v.studentId);
   return {
     perStudent,
     total: { ...all, visits: visits.length, km: all.carKm + all.twoWheelerKm },
+    settled: { ...settledTotals, visits: settledVisits.length, km: settledTotals.carKm + settledTotals.twoWheelerKm },
     plannedVisits: students.length * target,
     doneVisits,
     remainingVisits,
     remainingPayout: cents(remainingPayout),
+    remainingKm: Math.round(remainingKm),
     scheduledVisits: scheduled.length,
     scheduledPayout: cents(totals(scheduled.map(rowCalc)).payout),
     unestimated,

@@ -19,12 +19,14 @@ export function useCycleForecast(cycle: CourseCycle) {
     const start = profile.defaultStartLocationId ? await db.startLocations.get(profile.defaultStartLocationId) : undefined;
     const duration = defaultDuration(profile, "Unterrichtsbesuch") ?? 0;
     const costPerVisit: Record<string, number | null> = {};
+    const kmPerVisit: Record<string, number | null> = {};
     for (const s of students) {
       const school = schools.find((x) => x.id === s.schoolId);
       const oneWay = start && school ? await getCachedOneWay(start.address, school.address) : undefined;
+      kmPerVisit[s.id] = oneWay === undefined ? null : roundTripKm(oneWay);
       costPerVisit[s.id] = oneWay === undefined ? null : estimateVisitCost(roundTripKm(oneWay), duration);
     }
     const target = cycle.visitsPerStudent ?? DEFAULT_VISITS_PER_STUDENT;
-    return { target, ...forecast(visits, students, target, costPerVisit), missingKm: visits.filter((v) => isClaimed(v) && !v.distanceKm).length };
+    return { target, ...forecast(visits, students, target, costPerVisit, kmPerVisit), missingKm: visits.filter((v) => isClaimed(v) && (v.settledAt || v.paidAt) && !v.distanceKm).length };
   }, [cycle.id, cycle.visitsPerStudent]);
 }

@@ -24,6 +24,7 @@ import { countVisitsOfStudent, deleteStudent } from "@/lib/db/cycle";
 import { deleteVisit, sortVisits } from "@/lib/db/visits";
 import { precomputeDistances } from "@/lib/distance/precompute";
 import type { CourseCycle, Student, Visit } from "@/lib/db/types";
+import { DEFAULT_VISITS_PER_STUDENT } from "@/lib/calc/forecast";
 import { upcomingPlannedVisits } from "@/lib/export/visitSharing";
 import { MultiDateDialog } from "@/components/visits/MultiDateDialog";
 import { VisitDialog } from "@/components/visits/VisitDialog";
@@ -33,14 +34,14 @@ import { ShareVisitsButton } from "./ShareVisitsButton";
 import { CalendarImportDialog } from "@/components/calendar/CalendarImportDialog";
 
 /** Zooms briefly when the number changes (not on first render). */
-function PopCount({ n }: { n: number }) {
+function PopCount({ n, of }: { n: number; of?: number }) {
   const prev = useRef(n);
   const [pop, setPop] = useState(0);
   useEffect(() => {
     if (prev.current !== n) setPop((k) => k + 1);
     prev.current = n;
   }, [n]);
-  return <span key={pop} className={cn("inline-block text-lg font-semibold tabular-nums text-primary", pop > 0 && "animate-in zoom-in-150 duration-500 motion-reduce:animate-none")}>{n}</span>;
+  return <span key={pop} className={cn("inline-block text-lg font-semibold tabular-nums text-primary", pop > 0 && "animate-in zoom-in-150 duration-500 motion-reduce:animate-none")}>{n}{of !== undefined && <span className="text-sm font-normal text-muted-foreground">/{of}</span>}</span>;
 }
 
 const OTHER = "__other__";
@@ -139,6 +140,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
   if (!students || !schools) return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-label="Lädt" />;
   const schoolOf = (id: string) => schools.find((s) => s.id === id);
   const schoolName = (id: string) => schoolOf(id)?.name ?? "–";
+  const target = cycle.visitsPerStudent ?? DEFAULT_VISITS_PER_STUDENT;
   const countOf = (id: string) => visits?.filter((v) => v.studentId === id).length ?? 0;
   const now = new Date();
   const today = format(now, "yyyy-MM-dd");
@@ -249,7 +251,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                   <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground"><School className="mt-0.5 size-4 shrink-0" aria-hidden />{schoolName(s.schoolId)}</span>
                   {school && <span className="ml-5 block text-xs text-muted-foreground">{school.address.street}, {school.address.postcode} {school.address.city}</span>}
                 </span>
-                <span className="flex shrink-0 flex-col items-center text-sm tabular-nums"><PopCount n={countOf(s.id)} /><span className="text-xs text-muted-foreground">{countOf(s.id) === 1 ? "Besuch" : "Besuche"}</span></span>
+                <span className="flex shrink-0 flex-col items-center text-sm tabular-nums"><PopCount n={countOf(s.id)} of={target} /><span className="text-xs text-muted-foreground">{countOf(s.id) === 1 ? "Besuch" : "Besuche"}</span></span>
               </button>
               <div className="flex items-center justify-end gap-2">
                 <Coach show={guideVisit && s.id === sorted[0].id} side="top" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
@@ -312,7 +314,7 @@ export function StudentList({ cycle }: { cycle: CourseCycle }) {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="text-center"><PopCount n={countOf(s.id)} /></TableCell>
+                  <TableCell className="text-center"><PopCount n={countOf(s.id)} of={target} /></TableCell>
                   <TableCell className="space-x-1 text-center" onClick={(e) => e.stopPropagation()}>
                     <Coach show={guideVisit && s.id === sorted[0].id} side="left" title="Besuch eintragen" text="Klicken Sie bei der Person auf „Besuch“."><Button size="sm" onClick={() => setQuick(s)}><Plus className="size-4" aria-hidden />Besuch</Button></Coach>
                     <Button size="icon-sm" variant="ghost" aria-label={`${s.name} bearbeiten`} title="Bearbeiten" onClick={() => setEditing(s)}><Pencil className="size-4" aria-hidden /></Button>
