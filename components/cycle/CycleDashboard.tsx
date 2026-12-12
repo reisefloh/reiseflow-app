@@ -29,7 +29,7 @@ function TargetEditor({ cycle, target }: { cycle: CourseCycle; target: number })
   );
 }
 
-function Tile({ label, value, hint, progress, accent }: { label: string; value: string; hint?: React.ReactNode; progress?: number; accent?: boolean }) {
+function Tile({ label, value, hint, progress, plannedProgress = 0, accent }: { label: string; value: string; hint?: React.ReactNode; progress?: number; plannedProgress?: number; accent?: boolean }) {
   return (
     <Card size="sm" className="shadow-md">
       <CardContent className="grid gap-0.5">
@@ -37,7 +37,10 @@ function Tile({ label, value, hint, progress, accent }: { label: string; value: 
         <span className={`text-xl font-semibold tabular-nums${accent ? " text-primary" : ""}`}>{value}</span>
         {progress !== undefined && (
           <div className="my-1 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(progress * 100)}%` }} />
+            <div className="flex h-full">
+              <div className="h-full bg-primary" style={{ width: `${Math.round(progress * 100)}%` }} />
+              <div className="h-full bg-primary/40" style={{ width: `${Math.round(plannedProgress * 100)}%` }} />
+            </div>
           </div>
         )}
         {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
@@ -55,11 +58,12 @@ export function CycleDashboard({ cycle }: { cycle: CourseCycle }) {
     <section aria-label="Kostenübersicht" className="grid gap-2">
       <div className="grid gap-2 sm:grid-cols-3">
         <Tile
-          label="Besuche"
+          label="Besuche (durchgeführt)"
           accent
           value={`${f.doneVisits} / ${f.plannedVisits}`}
-          hint={<>{f.remainingVisits} offen · Standard <TargetEditor cycle={cycle} target={f.target} /> pro LAA</>}
+          hint={<>{f.remainingVisits} offen{f.scheduledVisits > 0 && ` (${f.scheduledVisits} geplant)`} · Standard <TargetEditor cycle={cycle} target={f.target} /> pro LAA</>}
           progress={f.plannedVisits > 0 ? Math.min(1, f.doneVisits / f.plannedVisits) : 0}
+          plannedProgress={f.plannedVisits > 0 ? Math.min(f.scheduledVisits, f.remainingVisits) / f.plannedVisits : 0}
         />
         <Tile
           label="Bisher abgerechnet"
