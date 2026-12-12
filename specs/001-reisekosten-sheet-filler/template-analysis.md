@@ -24,7 +24,7 @@ Input for `/speckit-plan`. Source: `samples/Reisekosten_Abrechnung_ab_2023..xlsx
 
 **Consequence for planning (revised):** only the printed result must match, so the app may either fill the original file or recreate the layout. If it fills the original, edit the package XML in place, because libraries such as openpyxl drop form controls and header images. If it recreates the layout, the logos, header/footer, merged-cell layout, and formulas must be reproduced. Either way, compare printouts with the sample.
 
-## Sample submission: `samples/Reisekosten_UB_2026-5..xlsx`
+## Sample submission: `Reisekosten_UB_2026-5..xlsx` (file removed from the repo; data kept below)
 
 A filled example with four rows (all Unterrichtsbesuch, 0 passengers, own car):
 

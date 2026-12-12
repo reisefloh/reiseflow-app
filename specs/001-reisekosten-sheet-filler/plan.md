@@ -101,7 +101,7 @@ lib/
 └── backup/                       # export and import
 
 public/sheet/                     # logos extracted from the official template
-samples/                          # official template and sample submission (reference)
+samples/                          # official template (reference)
 tests/
 ├── unit/                         # calc, validation, backup
 ├── component/
