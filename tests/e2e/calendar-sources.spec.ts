@@ -34,8 +34,6 @@ test("uses Google read-only flow and shares proposal review", async ({ page }) =
   await seedCalendarApp(page);
   await page.getByRole("button", { name: "Kalendertermine importieren" }).click();
   await page.getByRole("button", { name: "Google Kalender" }).click();
-  await page.getByRole("button", { name: "Google Kalender verbinden" }).click();
-  await page.getByRole("button", { name: "Termine laden" }).click();
   await expect(page.getByText("Unterrichtsbesuch Alex Beispiel", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "1 Besuche übernehmen" })).toBeEnabled();
   expect(await storedVisitCount(page)).toBe(0);
