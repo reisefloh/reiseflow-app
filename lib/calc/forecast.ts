@@ -29,6 +29,7 @@ export interface CycleForecast {
   plannedVisits: number;
   doneVisits: number;
   remainingVisits: number;
+  /** Open past visits (actual) plus the estimate for visits still missing to reach the target. */
   remainingPayout: number;
   /** Estimated round-trip km of the remaining visits (students with a known route only). */
   remainingKm: number;
@@ -74,6 +75,8 @@ export function forecast(
   const all = totals(visits.map(rowCalc));
   const settledVisits = visits.filter((v) => v.settledAt || v.paidAt);
   const settledTotals = totals(settledVisits.map(rowCalc));
+  // past visits not yet settled or paid are still money to come, at their actual value
+  const openTotals = totals(visits.filter((v) => !v.settledAt && !v.paidAt).map(rowCalc));
   const scheduled = allVisits.filter((v) => isPlanned(v) && v.studentId);
   return {
     perStudent,
@@ -82,8 +85,8 @@ export function forecast(
     plannedVisits: students.length * target,
     doneVisits,
     remainingVisits,
-    remainingPayout: cents(remainingPayout),
-    remainingKm: Math.round(remainingKm),
+    remainingPayout: cents(remainingPayout + openTotals.payout),
+    remainingKm: Math.round(remainingKm + openTotals.carKm + openTotals.twoWheelerKm),
     scheduledVisits: scheduled.length,
     scheduledPayout: cents(totals(scheduled.map(rowCalc)).payout),
     unestimated,

@@ -28,13 +28,19 @@ describe("forecast", () => {
     expect(f.plannedVisits).toBe(10);
     expect(f.doneVisits).toBe(2);
     expect(f.remainingVisits).toBe(8);
-    expect(f.remainingPayout).toBe(205);
+    expect(f.remainingPayout).toBe(264.5);
+    expect(f.remainingKm).toBe(170);
   });
   it("leaves students without a known route out and reports them", () => {
     const f = forecast(visits, students, 5, { a: 35, b: null });
     expect(f.perStudent.get("b")!.remainingPayout).toBeNull();
-    expect(f.remainingPayout).toBe(105);
+    expect(f.remainingPayout).toBe(164.5);
     expect(f.unestimated).toBe(1);
+  });
+  it("counts settled or paid visits as settled and leaves them out of what is still expected", () => {
+    const f = forecast([{ ...v("1", "a", 100), settledAt: "2026-01-01" }, { ...v("2", "a", 50), paidAt: "2026-01-02" }, v("3", "a", 20)], students, 5, { a: 35, b: 20 });
+    expect(f.settled).toMatchObject({ visits: 2, km: 150 });
+    expect(f.remainingPayout).toBeCloseTo(2 * 35 + 5 * 20 + 20 * 0.35);
   });
   it("ignores planned visits: not done, not in totals, still remaining", () => {
     const f = forecast([...visits, { ...v("4", "b", 80), date: "2099-01-01" }], students, 5, { a: 35, b: 20 });
